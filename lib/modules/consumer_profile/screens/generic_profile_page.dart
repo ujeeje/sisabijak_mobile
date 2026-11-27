@@ -1,5 +1,6 @@
 ﻿import 'package:flutter/material.dart';
 import '../../../common/constants/colors.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../landing/screens/landing_guest_page.dart';
 
 class GenericProfilePage extends StatelessWidget {
@@ -19,8 +20,10 @@ class GenericProfilePage extends StatelessWidget {
             child: const Text('Batal'),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(context);
+              await AuthService.instance.logout();
+              if (!context.mounted) return;
               // Kembali ke Landing Page Guest
               Navigator.pushAndRemoveUntil(
                 context,

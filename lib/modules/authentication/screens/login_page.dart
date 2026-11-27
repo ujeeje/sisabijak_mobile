@@ -1,6 +1,9 @@
 ﻿import 'package:flutter/material.dart';
 import '../../../common/constants/colors.dart';
+import '../../consumer_profile/screens/generic_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
+import '../services/auth_service.dart';
 import 'register_page.dart';
 
 // Kerangka Halaman Login (Hanya Username & Password)
@@ -14,6 +17,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -22,13 +26,70 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    // Navigasi langsung ke Beranda Consumer
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeConsumerPage()),
-      (route) => false,
-    );
+  Future<void> _handleLogin() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (username.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Username dan password wajib diisi.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final res = await AuthService.instance.login(
+        username: username,
+        password: password,
+      );
+      if (!mounted) return;
+
+      if (res.status && AuthService.instance.isAuthenticated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res.message.isNotEmpty ? res.message : 'Login berhasil!',
+            ),
+            backgroundColor: AppColors.primary,
+          ),
+        );
+        final role = res.role ?? AuthService.instance.role;
+        final Widget destination = switch (role) {
+          'merchant' => const MyProductsPage(),
+          'admin' => const GenericProfilePage(title: 'Profil Admin'),
+          _ => const HomeConsumerPage(),
+        };
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => destination),
+          (route) => false,
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              res.message.isNotEmpty
+                  ? res.message
+                  : 'Username atau password salah.',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gagal terhubung ke server.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -89,16 +150,28 @@ class _LoginPageState extends State<LoginPage> {
 
                 // Tombol Masuk
                 ElevatedButton(
-                  onPressed: _handleLogin,
+                  onPressed: _isLoading ? null : _handleLogin,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                   ),
-                  child: const Text(
-                    'Masuk',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
+                  child: _isLoading
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Masuk',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                 ),
                 const SizedBox(height: 16),
 

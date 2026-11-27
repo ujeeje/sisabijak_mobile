@@ -147,7 +147,11 @@ class AuthService {
 
   Map<String, dynamic> _decode(String body) {
     if (body.trim().isEmpty) return {};
-    final decoded = jsonDecode(body);
-    return decoded is Map<String, dynamic> ? decoded : {};
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded : {};
+    } catch (_) {
+      return {};
+    }
   }
 }
