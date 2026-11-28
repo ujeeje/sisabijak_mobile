@@ -1,7 +1,10 @@
 class ApiEndpoints {
-  static const String baseUrl = "https://jefry-acmal-sisabijak.pws.cs.ui.ac.id";
-  // Gunakan 10.0.2.2 jika melakukan pengetesan via Android Emulator ke localhost Django
-  // static const String baseUrl = "http://10.0.2.2:8000";
+  static const String baseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: "https://jefry-acmal-sisabijak.pws.cs.ui.ac.id",
+  );
+  // Gunakan --dart-define=API_BASE_URL=http://10.0.2.2:8000 (Android Emulator)
+  // atau --dart-define=API_BASE_URL=http://127.0.0.1:8000 (Chrome/Windows)
 
   // Auth
   static const String login = "$baseUrl/login/";
