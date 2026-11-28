@@ -5,13 +5,16 @@ import 'package:http/http.dart' as http;
 
 import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
+import '../../authentication/screens/login_page.dart';
+import '../../authentication/screens/register_page.dart';
 import '../models/product.dart';
 import '../widgets/product_card.dart';
 import 'product_detail_page.dart';
 
-// halaman katalog: search, filter harga, daftar produk
 class CatalogPage extends StatefulWidget {
-  const CatalogPage({super.key});
+  final bool showAuthActions;
+
+  const CatalogPage({super.key, this.showAuthActions = false});
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -52,6 +55,45 @@ class _CatalogPageState extends State<CatalogPage> {
         title: const Text('Katalog Makanan Surplus'),
         backgroundColor: AppColors.primary,
         foregroundColor: Colors.white,
+        automaticallyImplyLeading: !widget.showAuthActions,
+        actions: widget.showAuthActions
+            ? [
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LoginPage(),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Masuk',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterPage(),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Daftar',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ),
+              ]
+            : null,
       ),
       body: Column(
         children: [
@@ -65,7 +107,9 @@ class _CatalogPageState extends State<CatalogPage> {
               decoration: InputDecoration(
                 hintText: "Cari makanan atau toko",
                 prefixIcon: const Icon(Icons.search),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(30)),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(30),
+                ),
               ),
             ),
           ),
@@ -80,7 +124,8 @@ class _CatalogPageState extends State<CatalogPage> {
                   child: ChoiceChip(
                     label: Text(pilihan.value),
                     selected: _harga == pilihan.key,
-                    onSelected: (_) => setState(() => _harga = pilihan.key),
+                    onSelected: (_) =>
+                        setState(() => _harga = pilihan.key),
                   ),
                 );
               }).toList(),
@@ -99,7 +144,9 @@ class _CatalogPageState extends State<CatalogPage> {
                 }
                 final products = snapshot.data!;
                 if (products.isEmpty) {
-                  return const Center(child: Text("Belum ada produk yang cocok."));
+                  return const Center(
+                    child: Text("Belum ada produk yang cocok."),
+                  );
                 }
                 return ListView.builder(
                   padding: const EdgeInsets.all(16),
@@ -113,7 +160,9 @@ class _CatalogPageState extends State<CatalogPage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => ProductDetailPage(productId: product.productId),
+                            builder: (context) => ProductDetailPage(
+                              productId: product.productId,
+                            ),
                           ),
                         );
                       },

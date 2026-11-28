@@ -1,43 +1,15 @@
 ﻿import 'package:flutter/material.dart';
 import '../../../common/constants/colors.dart';
-import '../../authentication/services/auth_service.dart';
-import '../../landing/screens/landing_guest_page.dart';
+import '../../authentication/screens/logout_page.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatelessWidget {
   const ConsumerProfilePage({super.key});
 
   void _handleLogout(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Konfirmasi Keluar'),
-        content: const Text('Apakah Anda yakin ingin keluar?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.pop(context);
-              await AuthService.instance.logout();
-              if (!context.mounted) return;
-              // Kembali ke Landing Page Guest
-              Navigator.pushAndRemoveUntil(
-                context,
-                MaterialPageRoute(builder: (context) => const LandingGuestPage()),
-                (route) => false,
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Keluar'),
-          ),
-        ],
-      ),
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => const LogoutPage()),
     );
   }
 
@@ -87,7 +59,7 @@ class ConsumerProfilePage extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              // Tombol Logout
+              // Tombol Logout — navigasi ke LogoutPage
               ElevatedButton.icon(
                 onPressed: () => _handleLogout(context),
                 icon: const Icon(Icons.logout),
