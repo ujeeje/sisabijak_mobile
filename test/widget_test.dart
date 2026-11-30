@@ -98,8 +98,8 @@ void main() {
     await tester.tap(find.byTooltip('Tambah Roti P1'));
     await tester.pumpAndSettle();
     expect(cart.total, 30000);
-    await tester.ensureVisible(find.text('Lihat Ringkasan Pembayaran'));
-    await tester.tap(find.text('Lihat Ringkasan Pembayaran'));
+    await tester.ensureVisible(find.text('Bayar Sekarang'));
+    await tester.tap(find.text('Bayar Sekarang'));
     await tester.pumpAndSettle();
     expect(find.text('Total Rp30.000'), findsOneWidget);
     expect(find.text('Belum ada QR pembayaran'), findsOneWidget);
@@ -120,11 +120,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(cart.items.single.quantity, 2);
     await tester.scrollUntilVisible(
-      find.text('Hapus'),
+      find.byTooltip('Hapus'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Hapus'));
+    await tester.tap(find.byTooltip('Hapus'));
     await tester.pumpAndSettle();
     expect(find.text('Keranjang masih kosong'), findsOneWidget);
   });
@@ -159,7 +159,7 @@ void main() {
         await tester.ensureVisible(find.text('Pesan Sekarang'));
         await tester.tap(find.text('Pesan Sekarang'));
         await tester.pumpAndSettle();
-        expect(find.text('Keranjang'), findsOneWidget);
+        expect(find.text('Checkout'), findsOneWidget);
         expect(CartDraft.instance.items.single.product.productId, productId);
         expect(
           CartDraft.instance.items.single.product.merchantName,
@@ -189,17 +189,18 @@ void main() {
           .onPressed,
       isNull,
     );
+    await tester.ensureVisible(find.text('Validasi QR Klaim'));
     await tester.tap(find.text('Validasi QR Klaim'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Periksa Format Kode'));
+    await tester.tap(find.text('Periksa Kode'));
     await tester.pumpAndSettle();
     expect(find.text('Masukkan kode klaim konsumen.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'SBPAY-ABC');
-    await tester.tap(find.text('Periksa Format Kode'));
+    await tester.tap(find.text('Periksa Kode'));
     await tester.pumpAndSettle();
     expect(find.text('Kode klaim harus diawali SBQR-.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'sbqr-1234abcd');
-    await tester.tap(find.text('Periksa Format Kode'));
+    await tester.tap(find.text('Periksa Kode'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('SBQR-1234ABCD'));
     expect(find.text('SBQR-1234ABCD'), findsOneWidget);
@@ -215,11 +216,6 @@ void main() {
           )
           .onPressed,
       isNull,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Kembali ke Pesanan Masuk'),
-      200,
-      scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('Kembali ke Pesanan Masuk'));
     await tester.pumpAndSettle();
