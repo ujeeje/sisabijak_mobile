@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
+
 import '../../../common/constants/api_endpoints.dart';
 import '../models/auth_user.dart';
 
@@ -29,10 +31,10 @@ class AuthService {
   String get role => _currentUser?.role ?? 'guest';
 
   Map<String, String> get authHeaders => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        if (isAuthenticated) 'Authorization': 'Token $_token',
-      };
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    if (isAuthenticated) 'Authorization': 'Token $_token',
+  };
 
   Future<http.Response> get(String url) async {
     final response = await _client
@@ -65,10 +67,7 @@ class AuthService {
             'Accept': 'application/json',
             'Content-Type': 'application/json',
           },
-          body: jsonEncode({
-            'username': username.trim(),
-            'password': password,
-          }),
+          body: jsonEncode({'username': username.trim(), 'password': password}),
         )
         .timeout(_timeout);
 

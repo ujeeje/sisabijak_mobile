@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 
 // Kerangka Halaman Form Edit Produk
@@ -40,7 +41,9 @@ class _EditProductPageState extends State<EditProductPage> {
     // Navigasi simpan perubahan (kembali ke Produk Saya)
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Perubahan produk berhasil disimpan (simulasi kerangka)!'),
+        content: Text(
+          'Perubahan produk berhasil disimpan (simulasi kerangka)!',
+        ),
         backgroundColor: AppColors.primary,
       ),
     );
@@ -77,15 +80,24 @@ class _EditProductPageState extends State<EditProductPage> {
                 Expanded(
                   flex: 3,
                   child: DropdownButtonFormField<String>(
-                    value: _status,
+                    initialValue: _status,
                     decoration: const InputDecoration(
                       labelText: 'Status',
                       border: OutlineInputBorder(),
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'Available', child: Text('Available')),
-                      DropdownMenuItem(value: 'Sold Out', child: Text('Sold Out')),
-                      DropdownMenuItem(value: 'Inactive', child: Text('Inactive')),
+                      DropdownMenuItem(
+                        value: 'Available',
+                        child: Text('Available'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Sold Out',
+                        child: Text('Sold Out'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Inactive',
+                        child: Text('Inactive'),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _status = val);

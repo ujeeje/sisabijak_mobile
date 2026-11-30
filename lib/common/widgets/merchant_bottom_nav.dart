@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 // Bottom Navigation untuk Merchant
 // Items: Produk Saya, Pesanan Masuk, Profil
@@ -29,10 +29,7 @@ class MerchantBottomNav extends StatelessWidget {
           icon: Icon(Icons.inbox),
           label: 'Pesanan Masuk',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person),
-          label: 'Profil',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
       ],
     );
   }

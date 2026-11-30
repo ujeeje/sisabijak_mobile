@@ -36,7 +36,10 @@ class ProductPhoto extends StatelessWidget {
       width: double.infinity,
       color: const Color(0xFFF3F0ED),
       alignment: Alignment.center,
-      child: const Text("Product Photo", style: TextStyle(color: AppColors.textSecondary)),
+      child: const Text(
+        "Product Photo",
+        style: TextStyle(color: AppColors.textSecondary),
+      ),
     );
     if (url.isEmpty) return kosong;
     return Image.network(
@@ -76,14 +79,21 @@ class ProductCard extends StatelessWidget {
                   top: 10,
                   left: 10,
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       "-${product.discountRate.round()}%",
-                      style: const TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12),
+                      style: const TextStyle(
+                        color: Colors.red,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
                 ),
@@ -100,11 +110,15 @@ class ProductCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           product.merchantName,
-                          style: const TextStyle(color: AppColors.textSecondary),
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                          ),
                         ),
                       ),
                       Text(
-                        product.reviewCount > 0 ? "★ ${product.avgRating} (${product.reviewCount})" : "New",
+                        product.reviewCount > 0
+                            ? "★ ${product.avgRating} (${product.reviewCount})"
+                            : "New",
                         style: const TextStyle(fontSize: 12),
                       ),
                     ],
@@ -112,7 +126,10 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     product.productName,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   // harga diskon + harga asli dicoret
@@ -139,7 +156,10 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     "${product.productStock} left - Pickup ${formatJam(product.startPickup)} - ${formatJam(product.endPickup)}",
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),

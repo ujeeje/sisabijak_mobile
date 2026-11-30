@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../landing/screens/landing_guest_page.dart';
 
 /// Exact color palette extracted from Figma "Login page web".
@@ -152,10 +153,7 @@ class AuthCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AuthColors.sageCard,
         borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: AuthColors.black,
-          width: 1.5,
-        ),
+        border: Border.all(color: AuthColors.black, width: 1.5),
       ),
       child: child,
     );
@@ -341,10 +339,7 @@ class AuthSecondaryButton extends StatelessWidget {
           backgroundColor: AuthColors.white,
           foregroundColor: AuthColors.inkDark,
           elevation: 0,
-          side: const BorderSide(
-            color: AuthColors.pinePrimary,
-            width: 1.5,
-          ),
+          side: const BorderSide(color: AuthColors.pinePrimary, width: 1.5),
           shape: const StadiumBorder(),
         ),
         child: Text(

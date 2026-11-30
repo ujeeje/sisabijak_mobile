@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -33,17 +34,16 @@ class HomeConsumerPage extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'Yuk selamatkan makanan lezat hari ini.',
-              style: TextStyle(
-                fontSize: 14,
-                color: AppColors.textSecondary,
-              ),
+              style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 20),
 
             // Card Jelajahi Peta
             Card(
               elevation: 2,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
               child: Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -51,10 +51,14 @@ class HomeConsumerPage extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1),
+                        color: AppColors.primary.withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.map_outlined, color: AppColors.primary, size: 28),
+                      child: const Icon(
+                        Icons.map_outlined,
+                        color: AppColors.primary,
+                        size: 28,
+                      ),
                     ),
                     const SizedBox(width: 16),
                     Expanded(
@@ -63,12 +67,18 @@ class HomeConsumerPage extends StatelessWidget {
                         children: const [
                           Text(
                             'Peta Mitra Merchant',
-                            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                           ),
                           SizedBox(height: 4),
                           Text(
                             'Temukan toko & resto terdekat dari lokasimu',
-                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
                           ),
                         ],
                       ),
@@ -78,7 +88,9 @@ class HomeConsumerPage extends StatelessWidget {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const MerchantMapPage()),
+                          MaterialPageRoute(
+                            builder: (context) => const MerchantMapPage(),
+                          ),
                         );
                       },
                     ),
@@ -105,7 +117,9 @@ class HomeConsumerPage extends StatelessWidget {
           } else if (index == 3) {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (context) => const ConsumerProfilePage()),
+              MaterialPageRoute(
+                builder: (context) => const ConsumerProfilePage(),
+              ),
             );
           }
         },

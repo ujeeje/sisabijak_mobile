@@ -37,15 +37,15 @@ class AuthUser {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'username': username,
-        'email': email,
-        'first_name': firstName,
-        'last_name': lastName,
-        'role': role,
-        'is_staff': isStaff,
-        'is_superuser': isSuperuser,
-      };
+    'id': id,
+    'username': username,
+    'email': email,
+    'first_name': firstName,
+    'last_name': lastName,
+    'role': role,
+    'is_staff': isStaff,
+    'is_superuser': isSuperuser,
+  };
 }
 
 class AuthResponse {
@@ -71,8 +71,9 @@ class AuthResponse {
 
   factory AuthResponse.fromJson(Map<String, dynamic> json) {
     final userJson = json['user'];
-    final user =
-        userJson is Map<String, dynamic> ? AuthUser.fromJson(userJson) : null;
+    final user = userJson is Map<String, dynamic>
+        ? AuthUser.fromJson(userJson)
+        : null;
     return AuthResponse(
       status: json['status'] == true,
       message: (json['message'] ?? '').toString(),
