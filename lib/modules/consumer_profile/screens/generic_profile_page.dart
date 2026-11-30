@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 import '../../authentication/screens/logout_page.dart';
 

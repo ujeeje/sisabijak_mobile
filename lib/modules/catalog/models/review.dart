@@ -19,11 +19,11 @@ class Review {
   });
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
-        id: json["id"],
-        username: json["username"],
-        rating: json["rating"],
-        comment: json["comment"],
-        createdAt: DateTime.parse(json["created_at"]).toLocal(),
-        isMine: json["is_mine"] ?? false,
-      );
+    id: json["id"],
+    username: json["username"],
+    rating: json["rating"],
+    comment: json["comment"],
+    createdAt: DateTime.parse(json["created_at"]).toLocal(),
+    isMine: json["is_mine"] ?? false,
+  );
 }

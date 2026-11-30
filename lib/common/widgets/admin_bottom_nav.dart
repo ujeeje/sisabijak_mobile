@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 // Bottom Navigation untuk Admin
 // Items: Simulator Bayar, Profil
@@ -25,10 +25,7 @@ class AdminBottomNav extends StatelessWidget {
           icon: Icon(Icons.qr_code_scanner),
           label: 'Simulator Bayar',
         ),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.person),
-          label: 'Profil',
-        ),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
       ],
     );
   }

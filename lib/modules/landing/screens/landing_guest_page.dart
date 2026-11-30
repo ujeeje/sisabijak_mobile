@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../catalog/screens/catalog_page.dart';
 
 class LandingGuestPage extends StatelessWidget {

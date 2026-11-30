@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -124,8 +124,7 @@ class _CatalogPageState extends State<CatalogPage> {
                   child: ChoiceChip(
                     label: Text(pilihan.value),
                     selected: _harga == pilihan.key,
-                    onSelected: (_) =>
-                        setState(() => _harga = pilihan.key),
+                    onSelected: (_) => setState(() => _harga = pilihan.key),
                   ),
                 );
               }).toList(),
@@ -160,9 +159,8 @@ class _CatalogPageState extends State<CatalogPage> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => ProductDetailPage(
-                              productId: product.productId,
-                            ),
+                            builder: (context) =>
+                                ProductDetailPage(productId: product.productId),
                           ),
                         );
                       },

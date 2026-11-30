@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 import '../../authentication/screens/logout_page.dart';
 import 'edit_profile_page.dart';
@@ -48,7 +49,9 @@ class ConsumerProfilePage extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const EditProfilePage()),
+                    MaterialPageRoute(
+                      builder: (context) => const EditProfilePage(),
+                    ),
                   );
                 },
                 icon: const Icon(Icons.edit),

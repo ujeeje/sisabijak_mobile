@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 
 // Kerangka Halaman Form Tambah Produk
@@ -73,9 +74,18 @@ class _AddProductPageState extends State<AddProductPage> {
                       border: OutlineInputBorder(),
                     ),
                     items: const [
-                      DropdownMenuItem(value: 'Available', child: Text('Available')),
-                      DropdownMenuItem(value: 'Sold Out', child: Text('Sold Out')),
-                      DropdownMenuItem(value: 'Inactive', child: Text('Inactive')),
+                      DropdownMenuItem(
+                        value: 'Available',
+                        child: Text('Available'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Sold Out',
+                        child: Text('Sold Out'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Inactive',
+                        child: Text('Inactive'),
+                      ),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => _status = val);

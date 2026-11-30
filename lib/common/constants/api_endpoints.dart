@@ -15,9 +15,12 @@ class ApiEndpoints {
   // Catalog (api django rest framework)
   static const String catalogJson = "$baseUrl/catalog/json/";
   static const String catalogProducts = "$baseUrl/api/v1/catalog/products/";
-  static String catalogProductDetail(String productId) => "$baseUrl/api/v1/catalog/products/$productId/";
-  static String catalogReviews(String productId) => "$baseUrl/api/v1/catalog/products/$productId/reviews/";
-  static String catalogReviewDetail(int reviewId) => "$baseUrl/api/v1/catalog/reviews/$reviewId/";
+  static String catalogProductDetail(String productId) =>
+      "$baseUrl/api/v1/catalog/products/$productId/";
+  static String catalogReviews(String productId) =>
+      "$baseUrl/api/v1/catalog/products/$productId/reviews/";
+  static String catalogReviewDetail(int reviewId) =>
+      "$baseUrl/api/v1/catalog/reviews/$reviewId/";
 
   // Merchant
   static const String merchantProducts = "$baseUrl/merchant/products/";

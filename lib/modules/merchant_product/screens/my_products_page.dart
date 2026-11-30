@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../consumer_profile/screens/generic_profile_page.dart';
@@ -65,7 +66,9 @@ class _MyProductsPageState extends State<MyProductsPage> {
               Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Produk "$productName" dihapus (simulasi navigasi).'),
+                  content: Text(
+                    'Produk "$productName" dihapus (simulasi navigasi).',
+                  ),
                   backgroundColor: Colors.red,
                 ),
               );
@@ -120,9 +123,14 @@ class _MyProductsPageState extends State<MyProductsPage> {
                         ),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
-                          color: isAvailable ? Colors.green.shade100 : Colors.red.shade100,
+                          color: isAvailable
+                              ? Colors.green.shade100
+                              : Colors.red.shade100,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
@@ -130,7 +138,9 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.bold,
-                            color: isAvailable ? Colors.green.shade800 : Colors.red.shade800,
+                            color: isAvailable
+                                ? Colors.green.shade800
+                                : Colors.red.shade800,
                           ),
                         ),
                       ),
@@ -177,14 +187,21 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       ),
                       const SizedBox(width: 6),
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: AppColors.secondary,
                           borderRadius: BorderRadius.circular(4),
                         ),
                         child: Text(
                           product['discount']!,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ],
@@ -196,7 +213,8 @@ class _MyProductsPageState extends State<MyProductsPage> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       OutlinedButton.icon(
-                        onPressed: () => _showDeleteDialog(context, product['name']!),
+                        onPressed: () =>
+                            _showDeleteDialog(context, product['name']!),
                         icon: const Icon(Icons.delete_outline, size: 16),
                         label: const Text('Hapus'),
                         style: OutlinedButton.styleFrom(
@@ -254,13 +272,16 @@ class _MyProductsPageState extends State<MyProductsPage> {
           if (index == 1) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const MerchantOrdersPage()),
+              MaterialPageRoute(
+                builder: (context) => const MerchantOrdersPage(),
+              ),
             );
           } else if (index == 2) {
             Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                builder: (context) => const GenericProfilePage(title: 'Profil Merchant'),
+                builder: (context) =>
+                    const GenericProfilePage(title: 'Profil Merchant'),
               ),
             );
           }
