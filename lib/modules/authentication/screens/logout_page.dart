@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../landing/screens/landing_guest_page.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_ui_components.dart';
@@ -43,10 +44,9 @@ class _LogoutPageState extends State<LogoutPage> {
   @override
   Widget build(BuildContext context) {
     final rawUsername = AuthService.instance.currentUser?.username.trim();
-    final displayUsername =
-        (rawUsername != null && rawUsername.isNotEmpty)
-            ? rawUsername
-            : 'username';
+    final displayUsername = (rawUsername != null && rawUsername.isNotEmpty)
+        ? rawUsername
+        : 'username';
 
     return AuthScreenScaffold(
       onBackPressed: _handleCancel,
@@ -62,10 +62,7 @@ class _LogoutPageState extends State<LogoutPage> {
               decoration: BoxDecoration(
                 color: AuthColors.white,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AuthColors.pinePrimary,
-                  width: 1.5,
-                ),
+                border: Border.all(color: AuthColors.pinePrimary, width: 1.5),
               ),
               child: const Icon(
                 Icons.logout,
@@ -111,10 +108,7 @@ class _LogoutPageState extends State<LogoutPage> {
               decoration: BoxDecoration(
                 color: AuthColors.white,
                 borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AuthColors.pinePrimary,
-                  width: 1,
-                ),
+                border: Border.all(color: AuthColors.pinePrimary, width: 1),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,

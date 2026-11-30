@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
 class EditProfilePage extends StatelessWidget {
   const EditProfilePage({super.key});
@@ -6,14 +6,9 @@ class EditProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Profil'),
-      ),
+      appBar: AppBar(title: const Text('Edit Profil')),
       body: const Center(
-        child: Text(
-          'Edit Profil',
-          style: TextStyle(fontSize: 18),
-        ),
+        child: Text('Edit Profil', style: TextStyle(fontSize: 18)),
       ),
     );
   }
