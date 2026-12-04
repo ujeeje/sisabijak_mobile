@@ -76,8 +76,7 @@ String formatPickupWindow(DateTime start, DateTime end) {
       '${startLocal.day} ${_shortMonths[startLocal.month - 1]} ${startLocal.year}';
   final startTime =
       '${_twoDigits(startLocal.hour)}.${_twoDigits(startLocal.minute)}';
-  final endTime =
-      '${_twoDigits(endLocal.hour)}.${_twoDigits(endLocal.minute)}';
+  final endTime = '${_twoDigits(endLocal.hour)}.${_twoDigits(endLocal.minute)}';
 
   if (sameDate) {
     return '$startDate, $startTime – $endTime';
@@ -98,11 +97,7 @@ class SisaBijakBrandMark extends StatelessWidget {
   final double size;
   final double borderRadius;
 
-  const SisaBijakBrandMark({
-    super.key,
-    this.size = 28,
-    this.borderRadius = 6,
-  });
+  const SisaBijakBrandMark({super.key, this.size = 28, this.borderRadius = 6});
 
   @override
   Widget build(BuildContext context) {
@@ -404,11 +399,7 @@ class MerchantFigmaBottomNav extends StatelessWidget {
         label: 'Products',
       ),
       (icon: Icons.inbox_outlined, activeIcon: Icons.inbox, label: 'Orders'),
-      (
-        icon: Icons.person_outline,
-        activeIcon: Icons.person,
-        label: 'Profile',
-      ),
+      (icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
     ];
 
     return Container(

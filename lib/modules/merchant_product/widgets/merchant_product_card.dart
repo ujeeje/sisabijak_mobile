@@ -25,10 +25,7 @@ class MerchantProductCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: MerchantProductColors.white,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: MerchantProductColors.borderMuted,
-          width: 1,
-        ),
+        border: Border.all(color: MerchantProductColors.borderMuted, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

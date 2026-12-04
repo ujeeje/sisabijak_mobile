@@ -24,11 +24,16 @@ class ApiEndpoints {
 
   // Merchant
   static const String merchantProducts = "$baseUrl/merchant/products/";
-  static const String merchantProductsList = "$baseUrl/api/v1/merchant/products/";
-  static const String merchantProductCreate = "$baseUrl/api/v1/merchant/products/create/";
-  static String merchantProductDetail(String productId) => "$baseUrl/api/v1/merchant/products/$productId/";
-  static String merchantProductUpdate(String productId) => "$baseUrl/api/v1/merchant/products/$productId/edit/";
-  static String merchantProductDelete(String productId) => "$baseUrl/api/v1/merchant/products/$productId/delete/";
+  static const String merchantProductsList =
+      "$baseUrl/api/v1/merchant/products/";
+  static const String merchantProductCreate =
+      "$baseUrl/api/v1/merchant/products/create/";
+  static String merchantProductDetail(String productId) =>
+      "$baseUrl/api/v1/merchant/products/$productId/";
+  static String merchantProductUpdate(String productId) =>
+      "$baseUrl/api/v1/merchant/products/$productId/edit/";
+  static String merchantProductDelete(String productId) =>
+      "$baseUrl/api/v1/merchant/products/$productId/delete/";
 
   // Orders
   static const String myOrders = "$baseUrl/orders/my-orders/";

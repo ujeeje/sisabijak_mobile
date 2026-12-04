@@ -60,9 +60,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            MerchantFormTopBar(
-              onBackPressed: isSubmitting ? null : onCancel,
-            ),
+            MerchantFormTopBar(onBackPressed: isSubmitting ? null : onCancel),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -207,8 +205,10 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
   int? get _discountedPreview {
     final price = _parsePriceInput(_priceController.text);
     if (price == null || price <= 0) return null;
-    final discount = (_parseDiscountInput(_discountController.text) ?? 0)
-        .clamp(0, 100);
+    final discount = (_parseDiscountInput(_discountController.text) ?? 0).clamp(
+      0,
+      100,
+    );
     return (price * (1 - discount / 100)).round();
   }
 
@@ -338,10 +338,7 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
       decoration: BoxDecoration(
         color: MerchantProductColors.creamSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(
-          color: MerchantProductColors.borderDark,
-          width: 1,
-        ),
+        border: Border.all(color: MerchantProductColors.borderDark, width: 1),
       ),
       padding: const EdgeInsets.all(14),
       child: Form(
@@ -718,10 +715,7 @@ class _AffixNumberBox extends StatelessWidget {
       decoration: BoxDecoration(
         color: MerchantProductColors.creamSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: MerchantProductColors.borderMuted,
-          width: 1,
-        ),
+        border: Border.all(color: MerchantProductColors.borderMuted, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(

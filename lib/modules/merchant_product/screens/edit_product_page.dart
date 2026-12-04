@@ -55,8 +55,7 @@ class _EditProductPageState extends State<EditProductPage> {
   Widget build(BuildContext context) {
     return MerchantProductFormScaffold(
       title: 'Edit Your Product',
-      subtitle:
-          'Edit your product details, set pricing and discounts, and define the pickup schedule.',
+      subtitle: 'Edit your product details, set pricing and discounts, and define the pickup schedule.',
       initialProduct: widget.product,
       isSubmitting: _isSubmitting,
       onCancel: () => Navigator.pop(context),

@@ -41,9 +41,8 @@ class MerchantProductService {
       queryParams['merchant_username'] = effectiveUsername;
     }
 
-    final uri = Uri.parse(
-      ApiEndpoints.merchantProductsList,
-    ).replace(queryParameters: queryParams.isEmpty ? null : queryParams);
+    final uri = Uri.parse(ApiEndpoints.merchantProductsList)
+        .replace(queryParameters: queryParams.isEmpty ? null : queryParams);
 
     final response = await _authService.get(uri.toString());
     if (response.statusCode < 200 || response.statusCode >= 300) {

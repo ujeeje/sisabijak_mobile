@@ -51,8 +51,7 @@ class _AddProductPageState extends State<AddProductPage> {
   Widget build(BuildContext context) {
     return MerchantProductFormScaffold(
       title: 'Add Your Product',
-      subtitle:
-          'Enter your product details, set pricing and discounts, and define the pickup schedule.',
+      subtitle: 'Enter your product details, set pricing and discounts, and define the pickup schedule.',
       isSubmitting: _isSubmitting,
       onCancel: () => Navigator.pop(context),
       onSubmit: _handleSubmit,
