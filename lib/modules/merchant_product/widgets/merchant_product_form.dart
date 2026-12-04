@@ -26,6 +26,100 @@ class MerchantProductFormResult {
   });
 }
 
+/// Layout halaman bersama untuk `AddProductPage` dan `EditProductPage`.
+class MerchantProductFormScaffold extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final MerchantProduct? initialProduct;
+  final bool isSubmitting;
+  final Future<void> Function(MerchantProductFormResult data) onSubmit;
+  final VoidCallback onCancel;
+  final VoidCallback? onPickPhoto;
+  final Uint8List? selectedPhotoBytes;
+  final String? selectedPhotoName;
+  final Widget? bottomNavigationBar;
+
+  const MerchantProductFormScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.initialProduct,
+    required this.isSubmitting,
+    required this.onSubmit,
+    required this.onCancel,
+    this.onPickPhoto,
+    this.selectedPhotoBytes,
+    this.selectedPhotoName,
+    this.bottomNavigationBar,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: MerchantProductColors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            MerchantFormTopBar(
+              onBackPressed: isSubmitting ? null : onCancel,
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        height: 15 / 11,
+                        color: MerchantProductColors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    MerchantProductForm(
+                      initialProduct: initialProduct,
+                      isSubmitting: isSubmitting,
+                      selectedPhotoBytes: selectedPhotoBytes,
+                      selectedPhotoName: selectedPhotoName,
+                      onPickPhoto:
+                          onPickPhoto ??
+                          () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Pilih foto dari perangkat membutuhkan package image_picker.',
+                                ),
+                                backgroundColor:
+                                    MerchantProductColors.pinePrimary,
+                              ),
+                            );
+                          },
+                      onCancel: onCancel,
+                      onSubmit: onSubmit,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: bottomNavigationBar,
+    );
+  }
+}
+
 /// Form bersama untuk `Add Your Product` dan `Edit Your Product` sesuai desain Figma.
 class MerchantProductForm extends StatefulWidget {
   final MerchantProduct? initialProduct;
