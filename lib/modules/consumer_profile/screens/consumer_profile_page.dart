@@ -1,8 +1,8 @@
+
 import 'package:flutter/material.dart';
 
-import '../../authentication/services/auth_service.dart';
+import '../../../common/constants/colors.dart';
 import '../../authentication/screens/logout_page.dart';
-import '../../order/screens/my_orders_page.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatelessWidget {
@@ -14,8 +14,6 @@ class ConsumerProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final username = AuthService.instance.currentUser?.username ?? 'tesadmin';
-
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -24,6 +22,7 @@ class ConsumerProfilePage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Header
               Row(
                 children: [
                   const Icon(Icons.eco, color: darkGreen),
@@ -32,7 +31,10 @@ class ConsumerProfilePage extends StatelessWidget {
                     onTap: () => Navigator.pop(context),
                     child: const Text(
                       '‹ Back to Home',
-                      style: TextStyle(fontSize: 11, color: darkGreen),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: darkGreen,
+                      ),
                     ),
                   ),
                   const Spacer(),
@@ -44,6 +46,7 @@ class ConsumerProfilePage extends StatelessWidget {
 
               const SizedBox(height: 18),
 
+              // Search Bar
               Container(
                 height: 40,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -68,6 +71,7 @@ class ConsumerProfilePage extends StatelessWidget {
 
               const SizedBox(height: 20),
 
+              // Profile Title
               const Text(
                 'Profil Saya',
                 style: TextStyle(
@@ -80,173 +84,43 @@ class ConsumerProfilePage extends StatelessWidget {
               const SizedBox(height: 7),
 
               const Text(
-                'Lihat pesanan dan kontribusi Anda dalam mengurangi makanan terbuang.',
-                style: TextStyle(fontSize: 12, height: 1.5),
-              ),
-
-              const SizedBox(height: 17),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFF8DB68E), Color(0xFFE0EEE0)],
-                  ),
-                  borderRadius: BorderRadius.circular(17),
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Username',
-                                style: TextStyle(fontSize: 10),
-                              ),
-                              const SizedBox(height: 5),
-                              Text(
-                                username,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Nomor Telepon',
-                                style: TextStyle(fontSize: 10),
-                              ),
-                              SizedBox(height: 5),
-                              Text(
-                                'Belum diisi',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    const Divider(height: 25),
-
-                    const Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Pesanan Selesai',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                        Text(
-                          '0',
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
-                            color: darkGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                'Peran: Consumer',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: AppColors.textSecondary,
                 ),
               ),
 
-              const SizedBox(height: 15),
+              const SizedBox(height: 32),
 
+              // Edit Profile Button
               SizedBox(
                 width: double.infinity,
-                height: 45,
-                child: ElevatedButton(
+                height: 44,
+                child: OutlinedButton.icon(
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+                      MaterialPageRoute(
+                        builder: (_) => const EditProfilePage(),
+                      ),
                     );
                   },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: green,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Edit Profil'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: darkGreen,
+                    side: const BorderSide(color: green),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(11),
+                      borderRadius: BorderRadius.circular(10),
                     ),
                   ),
-                  child: const Text('Riwayat Pesanan'),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: paleGreen,
-                  borderRadius: BorderRadius.circular(17),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Pengaturan Akun',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: darkGreen,
-                      ),
-                    ),
-
-                    const SizedBox(height: 5),
-
-                    const Text(
-                      'Perbarui informasi pribadi atau kata sandi Anda.',
-                      style: TextStyle(fontSize: 11),
-                    ),
-
-                    const SizedBox(height: 12),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 42,
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const EditProfilePage(),
-                            ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: Colors.black,
-                          side: const BorderSide(color: green),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                        child: const Text('Edit Profil'),
-                      ),
-                    ),
-                  ],
                 ),
               ),
 
               const SizedBox(height: 15),
 
+              // Logout Button
               SizedBox(
                 width: double.infinity,
                 height: 43,
@@ -254,7 +128,9 @@ class ConsumerProfilePage extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const LogoutPage()),
+                      MaterialPageRoute(
+                        builder: (_) => const LogoutPage(),
+                      ),
                     );
                   },
                   style: OutlinedButton.styleFrom(
