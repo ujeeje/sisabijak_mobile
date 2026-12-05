@@ -41,6 +41,8 @@ class ApiEndpoints {
 
   // Profile
   static const String profile = "$baseUrl/profile/";
+  static const String consumerEditProfile = "$baseUrl/consumer/edit-profile/";
+  static const String consumerOrders = "$baseUrl/consumer/orders/";
 
   // Maps
   static const String maps = "$baseUrl/maps/";
