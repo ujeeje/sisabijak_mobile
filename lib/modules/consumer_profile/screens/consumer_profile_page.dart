@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
@@ -31,10 +30,7 @@ class ConsumerProfilePage extends StatelessWidget {
                     onTap: () => Navigator.pop(context),
                     child: const Text(
                       '‹ Back to Home',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: darkGreen,
-                      ),
+                      style: TextStyle(fontSize: 11, color: darkGreen),
                     ),
                   ),
                   const Spacer(),
@@ -85,10 +81,7 @@ class ConsumerProfilePage extends StatelessWidget {
 
               const Text(
                 'Peran: Consumer',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppColors.textSecondary,
-                ),
+                style: TextStyle(fontSize: 14, color: AppColors.textSecondary),
               ),
 
               const SizedBox(height: 32),
@@ -128,9 +121,7 @@ class ConsumerProfilePage extends StatelessWidget {
                   onPressed: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(
-                        builder: (_) => const LogoutPage(),
-                      ),
+                      MaterialPageRoute(builder: (_) => const LogoutPage()),
                     );
                   },
                   style: OutlinedButton.styleFrom(
