@@ -1,5 +1,8 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 
 class EditProfilePage extends StatefulWidget {
@@ -15,6 +18,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   static const paleGreen = Color(0xFFE8F0E5);
 
   bool passwordTab = false;
+  bool isSaving = false;
+  bool isChangingPassword = false;
   bool hideOld = true;
   bool hideNew = true;
   bool hideConfirm = true;
@@ -31,6 +36,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     username = TextEditingController(
       text: AuthService.instance.currentUser?.username ?? '',
     );
+    loadProfile();
   }
 
   @override
@@ -44,19 +50,72 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   void showMessage(String message) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  void saveProfile() {
+  Future<void> loadProfile() async {
+    try {
+      final response = await AuthService.instance.get(ApiEndpoints.profile);
+
+      if (response.statusCode < 200 || response.statusCode >= 300) return;
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return;
+
+      final root = Map<String, dynamic>.from(decoded);
+      final data = root['profile'] ?? root['data'] ?? root['consumer_profile'];
+      final profile = data is Map ? Map<String, dynamic>.from(data) : root;
+
+      if (!mounted) return;
+
+      phone.text = (profile['phone_number'] ?? profile['phone'] ?? '')
+          .toString();
+    } catch (_) {
+      // Form tetap bisa digunakan jika data profil gagal dimuat.
+    }
+  }
+
+  Future<void> saveProfile() async {
     if (username.text.trim().isEmpty) {
       showMessage('Username tidak boleh kosong.');
       return;
     }
 
-    showMessage(
-      'Validasi berhasil. Penyimpanan perlu dihubungkan ke API Django.',
-    );
+    setState(() => isSaving = true);
+
+    try {
+      final response = await AuthService.instance.post(
+        '${ApiEndpoints.baseUrl}/consumer/edit-profile/',
+        body: {
+          'username': username.text.trim(),
+          'phone_number': phone.text.trim(),
+        },
+      );
+
+      final decoded = response.body.trim().isEmpty
+          ? <String, dynamic>{}
+          : jsonDecode(response.body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        if (!mounted) return;
+        showMessage('Profil berhasil diperbarui.');
+        Navigator.pop(context, true);
+      } else {
+        final message = decoded is Map
+            ? (decoded['message'] ??
+                      decoded['error'] ??
+                      'Gagal memperbarui profil.')
+                  .toString()
+            : 'Gagal memperbarui profil.';
+        showMessage(message);
+      }
+    } catch (e) {
+      showMessage('Gagal menyimpan profil: $e');
+    } finally {
+      if (mounted) setState(() => isSaving = false);
+    }
   }
 
   void changePassword() {
@@ -68,7 +127,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     showMessage(
-      'Validasi berhasil. Perubahan password perlu dihubungkan ke API Django.',
+      'Endpoint ubah password belum tersedia di konfigurasi API proyek.',
     );
   }
 
@@ -87,7 +146,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   GestureDetector(
                     onTap: () => Navigator.pop(context),
                     child: const Text(
-                      '‹ Back to Home',
+                      '‹ Back to Profile',
                       style: TextStyle(fontSize: 11, color: darkGreen),
                     ),
                   ),
@@ -104,9 +163,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 23),
-
               const Text(
                 'Edit Profil',
                 style: TextStyle(
@@ -115,17 +172,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   color: darkGreen,
                 ),
               ),
-
               const SizedBox(height: 6),
-
               const Text(
-                'Perbarui nomor telepon atau kata sandi akun Anda.',
+                'Perbarui informasi akun Anda.',
                 style: TextStyle(fontSize: 11),
               ),
-
               const SizedBox(height: 18),
-
-              // TAB SELECTOR
               Container(
                 height: 42,
                 decoration: BoxDecoration(
@@ -147,10 +199,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 15),
-
-              // FORM CARD
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(16),
@@ -188,8 +237,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget profileForm() {
-    final currentUsername = AuthService.instance.currentUser?.username ?? '-';
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -201,36 +248,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
             color: darkGreen,
           ),
         ),
-
-        const SizedBox(height: 13),
-
-        Text(
-          'Username saat ini: $currentUsername',
-          style: const TextStyle(fontSize: 10),
-        ),
-
         const SizedBox(height: 15),
-
-        fieldLabel('Nomor Telepon (+62):'),
-
+        fieldLabel('Username:'),
+        textField(username, 'Masukkan username'),
+        const SizedBox(height: 15),
+        fieldLabel('Nomor Telepon:'),
         textField(phone, 'Contoh: 8123456789', keyboard: TextInputType.phone),
-
         const SizedBox(height: 7),
-
         const Text(
-          'Masukkan nomor setelah +62, contoh: 8123456789',
+          'Masukkan nomor telepon setelah kode negara jika diperlukan.',
           style: TextStyle(fontSize: 9),
         ),
-
-        const SizedBox(height: 15),
-
-        fieldLabel('Username:'),
-
-        textField(username, 'Masukkan username'),
-
         const SizedBox(height: 16),
-
-        primaryButton('Simpan Profil', saveProfile),
+        primaryButton(
+          isSaving ? 'Menyimpan...' : 'Simpan Profil',
+          isSaving ? null : saveProfile,
+        ),
       ],
     );
   }
@@ -240,56 +273,38 @@ class _EditProfilePageState extends State<EditProfilePage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         fieldLabel('Old password:'),
-
         passwordField(
           oldPassword,
           'Masukkan kata sandi lama',
           hideOld,
           () => setState(() => hideOld = !hideOld),
         ),
-
         const SizedBox(height: 13),
-
         fieldLabel('New password:'),
-
         passwordField(
           newPassword,
           'Masukkan kata sandi baru',
           hideNew,
           () => setState(() => hideNew = !hideNew),
         ),
-
         const SizedBox(height: 9),
-
         const Text(
-          '• Your password can’t be too similar to your other personal information.\n'
-          '• Your password must contain at least 8 characters.\n'
-          '• Your password can’t be a commonly used password.\n'
-          '• Your password can’t be entirely numeric.',
-          style: TextStyle(fontSize: 9, height: 1.4, color: Color(0xFF526452)),
+          'Password harus memiliki minimal 8 karakter.',
+          style: TextStyle(fontSize: 9, height: 1.4),
         ),
-
         const SizedBox(height: 13),
-
         fieldLabel('New password confirmation:'),
-
         passwordField(
           confirmPassword,
           'Ulangi kata sandi baru',
           hideConfirm,
           () => setState(() => hideConfirm = !hideConfirm),
         ),
-
-        const SizedBox(height: 8),
-
-        const Text(
-          'Enter the same password as before, for verification.',
-          style: TextStyle(fontSize: 9),
-        ),
-
         const SizedBox(height: 13),
-
-        primaryButton('Ubah Kata Sandi', changePassword),
+        primaryButton(
+          isChangingPassword ? 'Memproses...' : 'Ubah Kata Sandi',
+          isChangingPassword ? null : changePassword,
+        ),
       ],
     );
   }
@@ -366,7 +381,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     );
   }
 
-  Widget primaryButton(String label, VoidCallback onPressed) {
+  Widget primaryButton(String label, VoidCallback? onPressed) {
     return SizedBox(
       width: double.infinity,
       height: 43,
@@ -375,6 +390,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         style: ElevatedButton.styleFrom(
           backgroundColor: green,
           foregroundColor: Colors.white,
+          disabledBackgroundColor: Colors.grey,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(22),
