@@ -94,11 +94,11 @@ class MerchantOrdersPage extends StatelessWidget {
         ],
       ),
       bottomNavigationBar: MerchantBottomNav(
-        currentIndex: 1,
+        currentIndex: 2,
         onTap: (index) {
           final Widget? page = switch (index) {
-            0 => const MyProductsPage(),
-            2 => const GenericProfilePage(title: 'Profil Merchant'),
+            0 || 1 => const MyProductsPage(),
+            3 => const GenericProfilePage(title: 'Profil Merchant'),
             _ => null,
           };
           if (page != null) {

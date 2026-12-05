@@ -2,6 +2,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+import '../../authentication/widgets/auth_ui_components.dart';
 import '../models/merchant_product.dart';
 import 'merchant_product_ui.dart';
 
@@ -56,11 +58,15 @@ class MerchantProductFormScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MerchantProductColors.white,
+      backgroundColor: AppColors.figmaWhite,
       body: SafeArea(
         child: Column(
           children: [
-            MerchantFormTopBar(onBackPressed: isSubmitting ? null : onCancel),
+            AuthTopBar(
+              backLabel: '← Back',
+              isBackEnabled: !isSubmitting,
+              onBackPressed: onCancel,
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -81,7 +87,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 11,
                         height: 15 / 11,
-                        color: MerchantProductColors.textMuted,
+                        color: AppColors.figmaTextMuted,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -98,8 +104,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
                                 content: Text(
                                   'Pilih foto dari perangkat membutuhkan package image_picker.',
                                 ),
-                                backgroundColor:
-                                    MerchantProductColors.pinePrimary,
+                                backgroundColor: AppColors.figmaPinePrimary,
                               ),
                             );
                           },
@@ -225,9 +230,9 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
-            primary: MerchantProductColors.pinePrimary,
-            onPrimary: MerchantProductColors.white,
-            onSurface: MerchantProductColors.inkDark,
+            primary: AppColors.figmaPinePrimary,
+            onPrimary: AppColors.figmaWhite,
+            onSurface: AppColors.figmaInkDark,
           ),
         ),
         child: child!,
@@ -241,9 +246,9 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
       builder: (context, child) => Theme(
         data: Theme.of(context).copyWith(
           colorScheme: const ColorScheme.light(
-            primary: MerchantProductColors.pinePrimary,
-            onPrimary: MerchantProductColors.white,
-            onSurface: MerchantProductColors.inkDark,
+            primary: AppColors.figmaPinePrimary,
+            onPrimary: AppColors.figmaWhite,
+            onSurface: AppColors.figmaInkDark,
           ),
         ),
         child: child!,
@@ -336,9 +341,9 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
 
     return Container(
       decoration: BoxDecoration(
-        color: MerchantProductColors.creamSurface,
+        color: AppColors.figmaCreamSurface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: MerchantProductColors.borderDark, width: 1),
+        border: Border.all(color: AppColors.figmaBorderDark, width: 1),
       ),
       padding: const EdgeInsets.all(14),
       child: Form(
@@ -380,10 +385,10 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                         icon: const Icon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 18,
-                          color: MerchantProductColors.inkDark,
+                          color: AppColors.figmaInkDark,
                         ),
                         style: _inputTextStyle(),
-                        dropdownColor: MerchantProductColors.white,
+                        dropdownColor: AppColors.figmaWhite,
                         decoration: _baseInputDecoration(),
                         items: const [
                           DropdownMenuItem(
@@ -473,7 +478,7 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                 style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: MerchantProductColors.pinePrimary,
+                  color: AppColors.figmaPinePrimary,
                 ),
               ),
             ],
@@ -521,13 +526,13 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                 ),
                 decoration: BoxDecoration(
                   color: hasPhoto
-                      ? MerchantProductColors.mintTopBar
-                      : MerchantProductColors.creamSurface,
+                      ? AppColors.figmaMintTopBar
+                      : AppColors.figmaCreamSurface,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: hasPhoto
-                        ? MerchantProductColors.availableBorder
-                        : MerchantProductColors.borderMuted,
+                        ? AppColors.figmaAvailableBorder
+                        : AppColors.figmaBorderMuted,
                     width: 1,
                   ),
                 ),
@@ -550,8 +555,8 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                         Icons.image_outlined,
                         size: 26,
                         color: hasPhoto
-                            ? MerchantProductColors.pinePrimary
-                            : MerchantProductColors.textMuted,
+                            ? AppColors.figmaPinePrimary
+                            : AppColors.figmaTextMuted,
                       ),
                     const SizedBox(height: 6),
                     Text(
@@ -566,8 +571,8 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                             ? FontWeight.w500
                             : FontWeight.w400,
                         color: hasPhoto
-                            ? MerchantProductColors.pinePrimary
-                            : MerchantProductColors.textMuted,
+                            ? AppColors.figmaPinePrimary
+                            : AppColors.figmaTextMuted,
                       ),
                     ),
                   ],
@@ -582,7 +587,7 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: MerchantProductColors.dangerRed,
+                  color: AppColors.figmaDangerRed,
                 ),
               ),
             ],
@@ -616,50 +621,38 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
   TextStyle _inputTextStyle() => const TextStyle(
     fontSize: 12,
     fontWeight: FontWeight.w500,
-    color: MerchantProductColors.inkDark,
+    color: AppColors.figmaInkDark,
   );
 
   InputDecoration _baseInputDecoration({String? hintText}) {
     const border = OutlineInputBorder(
       borderRadius: BorderRadius.all(Radius.circular(12)),
-      borderSide: BorderSide(
-        color: MerchantProductColors.borderMuted,
-        width: 1,
-      ),
+      borderSide: BorderSide(color: AppColors.figmaBorderMuted, width: 1),
     );
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w400,
-        color: MerchantProductColors.textMuted,
+        color: AppColors.figmaTextMuted,
       ),
       filled: true,
-      fillColor: MerchantProductColors.creamSurface,
+      fillColor: AppColors.figmaCreamSurface,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       border: border,
       enabledBorder: border,
       focusedBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(
-          color: MerchantProductColors.pinePrimary,
-          width: 1.3,
-        ),
+        borderSide: BorderSide(color: AppColors.figmaPinePrimary, width: 1.3),
       ),
       errorBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(
-          color: MerchantProductColors.dangerRed,
-          width: 1,
-        ),
+        borderSide: BorderSide(color: AppColors.figmaDangerRed, width: 1),
       ),
       focusedErrorBorder: const OutlineInputBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(
-          color: MerchantProductColors.dangerRed,
-          width: 1.3,
-        ),
+        borderSide: BorderSide(color: AppColors.figmaDangerRed, width: 1.3),
       ),
     );
   }
@@ -687,7 +680,7 @@ class _FieldLabel extends StatelessWidget {
       style: const TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w600,
-        color: MerchantProductColors.inkDark,
+        color: AppColors.figmaInkDark,
       ),
     );
   }
@@ -713,9 +706,9 @@ class _AffixNumberBox extends StatelessWidget {
     return Container(
       height: 38,
       decoration: BoxDecoration(
-        color: MerchantProductColors.creamSurface,
+        color: AppColors.figmaCreamSurface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: MerchantProductColors.borderMuted, width: 1),
+        border: Border.all(color: AppColors.figmaBorderMuted, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Row(
@@ -726,10 +719,10 @@ class _AffixNumberBox extends StatelessWidget {
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: MerchantProductColors.creamSurface,
+                color: AppColors.figmaCreamSurface,
                 border: Border(
                   right: BorderSide(
-                    color: MerchantProductColors.borderMuted,
+                    color: AppColors.figmaBorderMuted,
                     width: 1,
                   ),
                 ),
@@ -739,7 +732,7 @@ class _AffixNumberBox extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: MerchantProductColors.inkDark,
+                  color: AppColors.figmaInkDark,
                 ),
               ),
             ),
@@ -751,14 +744,14 @@ class _AffixNumberBox extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
-                color: MerchantProductColors.inkDark,
+                color: AppColors.figmaInkDark,
               ),
               decoration: InputDecoration(
                 hintText: hintText,
                 hintStyle: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w400,
-                  color: MerchantProductColors.textMuted,
+                  color: AppColors.figmaTextMuted,
                 ),
                 border: InputBorder.none,
                 isDense: true,
@@ -775,12 +768,9 @@ class _AffixNumberBox extends StatelessWidget {
               height: double.infinity,
               alignment: Alignment.center,
               decoration: const BoxDecoration(
-                color: MerchantProductColors.creamSurface,
+                color: AppColors.figmaCreamSurface,
                 border: Border(
-                  left: BorderSide(
-                    color: MerchantProductColors.borderMuted,
-                    width: 1,
-                  ),
+                  left: BorderSide(color: AppColors.figmaBorderMuted, width: 1),
                 ),
               ),
               child: Text(
@@ -788,7 +778,7 @@ class _AffixNumberBox extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: MerchantProductColors.inkDark,
+                  color: AppColors.figmaInkDark,
                 ),
               ),
             ),
@@ -826,12 +816,9 @@ class _DateTimePickerField extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             alignment: Alignment.centerLeft,
             decoration: BoxDecoration(
-              color: MerchantProductColors.creamSurface,
+              color: AppColors.figmaCreamSurface,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: MerchantProductColors.borderMuted,
-                width: 1,
-              ),
+              border: Border.all(color: AppColors.figmaBorderMuted, width: 1),
             ),
             child: Text(
               hasValue ? formatPickupInputDateTime(value!) : 'dd/mm/yyyy --:--',
@@ -841,8 +828,8 @@ class _DateTimePickerField extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: hasValue ? FontWeight.w500 : FontWeight.w400,
                 color: hasValue
-                    ? MerchantProductColors.inkDark
-                    : MerchantProductColors.textMuted,
+                    ? AppColors.figmaInkDark
+                    : AppColors.figmaTextMuted,
               ),
             ),
           ),

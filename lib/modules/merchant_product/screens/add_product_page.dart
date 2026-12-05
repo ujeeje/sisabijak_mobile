@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../services/merchant_product_service.dart';
 import '../widgets/merchant_product_form.dart';
-import '../widgets/merchant_product_ui.dart';
 import 'my_products_page.dart';
 
 class AddProductPage extends StatefulWidget {
@@ -31,7 +32,7 @@ class _AddProductPageState extends State<AddProductPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Produk berhasil ditambahkan.'),
-          backgroundColor: MerchantProductColors.pinePrimary,
+          backgroundColor: AppColors.figmaPinePrimary,
         ),
       );
       Navigator.pop(context, true);
@@ -55,7 +56,7 @@ class _AddProductPageState extends State<AddProductPage> {
       isSubmitting: _isSubmitting,
       onCancel: () => Navigator.pop(context),
       onSubmit: _handleSubmit,
-      bottomNavigationBar: MerchantFigmaBottomNav(
+      bottomNavigationBar: MerchantBottomNav(
         currentIndex: 1,
         onTap: (index) =>
             navigateMerchantBottomTab(context, index, isProductSubPage: true),

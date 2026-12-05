@@ -58,10 +58,18 @@ class AuthScreenScaffold extends StatelessWidget {
 
 class AuthTopBar extends StatelessWidget {
   final VoidCallback? onBackPressed;
+  final String backLabel;
+  final bool isBackEnabled;
 
-  const AuthTopBar({super.key, this.onBackPressed});
+  const AuthTopBar({
+    super.key,
+    this.onBackPressed,
+    this.backLabel = '← Back to Home',
+    this.isBackEnabled = true,
+  });
 
   void _handleBack(BuildContext context) {
+    if (!isBackEnabled) return;
     if (onBackPressed != null) {
       onBackPressed!();
       return;
@@ -87,13 +95,13 @@ class AuthTopBar extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           InkWell(
-            onTap: () => _handleBack(context),
+            onTap: isBackEnabled ? () => _handleBack(context) : null,
             borderRadius: BorderRadius.circular(8),
-            child: const Padding(
-              padding: EdgeInsets.symmetric(vertical: 4, horizontal: 2),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
               child: Text(
-                '← Back to Home',
-                style: TextStyle(
+                backLabel,
+                style: const TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                   color: AuthColors.black,

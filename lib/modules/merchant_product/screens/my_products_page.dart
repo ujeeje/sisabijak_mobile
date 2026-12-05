@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -15,7 +17,7 @@ import '../widgets/merchant_product_ui.dart';
 import 'add_product_page.dart';
 import 'edit_product_page.dart';
 
-/// Navigasi bersama untuk `MerchantFigmaBottomNav` agar tidak terduplikasi di tiap halaman.
+/// Navigasi bersama untuk `MerchantBottomNav` agar tidak terduplikasi di tiap halaman.
 void navigateMerchantBottomTab(
   BuildContext context,
   int index, {
@@ -29,7 +31,7 @@ void navigateMerchantBottomTab(
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Menampilkan dashboard produk merchant.'),
-            backgroundColor: MerchantProductColors.pinePrimary,
+            backgroundColor: AppColors.figmaPinePrimary,
           ),
         );
       }
@@ -66,7 +68,7 @@ void handleMerchantApiError(
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(error.message),
-        backgroundColor: MerchantProductColors.dangerRed,
+        backgroundColor: AppColors.figmaDangerRed,
       ),
     );
     Navigator.pushAndRemoveUntil(
@@ -79,10 +81,7 @@ void handleMerchantApiError(
 
   final message = error is ApiException ? error.message : fallbackMessage;
   ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(message),
-      backgroundColor: MerchantProductColors.dangerRed,
-    ),
+    SnackBar(content: Text(message), backgroundColor: AppColors.figmaDangerRed),
   );
 }
 
@@ -189,7 +188,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor: MerchantProductColors.pinePrimary,
+          backgroundColor: AppColors.figmaPinePrimary,
         ),
       );
       await _loadProducts();
@@ -211,7 +210,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
         : 'Merchant';
 
     return Scaffold(
-      backgroundColor: MerchantProductColors.white,
+      backgroundColor: AppColors.figmaWhite,
       body: SafeArea(
         child: Column(
           children: [
@@ -246,10 +245,10 @@ class _MyProductsPageState extends State<MyProductsPage> {
                     Expanded(
                       child: Container(
                         decoration: BoxDecoration(
-                          color: MerchantProductColors.creamSurface,
+                          color: AppColors.figmaCreamSurface,
                           borderRadius: BorderRadius.circular(18),
                           border: Border.all(
-                            color: MerchantProductColors.borderDark,
+                            color: AppColors.figmaBorderDark,
                             width: 1,
                           ),
                         ),
@@ -258,20 +257,20 @@ class _MyProductsPageState extends State<MyProductsPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Container(
-                              color: MerchantProductColors.pinePrimary,
+                              color: AppColors.figmaPinePrimary,
                               padding: const EdgeInsets.all(12),
                               child: const Text(
                                 'My Products',
                                 style: TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
-                                  color: MerchantProductColors.white,
+                                  color: AppColors.figmaWhite,
                                 ),
                               ),
                             ),
                             Expanded(
                               child: RefreshIndicator(
-                                color: MerchantProductColors.pinePrimary,
+                                color: AppColors.figmaPinePrimary,
                                 onRefresh: _loadProducts,
                                 child: _buildProductTableBody(),
                               ),
@@ -292,7 +291,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
           ],
         ),
       ),
-      bottomNavigationBar: MerchantFigmaBottomNav(
+      bottomNavigationBar: MerchantBottomNav(
         currentIndex: 1,
         onTap: (index) => navigateMerchantBottomTab(context, index),
       ),
@@ -302,9 +301,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
   Widget _buildProductTableBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(
-          color: MerchantProductColors.pinePrimary,
-        ),
+        child: CircularProgressIndicator(color: AppColors.figmaPinePrimary),
       );
     }
 
@@ -317,16 +314,13 @@ class _MyProductsPageState extends State<MyProductsPage> {
           const Icon(
             Icons.error_outline,
             size: 40,
-            color: MerchantProductColors.dangerRed,
+            color: AppColors.figmaDangerRed,
           ),
           const SizedBox(height: 10),
           Text(
             _errorMessage!,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 13,
-              color: MerchantProductColors.inkDark,
-            ),
+            style: const TextStyle(fontSize: 13, color: AppColors.figmaInkDark),
           ),
           const SizedBox(height: 16),
           Center(
@@ -349,7 +343,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
           const Icon(
             Icons.inventory_2_outlined,
             size: 44,
-            color: MerchantProductColors.textMuted,
+            color: AppColors.figmaTextMuted,
           ),
           const SizedBox(height: 10),
           Text(
@@ -360,7 +354,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
             style: const TextStyle(
               fontSize: 13,
               height: 1.5,
-              color: MerchantProductColors.textMuted,
+              color: AppColors.figmaTextMuted,
             ),
           ),
         ],

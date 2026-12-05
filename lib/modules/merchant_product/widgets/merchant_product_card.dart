@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../models/merchant_product.dart';
 import 'merchant_product_ui.dart';
 
@@ -23,9 +24,9 @@ class MerchantProductCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: MerchantProductColors.white,
+        color: AppColors.figmaWhite,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: MerchantProductColors.borderMuted, width: 1),
+        border: Border.all(color: AppColors.figmaBorderMuted, width: 1),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -33,7 +34,7 @@ class MerchantProductCard extends StatelessWidget {
         children: [
           // Product Header (#9DB797)
           Container(
-            color: MerchantProductColors.sageCardHeader,
+            color: AppColors.figmaSageCardHeader,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -50,7 +51,7 @@ class MerchantProductCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
-                          color: MerchantProductColors.inkDark,
+                          color: AppColors.figmaInkDark,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -61,7 +62,7 @@ class MerchantProductCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 10,
                           fontWeight: FontWeight.w400,
-                          color: MerchantProductColors.inkDark,
+                          color: AppColors.figmaInkDark,
                         ),
                       ),
                     ],
@@ -75,13 +76,13 @@ class MerchantProductCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isAvailable
-                        ? MerchantProductColors.mintTopBar
-                        : MerchantProductColors.creamSurface,
+                        ? AppColors.figmaMintTopBar
+                        : AppColors.figmaCreamSurface,
                     borderRadius: BorderRadius.circular(999),
                     border: Border.all(
                       color: isAvailable
-                          ? MerchantProductColors.availableBorder
-                          : MerchantProductColors.dangerRed,
+                          ? AppColors.figmaAvailableBorder
+                          : AppColors.figmaDangerRed,
                       width: 1,
                     ),
                   ),
@@ -91,8 +92,8 @@ class MerchantProductCard extends StatelessWidget {
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                       color: isAvailable
-                          ? MerchantProductColors.pinePrimary
-                          : MerchantProductColors.dangerRed,
+                          ? AppColors.figmaPinePrimary
+                          : AppColors.figmaDangerRed,
                     ),
                   ),
                 ),
@@ -102,7 +103,7 @@ class MerchantProductCard extends StatelessWidget {
 
           // Product Details (white body)
           Container(
-            color: MerchantProductColors.white,
+            color: AppColors.figmaWhite,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -123,7 +124,7 @@ class MerchantProductCard extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
-                              color: MerchantProductColors.inkDark,
+                              color: AppColors.figmaInkDark,
                             ),
                           ),
                           if (hasDiscount)
@@ -132,7 +133,7 @@ class MerchantProductCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w400,
-                                color: MerchantProductColors.textMuted,
+                                color: AppColors.figmaTextMuted,
                                 decoration: TextDecoration.lineThrough,
                               ),
                             ),
@@ -143,7 +144,7 @@ class MerchantProductCard extends StatelessWidget {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: MerchantProductColors.pinePrimary,
+                                color: AppColors.figmaPinePrimary,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -151,7 +152,7 @@ class MerchantProductCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w700,
-                                  color: MerchantProductColors.white,
+                                  color: AppColors.figmaWhite,
                                 ),
                               ),
                             ),
@@ -164,7 +165,7 @@ class MerchantProductCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: MerchantProductColors.inkDark,
+                        color: AppColors.figmaInkDark,
                       ),
                     ),
                   ],
@@ -178,7 +179,7 @@ class MerchantProductCard extends StatelessWidget {
                     vertical: 7,
                   ),
                   decoration: BoxDecoration(
-                    color: MerchantProductColors.creamSurface,
+                    color: AppColors.figmaCreamSurface,
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(
@@ -186,7 +187,7 @@ class MerchantProductCard extends StatelessWidget {
                       const Icon(
                         Icons.access_time,
                         size: 14,
-                        color: MerchantProductColors.pinePrimary,
+                        color: AppColors.figmaPinePrimary,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
@@ -200,7 +201,7 @@ class MerchantProductCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
-                            color: MerchantProductColors.inkDark,
+                            color: AppColors.figmaInkDark,
                           ),
                         ),
                       ),
@@ -216,8 +217,8 @@ class MerchantProductCard extends StatelessWidget {
                     _CardActionButton(
                       label: 'Delete',
                       icon: Icons.delete_outline,
-                      backgroundColor: MerchantProductColors.dangerRed,
-                      textColor: MerchantProductColors.white,
+                      backgroundColor: AppColors.figmaDangerRed,
+                      textColor: AppColors.figmaWhite,
                       horizontalPadding: 12,
                       onTap: onDelete,
                     ),
@@ -225,8 +226,8 @@ class MerchantProductCard extends StatelessWidget {
                     _CardActionButton(
                       label: 'Edit',
                       icon: Icons.edit_outlined,
-                      backgroundColor: MerchantProductColors.pinePrimary,
-                      textColor: MerchantProductColors.lightButtonText,
+                      backgroundColor: AppColors.figmaPinePrimary,
+                      textColor: AppColors.figmaLightButtonText,
                       horizontalPadding: 14,
                       onTap: onEdit,
                     ),

@@ -23,7 +23,6 @@ class ApiEndpoints {
       "$baseUrl/api/v1/catalog/reviews/$reviewId/";
 
   // Merchant
-  static const String merchantProducts = "$baseUrl/merchant/products/";
   static const String merchantProductsList =
       "$baseUrl/api/v1/merchant/products/";
   static const String merchantProductCreate =

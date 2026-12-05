@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import 'merchant_product_ui.dart';
 
 /// Menampilkan dialog konfirmasi hapus produk sesuai desain Figma `Delete Products`.
@@ -24,7 +25,7 @@ class DeleteProductDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Dialog(
-      backgroundColor: MerchantProductColors.white,
+      backgroundColor: AppColors.figmaWhite,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 32),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -41,7 +42,7 @@ class DeleteProductDialog extends StatelessWidget {
                 fontSize: 20,
                 height: 24 / 20,
                 fontWeight: FontWeight.w700,
-                color: MerchantProductColors.inkDark,
+                color: AppColors.figmaInkDark,
               ),
             ),
             const SizedBox(height: 12),
@@ -51,7 +52,7 @@ class DeleteProductDialog extends StatelessWidget {
                 fontSize: 14,
                 height: 21 / 14,
                 fontWeight: FontWeight.w400,
-                color: MerchantProductColors.dialogBodyText,
+                color: AppColors.figmaDialogBodyText,
               ),
             ),
             const SizedBox(height: 24),
@@ -69,8 +70,8 @@ class DeleteProductDialog extends StatelessWidget {
                   child: MerchantPrimaryButton(
                     label: 'Delete product',
                     height: 44,
-                    backgroundColor: MerchantProductColors.dangerDialogButton,
-                    textColor: MerchantProductColors.white,
+                    backgroundColor: AppColors.figmaDangerDialogButton,
+                    textColor: AppColors.figmaWhite,
                     onPressed: () => Navigator.pop(context, true),
                   ),
                 ),

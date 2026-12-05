@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../models/merchant_product.dart';
 import '../services/merchant_product_service.dart';
 import '../widgets/merchant_product_form.dart';
-import '../widgets/merchant_product_ui.dart';
 import 'my_products_page.dart';
 
 class EditProductPage extends StatefulWidget {
@@ -35,7 +36,7 @@ class _EditProductPageState extends State<EditProductPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Perubahan produk berhasil disimpan.'),
-          backgroundColor: MerchantProductColors.pinePrimary,
+          backgroundColor: AppColors.figmaPinePrimary,
         ),
       );
       Navigator.pop(context, true);
@@ -60,7 +61,7 @@ class _EditProductPageState extends State<EditProductPage> {
       isSubmitting: _isSubmitting,
       onCancel: () => Navigator.pop(context),
       onSubmit: _handleSubmit,
-      bottomNavigationBar: MerchantFigmaBottomNav(
+      bottomNavigationBar: MerchantBottomNav(
         currentIndex: 1,
         onTap: (index) =>
             navigateMerchantBottomTab(context, index, isProductSubPage: true),
