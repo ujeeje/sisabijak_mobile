@@ -1,4 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
+
+import '../../../common/constants/api_endpoints.dart';
+import '../../authentication/services/auth_service.dart';
+import '../../catalog/widgets/product_card.dart';
 
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -18,26 +24,232 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
   static const darkGreen = Color(0xFF315438);
   static const paleGreen = Color(0xFFE8F0E5);
 
-  String selectedStatus = 'Semua status';
-  String appliedStatus = 'Semua status';
+  static const Map<String, String> statusOptions = {
+    'all': 'Semua status',
+    'pending': 'Menunggu pembayaran',
+    'paid': 'Siap diklaim',
+    'completed': 'Selesai',
+    'expired': 'Kedaluwarsa',
+  };
 
-  final List<String> statuses = [
-    'Semua status',
-    'Menunggu pembayaran',
-    'Diproses',
-    'Selesai',
-    'Dibatalkan',
-  ];
+  String selectedStatus = 'all';
+  String appliedStatus = 'all';
+  bool isLoading = true;
+  String? errorMessage;
+  List<Map<String, dynamic>> orders = [];
 
-  void applyFilter() {
+  @override
+  void initState() {
+    super.initState();
+    loadOrders();
+  }
+
+  Future<void> loadOrders() async {
     setState(() {
-      appliedStatus = selectedStatus;
+      isLoading = true;
+      errorMessage = null;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Filter: $appliedStatus'),
-        duration: const Duration(seconds: 2),
+    try {
+      final response = await AuthService.instance.get(
+        ApiEndpoints.consumerOrders,
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('Gagal mengambil pesanan (${response.statusCode}).');
+      }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['orders'] is! List) {
+        throw const FormatException('Format riwayat pesanan tidak valid.');
+      }
+      final loadedOrders = (decoded['orders'] as List)
+          .whereType<Map>()
+          .map((order) => Map<String, dynamic>.from(order))
+          .toList();
+
+      if (!mounted) return;
+      setState(() {
+        orders = loadedOrders;
+        isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        errorMessage = error.toString();
+        isLoading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get filteredOrders {
+    if (appliedStatus == 'all') return orders;
+    return orders
+        .where((order) => order['payment_status'] == appliedStatus)
+        .toList();
+  }
+
+  void applyFilter() {
+    setState(() => appliedStatus = selectedStatus);
+  }
+
+  String statusLabel(String status) => statusOptions[status] ?? status;
+
+  Widget orderContent() {
+    if (isLoading) {
+      return const Center(child: CircularProgressIndicator(color: green));
+    }
+
+    if (errorMessage != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_outlined, color: darkGreen, size: 32),
+              const SizedBox(height: 10),
+              Text(errorMessage!, textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: loadOrders,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba lagi'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final visibleOrders = filteredOrders;
+    if (visibleOrders.isEmpty) {
+      final hasOrders = orders.isNotEmpty;
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircleAvatar(
+              radius: 27,
+              backgroundColor: paleGreen,
+              child: Icon(Icons.folder_outlined, color: darkGreen, size: 27),
+            ),
+            const SizedBox(height: 15),
+            Text(
+              hasOrders
+                  ? 'Tidak ada pesanan untuk status ini'
+                  : 'Belum ada pesanan',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF263B29),
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              hasOrders
+                  ? 'Coba pilih filter status yang lain.'
+                  : 'Riwayat pesanan kamu akan\nmuncul di sini.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: Colors.grey,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: loadOrders,
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+        itemCount: visibleOrders.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, index) => orderCard(visibleOrders[index]),
+      ),
+    );
+  }
+
+  Widget orderCard(Map<String, dynamic> order) {
+    final status = (order['payment_status'] ?? '').toString();
+    final total = num.tryParse('${order['total_price']}') ?? 0;
+    final quantity = order['quantity']?.toString() ?? '-';
+    final createdAt = DateTime.tryParse('${order['created_at']}')?.toLocal();
+    final dateLabel = createdAt == null
+        ? '-'
+        : '${createdAt.day.toString().padLeft(2, '0')}/'
+              '${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year}';
+
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFDCE5D9)),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  (order['order_number'] ?? 'Pesanan').toString(),
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: paleGreen,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Text(
+                  statusLabel(status),
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: darkGreen,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            (order['product_name'] ?? 'Produk').toString(),
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.bold,
+              color: darkGreen,
+            ),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            (order['merchant_name'] ?? 'Mitra SisaBijak').toString(),
+            style: const TextStyle(fontSize: 11, color: Colors.grey),
+          ),
+          const Divider(height: 20),
+          Row(
+            children: [
+              Expanded(child: Text('$quantity item - $dateLabel')),
+              Text(
+                formatRupiah(total),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  color: darkGreen,
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -139,10 +351,10 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
                                 fontSize: 11,
                                 color: darkGreen,
                               ),
-                              items: statuses.map((status) {
+                              items: statusOptions.entries.map((entry) {
                                 return DropdownMenuItem(
-                                  value: status,
-                                  child: Text(status),
+                                  value: entry.key,
+                                  child: Text(entry.value),
                                 );
                               }).toList(),
                               onChanged: (value) {
@@ -183,48 +395,8 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
               ),
             ),
 
-            // EMPTY STATE
-            const Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircleAvatar(
-                      radius: 27,
-                      backgroundColor: paleGreen,
-                      child: Icon(
-                        Icons.folder_outlined,
-                        color: darkGreen,
-                        size: 27,
-                      ),
-                    ),
-
-                    SizedBox(height: 15),
-
-                    Text(
-                      'Belum ada pesanan',
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF263B29),
-                      ),
-                    ),
-
-                    SizedBox(height: 6),
-
-                    Text(
-                      'Riwayat pesanan kamu akan\nmuncul di sini.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: Colors.grey,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            // ORDER LIST / LOADING / ERROR / EMPTY STATE
+            Expanded(child: orderContent()),
 
             // SHOPPING BUTTON
             Padding(
