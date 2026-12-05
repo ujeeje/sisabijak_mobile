@@ -79,9 +79,17 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     }
   }
 
-  String get username => AuthService.instance.currentUser?.username ?? '-';
+  String get username {
+    final value = findValue(profile, ['username']);
+    if (value?.toString().isNotEmpty == true) return value.toString();
+    return AuthService.instance.currentUser?.username ?? '-';
+  }
 
-  String get email => AuthService.instance.currentUser?.email ?? '-';
+  String get email {
+    final value = findValue(profile, ['email']);
+    if (value?.toString().isNotEmpty == true) return value.toString();
+    return AuthService.instance.currentUser?.email ?? '-';
+  }
 
   String get phoneNumber {
     final value = findValue(profile, ['phone_number', 'phone']);

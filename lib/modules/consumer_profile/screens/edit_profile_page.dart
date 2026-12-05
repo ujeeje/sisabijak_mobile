@@ -55,13 +55,42 @@ class _EditProfilePageState extends State<EditProfilePage> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
+  dynamic decodeResponseBody(String body) {
+    if (body.trim().isEmpty) return <String, dynamic>{};
+    try {
+      return jsonDecode(body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String responseMessage(dynamic decoded, String fallback) {
+    if (decoded is! Map) return fallback;
+
+    for (final key in ['message', 'detail', 'error']) {
+      final value = decoded[key];
+      if (value != null && value.toString().isNotEmpty) {
+        return value.toString();
+      }
+    }
+
+    final errors = decoded['errors'];
+    if (errors is Map) {
+      for (final error in errors.values) {
+        if (error is List && error.isNotEmpty) return error.first.toString();
+        if (error != null) return error.toString();
+      }
+    }
+    return fallback;
+  }
+
   Future<void> loadProfile() async {
     try {
       final response = await AuthService.instance.get(ApiEndpoints.profile);
 
       if (response.statusCode < 200 || response.statusCode >= 300) return;
 
-      final decoded = jsonDecode(response.body);
+      final decoded = decodeResponseBody(response.body);
       if (decoded is! Map) return;
 
       final root = Map<String, dynamic>.from(decoded);
@@ -70,6 +99,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
       if (!mounted) return;
 
+      final loadedUsername = profile['username']?.toString().trim() ?? '';
+      if (loadedUsername.isNotEmpty) username.text = loadedUsername;
       phone.text = (profile['phone_number'] ?? profile['phone'] ?? '')
           .toString();
     } catch (_) {
@@ -87,29 +118,21 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     try {
       final response = await AuthService.instance.post(
-        '${ApiEndpoints.baseUrl}/consumer/edit-profile/',
+        ApiEndpoints.consumerEditProfile,
         body: {
           'username': username.text.trim(),
           'phone_number': phone.text.trim(),
         },
       );
 
-      final decoded = response.body.trim().isEmpty
-          ? <String, dynamic>{}
-          : jsonDecode(response.body);
+      final decoded = decodeResponseBody(response.body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (!mounted) return;
         showMessage('Profil berhasil diperbarui.');
         Navigator.pop(context, true);
       } else {
-        final message = decoded is Map
-            ? (decoded['message'] ??
-                      decoded['error'] ??
-                      'Gagal memperbarui profil.')
-                  .toString()
-            : 'Gagal memperbarui profil.';
-        showMessage(message);
+        showMessage(responseMessage(decoded, 'Gagal memperbarui profil.'));
       }
     } catch (e) {
       showMessage('Gagal menyimpan profil: $e');
@@ -118,7 +141,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
-  void changePassword() {
+  Future<void> changePassword() async {
     if (oldPassword.text.isEmpty ||
         newPassword.text.length < 8 ||
         newPassword.text != confirmPassword.text) {
@@ -126,9 +149,32 @@ class _EditProfilePageState extends State<EditProfilePage> {
       return;
     }
 
-    showMessage(
-      'Endpoint ubah password belum tersedia di konfigurasi API proyek.',
-    );
+    setState(() => isChangingPassword = true);
+    try {
+      final response = await AuthService.instance.post(
+        ApiEndpoints.consumerEditProfile,
+        body: {
+          'old_password': oldPassword.text,
+          'new_password': newPassword.text,
+          'confirm_password': confirmPassword.text,
+        },
+      );
+      if (!mounted) return;
+      final decoded = decodeResponseBody(response.body);
+
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        oldPassword.clear();
+        newPassword.clear();
+        confirmPassword.clear();
+        showMessage('Kata sandi berhasil diperbarui.');
+      } else {
+        showMessage(responseMessage(decoded, 'Gagal mengubah kata sandi.'));
+      }
+    } catch (error) {
+      showMessage('Gagal mengubah kata sandi: $error');
+    } finally {
+      if (mounted) setState(() => isChangingPassword = false);
+    }
   }
 
   @override
