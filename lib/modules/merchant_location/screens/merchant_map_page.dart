@@ -176,20 +176,17 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
       return;
     }
 
-    if (index == 1) {
-      Navigator.push(
+    final Widget? target = switch (index) {
+      1 => const CatalogPage(),
+      2 => const MyOrdersPage(),
+      3 => const ConsumerProfilePage(),
+      _ => null,
+    };
+
+    if (target != null) {
+      Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const CatalogPage()),
-      );
-    } else if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
-      );
-    } else if (index == 3) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ConsumerProfilePage()),
+        MaterialPageRoute(builder: (_) => target),
       );
     }
   }

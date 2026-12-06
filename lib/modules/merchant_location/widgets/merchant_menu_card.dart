@@ -124,11 +124,15 @@ class MerchantMenuCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          Text(
-                            'Siap ${item.prepMinutes} mnt · ',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF839188),
+                          Flexible(
+                            child: Text(
+                              'Siap ${item.prepMinutes} mnt · ',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF839188),
+                              ),
                             ),
                           ),
                           const Icon(
@@ -153,17 +157,21 @@ class MerchantMenuCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text(
-                            item.formattedPrice,
-                            style: const TextStyle(
-                              fontSize: 14.5,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF18201B),
+                          Flexible(
+                            child: Text(
+                              item.formattedPrice,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 14.5,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF18201B),
+                              ),
                             ),
                           ),
                           if (item.isSurplusDiscount) ...[
                             const SizedBox(width: 5),
-                            Expanded(
+                            Flexible(
                               child: Text(
                                 item.formattedOriginalPrice,
                                 maxLines: 1,
