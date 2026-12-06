@@ -269,6 +269,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
       ),
       bottomNavigationBar: Center(
+        heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 430),
           child: ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
