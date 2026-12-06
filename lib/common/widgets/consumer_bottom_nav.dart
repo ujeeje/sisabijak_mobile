@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
-// Bottom Navigation untuk Consumer
-// Items: Beranda, Katalog, Pesanan, Profil
+import '../constants/colors.dart';
+
+// Bottom navbar buat role Consumer, disamain sama desain Figma
+// isinya: Home, Catalog, Orders, Profile
 class ConsumerBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
@@ -14,21 +16,93 @@ class ConsumerBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BottomNavigationBar(
-      currentIndex: currentIndex,
-      onTap: onTap,
-      type: BottomNavigationBarType.fixed,
-      selectedItemColor: Theme.of(context).primaryColor,
-      unselectedItemColor: Colors.grey,
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Beranda'),
-        BottomNavigationBarItem(icon: Icon(Icons.store), label: 'Katalog'),
-        BottomNavigationBarItem(
-          icon: Icon(Icons.receipt_long),
-          label: 'Pesanan',
+    const items = [
+      (icon: Icons.home_outlined, activeIcon: Icons.home, label: 'Home'),
+      (
+        icon: Icons.storefront_outlined,
+        activeIcon: Icons.storefront,
+        label: 'Catalog',
+      ),
+      (
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long,
+        label: 'Orders',
+      ),
+      (icon: Icons.person_outline, activeIcon: Icons.person, label: 'Profile'),
+    ];
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.figmaWhite,
+        border: Border(
+          top: BorderSide(color: AppColors.figmaBottomNavDivider, width: 1),
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
-      ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 8, 8, 6),
+          child: Row(
+            children: List.generate(items.length, (index) {
+              final item = items[index];
+              final isSelected = index == currentIndex;
+              return Expanded(
+                child: InkWell(
+                  onTap: () => onTap(index),
+                  borderRadius: BorderRadius.circular(16),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 2,
+                    ),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // tab yang aktif dikasih "pill" hijau muda di belakang icon
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.figmaBottomNavActivePill
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Icon(
+                            isSelected ? item.activeIcon : item.icon,
+                            size: 22,
+                            color: isSelected
+                                ? AppColors.figmaPinePrimary
+                                : AppColors.figmaTextMuted,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          item.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            height: 14 / 11,
+                            fontWeight: isSelected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                            color: isSelected
+                                ? AppColors.figmaPinePrimary
+                                : AppColors.figmaTextMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+      ),
     );
   }
 }
