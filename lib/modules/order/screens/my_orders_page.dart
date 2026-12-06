@@ -1,6 +1,10 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/api_endpoints.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
@@ -10,137 +14,402 @@ import '../widgets/order_widgets.dart';
 import 'cart_checkout_page.dart';
 import 'payment_page.dart';
 
-class MyOrdersPage extends StatelessWidget {
+class MyOrdersPage extends StatefulWidget {
   final bool preview;
   const MyOrdersPage({super.key, this.preview = OrderPreview.enabled});
 
   @override
-  Widget build(BuildContext context) => DefaultTabController(
-    length: 2,
-    child: OrderScaffold(
-      onBack: () => orderGoBack(context, const HomeConsumerPage()),
-      headerAction: preview
-          ? null
-          : IconButton(
-              tooltip: 'Buka Keranjang',
-              icon: const Icon(
-                Icons.shopping_bag_outlined,
-                size: 21,
-                color: OrderColors.dark,
-              ),
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => CartCheckoutPage(preview: preview),
-                ),
-              ),
-            ),
-      body: Column(
+  State<MyOrdersPage> createState() => _MyOrdersPageState();
+}
+
+class _MyOrdersPageState extends State<MyOrdersPage> {
+  static const _statusOptions = {
+    'all': 'Semua status',
+    'pending': 'Menunggu pembayaran',
+    'paid': 'Siap diklaim',
+    'completed': 'Selesai',
+    'expired': 'Kedaluwarsa',
+  };
+
+  String _selectedStatus = 'all';
+  String _appliedStatus = 'all';
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<Map<String, dynamic>> _orders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    // The design preview is isolated from the account and live API.
+    if (!widget.preview) _loadOrders();
+  }
+
+  @override
+  void didUpdateWidget(covariant MyOrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preview && !widget.preview) _loadOrders();
+  }
+
+  Future<void> _loadOrders() async {
+    if (widget.preview) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final response = await AuthService.instance.get(
+        ApiEndpoints.consumerOrders,
+      );
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw Exception('Gagal mengambil pesanan (${response.statusCode}).');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map || decoded['orders'] is! List) {
+        throw const FormatException('Format riwayat pesanan tidak valid.');
+      }
+      final loadedOrders = (decoded['orders'] as List)
+          .whereType<Map>()
+          .map((order) => Map<String, dynamic>.from(order))
+          .toList();
+      if (!mounted) return;
+      setState(() {
+        _orders = loadedOrders;
+        _isLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = error is ApiException
+            ? error.message
+            : error.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  List<Map<String, dynamic>> get _activeOrders => _orders
+      .where(
+        (order) =>
+            order['payment_status'] == 'pending' ||
+            order['payment_status'] == 'paid',
+      )
+      .toList();
+
+  // Keep the existing history API's ability to filter every payment status,
+  // including pending and paid, while the Aktif tab shows active orders only.
+  List<Map<String, dynamic>> get _filteredOrders => _appliedStatus == 'all'
+      ? _orders
+      : _orders
+            .where((order) => order['payment_status'] == _appliedStatus)
+            .toList();
+
+  void _openCatalog() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const CatalogPage()),
+  );
+
+  Widget _historyFilter() => OrderPanel(
+    padding: const EdgeInsets.all(12),
+    children: [
+      const OrderText(
+        'Filter status pesanan:',
+        size: 12,
+        bold: true,
+        color: OrderColors.dark,
+      ),
+      const SizedBox(height: 8),
+      Row(
         children: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 520),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const OrderPageHeading(
-                    'Pesanan Saya',
-                    'Lihat status pesanan, SisaBayarQR,\ndan QR klaim.',
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: OrderColors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedStatus,
+                  isExpanded: true,
+                  style: OrderTypography.style(
+                    size: 12,
+                    color: OrderColors.dark,
                   ),
-                  OrderTabs(
-                    tabs: [
-                      Tab(height: 36, text: preview ? 'Aktif (1)' : 'Aktif'),
-                      const Tab(height: 36, text: 'Riwayat'),
-                    ],
-                  ),
-                ],
+                  items: _statusOptions.entries
+                      .map(
+                        (entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedStatus = value);
+                    }
+                  },
+                ),
               ),
             ),
           ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                OrderBody(
-                  children: preview
-                      ? [
-                          const _PreviewOrderCard(),
-                          const SizedBox(height: 12),
-                          const OrderText(
-                            'Pratinjau desain · data pesanan contoh.',
-                            align: TextAlign.center,
-                            color: OrderColors.muted,
-                            size: 11,
-                          ),
-                        ]
-                      : const [
-                          OrderNotice(
-                            'Daftar pesanan akan tampil setelah akun dan layanan pesanan terhubung.',
-                          ),
-                          SizedBox(height: 14),
-                          OrderPanel(
-                            color: OrderColors.soft,
-                            outlined: true,
-                            children: [
-                              OrderEmptyState(
-                                icon: Icons.receipt_long_outlined,
-                                title: 'Belum ada pesanan aktif',
-                                message: 'Pesanan menunggu pembayaran dan QR klaim siap ambil akan tampil di sini.',
-                              ),
-                            ],
-                          ),
-                        ],
-                ),
-                OrderBody(
-                  children: [
-                    OrderPanel(
-                      color: OrderColors.soft,
-                      outlined: true,
-                      children: [
-                        OrderEmptyState(
-                          icon: Icons.history,
-                          title: 'Belum ada riwayat pesanan',
-                          message: 'Pesanan yang selesai atau kedaluwarsa akan tersimpan di sini.',
-                          action: OrderButton(
-                            'Mulai belanja',
-                            onPressed: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const CatalogPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ],
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 80,
+            child: OrderButton(
+              'Filter',
+              minHeight: 42,
+              fontSize: 12,
+              onPressed: () => setState(() {
+                _appliedStatus = _selectedStatus;
+              }),
             ),
           ),
         ],
       ),
-      bottomNavigationBar: preview
-          ? null
-          : ConsumerBottomNav(
-              currentIndex: 2,
-              onTap: (index) {
-                final Widget? page = switch (index) {
-                  0 => const HomeConsumerPage(),
-                  1 => const CatalogPage(),
-                  3 => const ConsumerProfilePage(),
-                  _ => null,
-                };
-                if (page != null) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => page),
-                  );
-                }
-              },
-            ),
-    ),
+    ],
   );
+
+  Widget _emptyState({required bool history, bool filtered = false}) =>
+      OrderPanel(
+        color: OrderColors.soft,
+        outlined: true,
+        children: [
+          OrderEmptyState(
+            icon: history ? Icons.history : Icons.receipt_long_outlined,
+            title: filtered
+                ? 'Tidak ada pesanan untuk status ini'
+                : history
+                ? 'Belum ada riwayat pesanan'
+                : 'Belum ada pesanan aktif',
+            message: filtered
+                ? 'Coba pilih filter status yang lain.'
+                : history
+                ? 'Riwayat pesanan kamu akan muncul di sini.'
+                : 'Pesanan menunggu pembayaran dan QR klaim siap ambil akan tampil di sini.',
+            action: widget.preview && history
+                ? OrderButton('Mulai belanja', onPressed: _openCatalog)
+                : null,
+          ),
+        ],
+      );
+
+  Widget _liveOrderCard(Map<String, dynamic> order) {
+    final status = (order['payment_status'] ?? '').toString();
+    final total = num.tryParse('${order['total_price']}') ?? 0;
+    final quantity = order['quantity']?.toString() ?? '-';
+    final createdAt = DateTime.tryParse('${order['created_at']}')?.toLocal();
+    final dateLabel = createdAt == null
+        ? '-'
+        : '${createdAt.day.toString().padLeft(2, '0')}/'
+              '${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year}';
+    return OrderPanel(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OrderText(
+                (order['order_number'] ?? 'Pesanan').toString(),
+                size: 12,
+                color: OrderColors.dark,
+                bold: true,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Flexible(child: OrderBadge(_statusOptions[status] ?? status)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        OrderText(
+          (order['product_name'] ?? 'Produk').toString(),
+          size: 16,
+          bold: true,
+        ),
+        const SizedBox(height: 4),
+        OrderText(
+          (order['merchant_name'] ?? 'Mitra SisaBijak').toString(),
+          size: 13,
+          color: OrderColors.muted,
+        ),
+        const OrderDivider(),
+        Row(
+          children: [
+            Expanded(child: OrderText('$quantity item - $dateLabel', size: 12)),
+            OrderText(
+              formatRupiah(total),
+              color: OrderColors.dark,
+              size: 16,
+              bold: true,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _liveOrders({required bool history}) {
+    final visibleOrders = history ? _filteredOrders : _activeOrders;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: RefreshIndicator(
+          color: OrderColors.primary,
+          onRefresh: _loadOrders,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            children: [
+              if (history) ...[_historyFilter(), const SizedBox(height: 14)],
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_errorMessage != null)
+                OrderPanel(
+                  color: OrderColors.soft,
+                  outlined: true,
+                  children: [
+                    OrderEmptyState(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Gagal memuat pesanan',
+                      message: _errorMessage!,
+                      action: OrderButton(
+                        'Coba lagi',
+                        icon: Icons.refresh,
+                        outline: true,
+                        onPressed: _loadOrders,
+                      ),
+                    ),
+                  ],
+                )
+              else if (visibleOrders.isEmpty)
+                _emptyState(
+                  history: history,
+                  filtered: history && _orders.isNotEmpty,
+                )
+              else ...[
+                for (final order in visibleOrders) ...[
+                  _liveOrderCard(order),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              if (history) ...[
+                const SizedBox(height: 12),
+                OrderButton('Mulai belanja', onPressed: _openCatalog),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final preview = widget.preview;
+    final activeCount = preview ? 1 : _activeOrders.length;
+    return DefaultTabController(
+      length: 2,
+      child: OrderScaffold(
+        onBack: () => orderGoBack(context, const HomeConsumerPage()),
+        headerAction: preview
+            ? null
+            : IconButton(
+                tooltip: 'Buka Keranjang',
+                icon: const Icon(
+                  Icons.shopping_bag_outlined,
+                  size: 21,
+                  color: OrderColors.dark,
+                ),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CartCheckoutPage(preview: preview),
+                  ),
+                ),
+              ),
+        body: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const OrderPageHeading(
+                      'Pesanan Saya',
+                      'Lihat status pesanan, SisaBayarQR,\ndan QR klaim.',
+                    ),
+                    OrderTabs(
+                      tabs: [
+                        Tab(
+                          height: 36,
+                          text: activeCount == 0
+                              ? 'Aktif'
+                              : 'Aktif ($activeCount)',
+                        ),
+                        const Tab(height: 36, text: 'Riwayat'),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  if (preview)
+                    const OrderBody(
+                      children: [
+                        _PreviewOrderCard(),
+                        SizedBox(height: 12),
+                        OrderText(
+                          'Pratinjau desain · data pesanan contoh.',
+                          align: TextAlign.center,
+                          color: OrderColors.muted,
+                          size: 11,
+                        ),
+                      ],
+                    )
+                  else
+                    _liveOrders(history: false),
+                  if (preview)
+                    OrderBody(children: [_emptyState(history: true)])
+                  else
+                    _liveOrders(history: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: preview
+            ? null
+            : ConsumerBottomNav(
+                currentIndex: 2,
+                onTap: (index) {
+                  final Widget? page = switch (index) {
+                    0 => const HomeConsumerPage(),
+                    1 => const CatalogPage(),
+                    3 => const ConsumerProfilePage(),
+                    _ => null,
+                  };
+                  if (page != null) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => page),
+                    );
+                  }
+                },
+              ),
+      ),
+    );
+  }
 }
 
 class _PreviewOrderCard extends StatelessWidget {

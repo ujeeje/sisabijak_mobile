@@ -4,8 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:sisabijak_mobile/common/constants/api_endpoints.dart';
+import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
 import 'package:sisabijak_mobile/main.dart';
+import 'package:sisabijak_mobile/modules/authentication/services/auth_service.dart';
 import 'package:sisabijak_mobile/modules/catalog/models/product.dart';
+import 'package:sisabijak_mobile/modules/catalog/screens/catalog_page.dart';
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
 import 'package:sisabijak_mobile/modules/order/models/cart_draft.dart';
@@ -35,6 +39,70 @@ Product product({String id = 'P1', int stock = 2, DateTime? endPickup}) =>
     );
 
 void main() {
+  const productId = 'CAT-CP1';
+  const productPayload = {
+    'product_id': productId,
+    'product_name': 'Roti dari katalog',
+    'merchant_name': 'Toko Katalog',
+    'address': 'Jl. Melati',
+    'product_stock': 2,
+    'real_price': '30000.00',
+    'discount_rate': '50.00',
+    'discount_price': 15000,
+    'start_pickup': '2099-01-01T18:00:00+07:00',
+    'end_pickup': '2099-01-01T21:00:00+07:00',
+    'photo_url': '',
+    'avg_rating': 0.0,
+    'review_count': 0,
+    'can_review': false,
+  };
+  List<Map<String, dynamic>> orderPayload = [];
+  int orderStatusCode = 200;
+  int orderRequests = 0;
+
+  http.Client mockClient() => MockClient((request) async {
+    final path = request.url.path;
+    Object payload;
+    var status = 200;
+    if (path == Uri.parse(ApiEndpoints.consumerOrders).path) {
+      orderRequests++;
+      payload = {'orders': orderPayload};
+      status = orderStatusCode;
+    } else if (path == Uri.parse(ApiEndpoints.profile).path) {
+      payload = {
+        'profile': {'username': 'Consumer'},
+      };
+    } else if (path == Uri.parse(ApiEndpoints.catalogProducts).path) {
+      payload = [productPayload];
+    } else if (path ==
+        Uri.parse(ApiEndpoints.catalogProductDetail(productId)).path) {
+      payload = productPayload;
+    } else if (path == Uri.parse(ApiEndpoints.catalogReviews(productId)).path) {
+      payload = [];
+    } else {
+      return http.Response('{"error":"Unexpected endpoint"}', 404);
+    }
+    return http.Response(
+      jsonEncode(payload),
+      status,
+      headers: {'content-type': 'application/json'},
+    );
+  });
+
+  // AuthService retains its HTTP client, so initialize it with a mock before
+  // any screen uses it. Guest catalog calls also use the mock in a scoped zone.
+  setUpAll(() {
+    http.runWithClient(
+      () => expect(AuthService.instance.isAuthenticated, isFalse),
+      mockClient,
+    );
+  });
+  setUp(() {
+    orderPayload = [];
+    orderStatusCode = 200;
+    orderRequests = 0;
+  });
+
   test('Cart merges products and enforces stock and quantity limits', () {
     final cart = CartDraft();
     addTearDown(cart.dispose);
@@ -61,16 +129,24 @@ void main() {
     expect(cart.add(product(id: 'limit', stock: 50)), isFalse);
   });
 
-  testWidgets('App starts on the existing guest landing page', (tester) async {
-    await tester.pumpWidget(const SisaBijakApp());
-    expect(find.text('Selamat Datang di SisaBijak'), findsOneWidget);
+  testWidgets('SisaBijak app opens the updated guest catalog', (tester) async {
+    await http.runWithClient(() async {
+      await tester.pumpWidget(const SisaBijakApp());
+      await tester.pumpAndSettle();
+      expect(find.byType(SisaBijakApp), findsOneWidget);
+      expect(
+        tester.widget<CatalogPage>(find.byType(CatalogPage)).showAuthActions,
+        isTrue,
+      );
+      expect(find.text('Catalog'), findsOneWidget);
+    }, mockClient);
   });
 
   testWidgets('Consumer can open orders, switch tabs, open cart and return', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: HomeConsumerPage()));
-    await tester.tap(find.text('Pesanan'));
+    await tester.tap(find.text('Orders'));
     await tester.pumpAndSettle();
     expect(find.text('Belum ada pesanan aktif'), findsOneWidget);
     await tester.tap(find.text('Riwayat'));
@@ -82,9 +158,9 @@ void main() {
     await tester.pageBack();
     await tester.pumpAndSettle();
     expect(find.text('Belum ada riwayat pesanan'), findsOneWidget);
-    await tester.tap(find.text('Profil'));
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profil Consumer'), findsOneWidget);
+    expect(find.text('Profil Saya'), findsOneWidget);
   });
 
   testWidgets('Cart quantity and payment summary retain the local draft', (
@@ -129,51 +205,103 @@ void main() {
     expect(find.text('Keranjang masih kosong'), findsOneWidget);
   });
 
-  testWidgets('Catalog Pesan Sekarang opens cart using the same product', (
+  testWidgets('Catalog Add to Cart opens cart using the same product', (
     tester,
   ) async {
-    const productId = 'CAT-CP1';
     addTearDown(() => CartDraft.instance.remove(productId));
-    final payload = {
-      'product_id': productId,
-      'product_name': 'Roti dari katalog',
-      'merchant_name': 'Toko Katalog',
-      'address': 'Jl. Melati',
-      'product_stock': 2,
-      'real_price': '30000.00',
-      'discount_rate': '50.00',
-      'discount_price': 15000,
-      'start_pickup': '2099-01-01T18:00:00+07:00',
-      'end_pickup': '2099-01-01T21:00:00+07:00',
-      'photo_url': '',
-      'avg_rating': 0.0,
-      'review_count': 0,
-      'can_review': false,
-    };
-    await http.runWithClient(
-      () async {
-        await tester.pumpWidget(
-          const MaterialApp(home: ProductDetailPage(productId: productId)),
-        );
-        await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Pesan Sekarang'));
-        await tester.tap(find.text('Pesan Sekarang'));
-        await tester.pumpAndSettle();
-        expect(find.text('Checkout'), findsOneWidget);
-        expect(CartDraft.instance.items.single.product.productId, productId);
-        expect(
-          CartDraft.instance.items.single.product.merchantName,
-          'Toko Katalog',
-        );
-      },
-      () => MockClient(
-        (request) async => http.Response(
-          jsonEncode(request.url.path.endsWith('/reviews/') ? [] : payload),
-          200,
-          headers: {'content-type': 'application/json'},
-        ),
-      ),
+    await tester.pumpWidget(
+      const MaterialApp(home: ProductDetailPage(productId: productId)),
     );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Add to Cart'));
+    await tester.tap(find.text('Add to Cart'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checkout'), findsOneWidget);
+    expect(CartDraft.instance.items.single.product.productId, productId);
+    expect(
+      CartDraft.instance.items.single.product.merchantName,
+      'Toko Katalog',
+    );
+  });
+
+  testWidgets('Real consumer orders use the API, tabs and status filter', (
+    tester,
+  ) async {
+    orderPayload = [
+      for (final (status, name) in [
+        ('pending', 'Roti menunggu'),
+        ('paid', 'Roti siap klaim'),
+        ('completed', 'Roti selesai'),
+        ('expired', 'Roti kedaluwarsa'),
+      ])
+        {
+          'payment_status': status,
+          'product_name': name,
+          'order_number': 'SB-$status',
+          'merchant_name': 'Toko Katalog',
+          'quantity': 1,
+          'total_price': '15000.00',
+          'created_at': '2099-01-01T18:00:00+07:00',
+        },
+    ];
+    await tester.pumpWidget(const MaterialApp(home: MyOrdersPage()));
+    await tester.pumpAndSettle();
+    expect(orderRequests, 1);
+    expect(find.text('Aktif (2)'), findsOneWidget);
+    expect(find.text('Roti menunggu'), findsOneWidget);
+    expect(find.text('Roti siap klaim'), findsOneWidget);
+    expect(find.text('Roti selesai'), findsNothing);
+    await tester.tap(find.text('Riwayat'));
+    await tester.pumpAndSettle();
+    expect(find.text('Filter status pesanan:'), findsOneWidget);
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Selesai').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
+    expect(find.text('Roti selesai'), findsOneWidget);
+    expect(find.text('Roti menunggu'), findsNothing);
+    expect(find.text('Roti siap klaim'), findsNothing);
+    expect(find.text('Roti kedaluwarsa'), findsNothing);
+  });
+
+  testWidgets('Orders can retry failed API requests; preview is isolated', (
+    tester,
+  ) async {
+    orderStatusCode = 503;
+    await tester.pumpWidget(
+      const MaterialApp(home: MyOrdersPage(preview: true)),
+    );
+    await tester.pumpAndSettle();
+    expect(orderRequests, 0);
+    await tester.pumpWidget(
+      const MaterialApp(home: MyOrdersPage(preview: false)),
+    );
+    await tester.pumpAndSettle();
+    expect(orderRequests, 1);
+    expect(find.text('Gagal memuat pesanan'), findsOneWidget);
+    orderStatusCode = 200;
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+    expect(orderRequests, 2);
+    expect(find.text('Belum ada pesanan aktif'), findsOneWidget);
+  });
+
+  testWidgets('Merchant Orders uses the updated four-tab navigation', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const MaterialApp(home: MerchantOrdersPage()));
+    expect(
+      tester
+          .widget<MerchantBottomNav>(find.byType(MerchantBottomNav))
+          .currentIndex,
+      2,
+    );
+    expect(find.text('Products'), findsOneWidget);
+    await tester.tap(find.text('Profile'));
+    await tester.pumpAndSettle();
+    expect(find.text('Profil Merchant'), findsOneWidget);
   });
 
   testWidgets('Merchant tabs and claim page are connected', (tester) async {

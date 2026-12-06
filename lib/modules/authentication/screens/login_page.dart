@@ -1,9 +1,12 @@
-﻿import 'package:flutter/material.dart';
-import '../../../common/constants/colors.dart';
+import 'package:flutter/material.dart';
+
+import '../../consumer_profile/screens/generic_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
+import '../services/auth_service.dart';
+import '../widgets/auth_ui_components.dart';
 import 'register_page.dart';
 
-// Kerangka Halaman Login (Hanya Username & Password)
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
@@ -14,6 +17,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -22,113 +26,145 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
-    // Navigasi langsung ke Beranda Consumer
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const HomeConsumerPage()),
-      (route) => false,
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AuthColors.inkDark : AuthColors.pinePrimary,
+      ),
     );
+  }
+
+  Future<void> _handleLogin() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (username.isEmpty || password.isEmpty) {
+      _showSnackBar('Username dan password wajib diisi.', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final res = await AuthService.instance.login(
+        username: username,
+        password: password,
+      );
+      if (!mounted) return;
+
+      if (res.status && AuthService.instance.isAuthenticated) {
+        _showSnackBar(res.message.isNotEmpty ? res.message : 'Login berhasil!');
+        final role = res.role ?? AuthService.instance.role;
+        final Widget destination = switch (role) {
+          'merchant' => const MyProductsPage(),
+          'admin' => const GenericProfilePage(title: 'Profil Admin'),
+          _ => const HomeConsumerPage(),
+        };
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => destination),
+          (route) => false,
+        );
+      } else {
+        _showSnackBar(
+          res.message.isNotEmpty
+              ? res.message
+              : 'Username atau password salah.',
+          isError: true,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar('Gagal terhubung ke server.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Masuk (Login)'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
+    return AuthScreenScaffold(
+      child: AuthCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Welcome, Eco-Warrior!',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.pinePrimary,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Login',
+              style: TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w700,
+                color: AuthColors.forestHeading,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 18),
+            AuthTextField(
+              label: 'Username',
+              hintText: 'Input your username',
+              controller: _usernameController,
+              prefixIcon: Icons.person_outline,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+            AuthTextField(
+              label: 'Password',
+              hintText: 'Input your password',
+              controller: _passwordController,
+              prefixIcon: Icons.lock_outline,
+              isPassword: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _isLoading ? null : _handleLogin(),
+            ),
+            const SizedBox(height: 20),
+            AuthPrimaryButton(
+              label: 'Sign In',
+              isLoading: _isLoading,
+              onPressed: _handleLogin,
+            ),
+            const SizedBox(height: 16),
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(
-                  Icons.lock_outline,
-                  size: 64,
-                  color: AppColors.primary,
-                ),
-                const SizedBox(height: 16),
                 const Text(
-                  'Masuk ke SisaBijak',
-                  textAlign: TextAlign.center,
+                  "Don't have an account? ",
                   style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: AuthColors.black,
                   ),
                 ),
-                const SizedBox(height: 32),
-
-                // Input Username
-                TextFormField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    prefixIcon: Icon(Icons.person),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Input Password
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: Icon(Icons.lock),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Tombol Masuk
-                ElevatedButton(
-                  onPressed: _handleLogin,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: const Text(
-                    'Masuk',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Navigasi ke Register
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Belum punya akun? '),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const RegisterPage(),
-                          ),
-                        );
-                      },
-                      child: const Text(
-                        'Daftar di sini',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterPage(),
                       ),
+                    );
+                  },
+                  child: const Text(
+                    'Register here',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AuthColors.forestHeading,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );

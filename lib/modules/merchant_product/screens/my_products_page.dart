@@ -1,12 +1,90 @@
-﻿import 'package:flutter/material.dart';
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../authentication/screens/login_page.dart';
+import '../../authentication/screens/logout_page.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../consumer_profile/screens/generic_profile_page.dart';
 import '../../order/screens/merchant_orders_page.dart';
+import '../models/merchant_product.dart';
+import '../services/merchant_product_service.dart';
+import '../widgets/delete_product_dialog.dart';
+import '../widgets/merchant_product_card.dart';
+import '../widgets/merchant_product_ui.dart';
 import 'add_product_page.dart';
 import 'edit_product_page.dart';
 
-// Kerangka Halaman Produk Saya (Merchant)
+/// Navigasi bersama untuk `MerchantBottomNav` agar tidak terduplikasi di tiap halaman.
+void navigateMerchantBottomTab(
+  BuildContext context,
+  int index, {
+  bool isProductSubPage = false,
+}) {
+  switch (index) {
+    case 0:
+      if (isProductSubPage) {
+        Navigator.pop(context);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Menampilkan dashboard produk merchant.'),
+            backgroundColor: AppColors.figmaPinePrimary,
+          ),
+        );
+      }
+      break;
+    case 1:
+      if (isProductSubPage) {
+        Navigator.pop(context);
+      }
+      break;
+    case 2:
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const MerchantOrdersPage()),
+      );
+      break;
+    case 3:
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => const GenericProfilePage(title: 'Profil Merchant'),
+        ),
+      );
+      break;
+  }
+}
+
+/// Menangani error API (termasuk sesi 401 berakhir) secara seragam di modul merchant product.
+void handleMerchantApiError(
+  BuildContext context,
+  Object error, {
+  required String fallbackMessage,
+}) {
+  if (error is ApiException && error.statusCode == 401) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(error.message),
+        backgroundColor: AppColors.figmaDangerRed,
+      ),
+    );
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+      (route) => false,
+    );
+    return;
+  }
+
+  final message = error is ApiException ? error.message : fallbackMessage;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(message), backgroundColor: AppColors.figmaDangerRed),
+  );
+}
+
 class MyProductsPage extends StatefulWidget {
   const MyProductsPage({super.key});
 
@@ -15,257 +93,287 @@ class MyProductsPage extends StatefulWidget {
 }
 
 class _MyProductsPageState extends State<MyProductsPage> {
-  // Data dummy untuk kerangka tampilan produk
-  final List<Map<String, dynamic>> _dummyProducts = [
-    {
-      'id': 'PRD-001',
-      'name': 'Croissant Almond Surplus',
-      'stock': 5,
-      'status': 'Tersedia',
-      'original_price': 'Rp 30.000',
-      'discount_price': 'Rp 15.000',
-      'discount': '50%',
-      'pickup_time': '17:00 - 21:00 WIB',
-    },
-    {
-      'id': 'PRD-002',
-      'name': 'Nasi Bento Ayam Teriyaki',
-      'stock': 3,
-      'status': 'Tersedia',
-      'original_price': 'Rp 28.000',
-      'discount_price': 'Rp 14.000',
-      'discount': '50%',
-      'pickup_time': '18:30 - 21:00 WIB',
-    },
-    {
-      'id': 'PRD-003',
-      'name': 'Roti Manis Coklat Keju',
-      'stock': 0,
-      'status': 'Habis',
-      'original_price': 'Rp 20.000',
-      'discount_price': 'Rp 10.000',
-      'discount': '50%',
-      'pickup_time': '16:00 - 19:30 WIB',
-    },
-  ];
+  final _searchController = TextEditingController();
+  final _service = MerchantProductService.instance;
 
-  void _showDeleteDialog(BuildContext context, String productName) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus Produk?'),
-        content: Text('Apakah Anda yakin ingin menghapus "$productName"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('Produk "$productName" dihapus (simulasi navigasi).'),
-                  backgroundColor: Colors.red,
-                ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.red,
-              foregroundColor: Colors.white,
-            ),
-            child: const Text('Hapus'),
-          ),
-        ],
-      ),
+  Timer? _searchDebounce;
+  List<MerchantProduct> _products = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProducts();
+  }
+
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadProducts() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final items = await _service.fetchProducts(query: _searchController.text);
+      if (!mounted) return;
+      setState(() {
+        _products = items;
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401) {
+        handleMerchantApiError(
+          context,
+          e,
+          fallbackMessage: 'Sesi berakhir. Silakan login kembali.',
+        );
+        return;
+      }
+      setState(() {
+        _isLoading = false;
+        _errorMessage = e.message;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Gagal terhubung ke server. Tarik untuk mencoba lagi.';
+      });
+    }
+  }
+
+  void _onSearchChanged(String _) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), _loadProducts);
+  }
+
+  Future<void> _openAddProduct() async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const AddProductPage()),
     );
+    if (changed == true && mounted) {
+      _loadProducts();
+    }
+  }
+
+  Future<void> _openEditProduct(MerchantProduct product) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => EditProductPage(product: product)),
+    );
+    if (changed == true && mounted) {
+      _loadProducts();
+    }
+  }
+
+  Future<void> _confirmAndDelete(MerchantProduct product) async {
+    final confirmed = await showDeleteProductDialog(
+      context,
+      productName: product.productName,
+    );
+    if (!confirmed || !mounted) return;
+
+    try {
+      final message = await _service.deleteProduct(product.productId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: AppColors.figmaPinePrimary,
+        ),
+      );
+      await _loadProducts();
+    } catch (e) {
+      if (!mounted) return;
+      handleMerchantApiError(
+        context,
+        e,
+        fallbackMessage: 'Gagal menghapus produk.',
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Produk Saya (Merchant)'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16.0),
-        itemCount: _dummyProducts.length,
-        itemBuilder: (context, index) {
-          final product = _dummyProducts[index];
-          final isAvailable = product['status'] == 'Tersedia';
+    final rawUsername = AuthService.instance.currentUser?.username.trim();
+    final username = (rawUsername != null && rawUsername.isNotEmpty)
+        ? rawUsername
+        : 'Merchant';
 
-          return Card(
-            elevation: 2,
-            margin: const EdgeInsets.only(bottom: 12),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
+    return Scaffold(
+      backgroundColor: AppColors.figmaWhite,
+      body: SafeArea(
+        child: Column(
+          children: [
+            MerchantSearchTopBar(
+              searchController: _searchController,
+              onSearchChanged: _onSearchChanged,
+              onSearchSubmitted: (_) => _loadProducts(),
+              onLogoutTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LogoutPage()),
+                );
+              },
             ),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Baris Status & ID
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        product['id']!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.bold,
-                        ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Hello, $username',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    ),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: Container(
                         decoration: BoxDecoration(
-                          color: isAvailable ? Colors.green.shade100 : Colors.red.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Text(
-                          product['status']!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: isAvailable ? Colors.green.shade800 : Colors.red.shade800,
+                          color: AppColors.figmaCreamSurface,
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: AppColors.figmaBorderDark,
+                            width: 1,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Nama Produk
-                  Text(
-                    product['name']!,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-
-                  // Info Stok & Jadwal Pickup
-                  Text(
-                    'Stok: ${product['stock']} porsi  •  Pickup: ${product['pickup_time']}',
-                    style: TextStyle(fontSize: 13, color: Colors.grey.shade700),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Info Harga
-                  Row(
-                    children: [
-                      Text(
-                        product['discount_price']!,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        product['original_price']!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey.shade500,
-                          decoration: TextDecoration.lineThrough,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                        child: Text(
-                          product['discount']!,
-                          style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const Divider(height: 20),
-
-                  // Navigasi Tombol Edit & Hapus
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      OutlinedButton.icon(
-                        onPressed: () => _showDeleteDialog(context, product['name']!),
-                        icon: const Icon(Icons.delete_outline, size: 16),
-                        label: const Text('Hapus'),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: Colors.red,
-                          side: const BorderSide(color: Colors.red),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton.icon(
-                        onPressed: () {
-                          // Navigasi ke Form Edit Produk
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => EditProductPage(
-                                initialProductName: product['name']!,
+                        clipBehavior: Clip.antiAlias,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              color: AppColors.figmaPinePrimary,
+                              padding: const EdgeInsets.all(12),
+                              child: const Text(
+                                'My Products',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.figmaWhite,
+                                ),
                               ),
                             ),
-                          );
-                        },
-                        icon: const Icon(Icons.edit, size: 16),
-                        label: const Text('Edit'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                            Expanded(
+                              child: RefreshIndicator(
+                                color: AppColors.figmaPinePrimary,
+                                onRefresh: _loadProducts,
+                                child: _buildProductTableBody(),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                    ],
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 12),
+                    MerchantPrimaryButton(
+                      label: '+ Add Product',
+                      onPressed: _openAddProduct,
+                    ),
+                  ],
+                ),
               ),
             ),
-          );
-        },
+          ],
+        ),
       ),
-
-      // Navigasi Floating Action Button: Tambah Produk
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const AddProductPage()),
-          );
-        },
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-        icon: const Icon(Icons.add),
-        label: const Text('Tambah Produk'),
-      ),
-
-      // Navigasi Bottom Navigation Bar Merchant
       bottomNavigationBar: MerchantBottomNav(
-        currentIndex: 0,
-        onTap: (index) {
-          if (index == 1) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const MerchantOrdersPage()),
-            );
-          } else if (index == 2) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(
-                builder: (context) => const GenericProfilePage(title: 'Profil Merchant'),
-              ),
-            );
-          }
-        },
+        currentIndex: 1,
+        onTap: (index) => navigateMerchantBottomTab(context, index),
       ),
+    );
+  }
+
+  Widget _buildProductTableBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.figmaPinePrimary),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: [
+          const SizedBox(height: 40),
+          const Icon(
+            Icons.error_outline,
+            size: 40,
+            color: AppColors.figmaDangerRed,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            _errorMessage!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 13, color: AppColors.figmaInkDark),
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: MerchantPrimaryButton(
+              label: 'Retry',
+              onPressed: _loadProducts,
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (_products.isEmpty) {
+      final hasQuery = _searchController.text.trim().isNotEmpty;
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(24),
+        children: [
+          const SizedBox(height: 48),
+          const Icon(
+            Icons.inventory_2_outlined,
+            size: 44,
+            color: AppColors.figmaTextMuted,
+          ),
+          const SizedBox(height: 10),
+          Text(
+            hasQuery
+                ? 'No products match "${_searchController.text.trim()}".'
+                : 'No products yet.\nTap "+ Add Product" below to create one.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 13,
+              height: 1.5,
+              color: AppColors.figmaTextMuted,
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView.separated(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(12),
+      itemCount: _products.length,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final product = _products[index];
+        return MerchantProductCard(
+          product: product,
+          onEdit: () => _openEditProduct(product),
+          onDelete: () => _confirmAndDelete(product),
+        );
+      },
     );
   }
 }

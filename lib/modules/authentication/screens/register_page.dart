@@ -1,7 +1,8 @@
-﻿import 'package:flutter/material.dart';
-import '../../../common/constants/colors.dart';
+import 'package:flutter/material.dart';
 
-// Kerangka Halaman Register (Hanya Username & Password)
+import '../services/auth_service.dart';
+import '../widgets/auth_ui_components.dart';
+
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
 
@@ -12,123 +13,164 @@ class RegisterPage extends StatefulWidget {
 class _RegisterPageState extends State<RegisterPage> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  bool _isLoading = false;
 
   @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
-  void _handleRegister() {
-    // Navigasi dummy: Beri notifikasi singkat lalu kembali ke layar Login
+  void _showSnackBar(String message, {bool isError = false}) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Pendaftaran berhasil! Silakan masuk.'),
-        backgroundColor: AppColors.primary,
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AuthColors.inkDark : AuthColors.pinePrimary,
       ),
     );
+  }
 
-    // Kembali ke Login
-    Navigator.pop(context);
+  Future<void> _handleRegister() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
+
+    if (username.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      _showSnackBar(
+        'Username, password, dan konfirmasi password wajib diisi.',
+        isError: true,
+      );
+      return;
+    }
+
+    if (password != confirmPassword) {
+      _showSnackBar(
+        'Password dan konfirmasi password tidak cocok.',
+        isError: true,
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final res = await AuthService.instance.register(
+        username: username,
+        password: password,
+        passwordConfirm: confirmPassword,
+      );
+      if (!mounted) return;
+
+      if (res.status) {
+        _showSnackBar(
+          res.message.isNotEmpty
+              ? res.message
+              : 'Pendaftaran berhasil! Silakan masuk.',
+        );
+        Navigator.pop(context);
+      } else {
+        _showSnackBar(
+          res.message.isNotEmpty ? res.message : 'Registrasi gagal.',
+          isError: true,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar('Gagal terhubung ke server.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daftar Akun'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
+    return AuthScreenScaffold(
+      child: AuthCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'JOIN THE MOVEMENT',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.pinePrimary,
+                letterSpacing: 0.8,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Register',
+              style: TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                color: AuthColors.forestHeading,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 16),
+            AuthTextField(
+              label: 'Username',
+              hintText: 'Create a username',
+              controller: _usernameController,
+              prefixIcon: Icons.person_outline,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 14),
+            AuthTextField(
+              label: 'Password',
+              hintText: 'Minimum 8 characters',
+              controller: _passwordController,
+              prefixIcon: Icons.lock_outline,
+              isPassword: true,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 14),
+            AuthTextField(
+              label: 'Confirm your password',
+              hintText: 'Repeat your password',
+              controller: _confirmPasswordController,
+              prefixIcon: Icons.lock_outline,
+              isPassword: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _isLoading ? null : _handleRegister(),
+            ),
+            const SizedBox(height: 18),
+            AuthPrimaryButton(
+              label: 'Register',
+              isLoading: _isLoading,
+              onPressed: _handleRegister,
+            ),
+            const SizedBox(height: 14),
+            Row(
               mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const Text(
-                  'Daftar Akun Baru',
-                  textAlign: TextAlign.center,
+                  'Already have an account? ',
                   style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: AuthColors.black,
                   ),
                 ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Bergabung untuk menyelamatkan makanan surplus',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                const SizedBox(height: 32),
-
-                // Input Username
-                TextFormField(
-                  controller: _usernameController,
-                  decoration: const InputDecoration(
-                    labelText: 'Username',
-                    prefixIcon: Icon(Icons.person),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Input Password
-                TextFormField(
-                  controller: _passwordController,
-                  obscureText: true,
-                  decoration: const InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: Icon(Icons.lock),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-
-                // Tombol Daftar
-                ElevatedButton(
-                  onPressed: _handleRegister,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context),
                   child: const Text(
-                    'Daftar Sekarang',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(height: 16),
-
-                // Navigasi ke Login
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text('Sudah punya akun? '),
-                    GestureDetector(
-                      onTap: () {
-                        Navigator.pop(context);
-                      },
-                      child: const Text(
-                        'Masuk di sini',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
+                    'Login here',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AuthColors.forestHeading,
                     ),
-                  ],
+                  ),
                 ),
               ],
             ),
-          ),
+          ],
         ),
       ),
     );
