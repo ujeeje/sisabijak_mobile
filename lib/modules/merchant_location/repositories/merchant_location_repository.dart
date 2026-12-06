@@ -1,5 +1,6 @@
 import 'package:latlong2/latlong.dart';
 
+import '../../../common/constants/api_endpoints.dart';
 import '../models/merchant_dashboard_stats.dart';
 import '../models/merchant_location.dart';
 import '../models/merchant_menu_item.dart';
@@ -92,6 +93,48 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
     ),
   ];
 
+  static const List<String> _fallbackMerchantPhotos = [
+    'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+    'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=80',
+  ];
+
+  String _resolvePhotoUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      return '${ApiEndpoints.baseUrl}$trimmed';
+    }
+    return '${ApiEndpoints.baseUrl}/$trimmed';
+  }
+
+  String _pickFallbackMerchantPhoto(MerchantLocation merchant) {
+    final lower = merchant.name.toLowerCase();
+    if (lower.contains('kopi') ||
+        lower.contains('cafe') ||
+        lower.contains('coffee')) {
+      return _fallbackMerchantPhotos[1];
+    }
+    if (lower.contains('roti') ||
+        lower.contains('bakery') ||
+        lower.contains('pastry')) {
+      return _fallbackMerchantPhotos[0];
+    }
+    if (lower.contains('salad') ||
+        lower.contains('bowl') ||
+        lower.contains('sehat')) {
+      return _fallbackMerchantPhotos[4];
+    }
+    final index = merchant.name.hashCode.abs() % _fallbackMerchantPhotos.length;
+    return _fallbackMerchantPhotos[index];
+  }
+
   @override
   List<UserArea> getPresetAreas() => List.unmodifiable(_presetAreas);
 
@@ -114,7 +157,20 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         ? remotePayload.merchants
         : _buildSampleMerchants();
 
-    // Hitung ulang jarak setiap merchant dari posisi user terpilih & urutkan terdekat.
+    // Peta foto & jumlah produk surplus per nama merchant dari katalog PWS.
+    final Map<String, String> productPhotoByMerchant = {};
+    final Map<String, int> productCountByMerchant = {};
+    for (final product in remoteProducts) {
+      final key = product.merchantName.trim().toLowerCase();
+      if (key.isEmpty) continue;
+      productCountByMerchant[key] = (productCountByMerchant[key] ?? 0) + 1;
+      final resolved = _resolvePhotoUrl(product.photoUrl);
+      if (resolved.isNotEmpty && !productPhotoByMerchant.containsKey(key)) {
+        productPhotoByMerchant[key] = resolved;
+      }
+    }
+
+    // Hitung ulang jarak, lengkapi foto merchant (prioritas: API -> foto produk -> fallback), & urutkan terdekat.
     final List<MerchantLocation> merchantsWithDistance = rawMerchants.map((m) {
       final distance = LocationUtils.calculateDistanceMeters(
         startLat: userArea.latitude,
@@ -122,7 +178,18 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         endLat: m.latitude,
         endLng: m.longitude,
       );
-      return m.copyWith(distanceMeters: distance);
+      final nameKey = m.name.trim().toLowerCase();
+      final resolvedOwnPhoto = _resolvePhotoUrl(m.imageUrl);
+      final effectivePhoto = resolvedOwnPhoto.isNotEmpty
+          ? resolvedOwnPhoto
+          : (productPhotoByMerchant[nameKey] ?? _pickFallbackMerchantPhoto(m));
+      final matchedCount = productCountByMerchant[nameKey];
+
+      return m.copyWith(
+        distanceMeters: distance,
+        imageUrl: effectivePhoto,
+        activeSurplusCount: matchedCount ?? m.activeSurplusCount,
+      );
     }).toList()..sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
 
     final Map<String, MerchantLocation> merchantById = {
