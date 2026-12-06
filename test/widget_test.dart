@@ -159,7 +159,7 @@ void main() {
     expect(find.text('Belum ada riwayat pesanan'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profil Saya'), findsOneWidget);
+    expect(find.text('My profile'), findsOneWidget);
   });
 
   testWidgets('Cart quantity and payment summary retain the local draft', (

@@ -5,6 +5,11 @@ import 'package:flutter/material.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../authentication/screens/logout_page.dart';
+import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../catalog/screens/catalog_page.dart';
+import '../../landing/screens/home_consumer_page.dart';
+import '../../order/screens/my_orders_page.dart';
+import '../widgets/consumer_profile_header.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatefulWidget {
@@ -166,212 +171,250 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     );
   }
 
+  void openConsumerTab(int index) {
+    if (index == 3) return;
+    final page = switch (index) {
+      0 => const HomeConsumerPage(),
+      1 => const CatalogPage(),
+      2 => const MyOrdersPage(),
+      _ => null,
+    };
+    if (page != null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => page),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: fetchProfile,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: SafeArea(
+            child: RefreshIndicator(
+              onRefresh: fetchProfile,
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.eco, color: darkGreen),
-                    const SizedBox(width: 8),
-                    GestureDetector(
-                      onTap: () => Navigator.pop(context),
-                      child: const Text(
-                        '‹ Back to Home',
-                        style: TextStyle(fontSize: 11, color: darkGreen),
+                    const ConsumerProfileHeader(),
+                    const SizedBox(height: 20),
+                    const Text(
+                      'My profile',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.bold,
+                        color: darkGreen,
                       ),
                     ),
-                    const Spacer(),
-                    const Icon(Icons.notifications_none),
-                    const SizedBox(width: 15),
-                    const Icon(Icons.shopping_cart_outlined),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'View your orders and your impact on reducing food waste.',
+                      style: TextStyle(fontSize: 13, color: Color(0xFF404840)),
+                    ),
+                    const SizedBox(height: 20),
+                    if (isLoading)
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(36),
+                          child: CircularProgressIndicator(color: green),
+                        ),
+                      )
+                    else if (errorMessage != null)
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: Colors.red.shade50,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          children: [
+                            const Icon(Icons.error_outline, color: Colors.red),
+                            const SizedBox(height: 8),
+                            Text(errorMessage!, textAlign: TextAlign.center),
+                            TextButton(
+                              onPressed: fetchProfile,
+                              child: const Text('Coba Lagi'),
+                            ),
+                          ],
+                        ),
+                      )
+                    else ...[
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFF9DBE9B), Color(0xFFD9E8D6)],
+                          ),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: _profileIdentity('Username', username),
+                                ),
+                                Expanded(
+                                  child: _profileIdentity(
+                                    'Phone number',
+                                    phoneNumber == '-'
+                                        ? 'Not provided'
+                                        : phoneNumber,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 22, color: Color(0x55708A70)),
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Completed orders',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: darkGreen,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  statValue(['total_orders_completed']),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.bold,
+                                    color: darkGreen,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: paleGreen,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Account settings',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: darkGreen,
+                              ),
+                            ),
+                            const SizedBox(height: 5),
+                            const Text(
+                              'Update your details or password.',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Color(0xFF536653),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SizedBox(
+                              width: double.infinity,
+                              height: 42,
+                              child: OutlinedButton(
+                                onPressed: () async {
+                                  final result = await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const EditProfilePage(),
+                                    ),
+                                  );
+                                  if (result == true) fetchProfile();
+                                },
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: Colors.black,
+                                  backgroundColor: Colors.white,
+                                  side: const BorderSide(color: darkGreen),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(11),
+                                  ),
+                                ),
+                                child: const Text(
+                                  'Edit profile',
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 42,
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LogoutPage(),
+                            ),
+                          ),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Colors.black,
+                            side: const BorderSide(color: darkGreen),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                          ),
+                          child: const Text(
+                            'Logout',
+                            style: TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 25),
-                const Text(
-                  'Profil Saya',
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                    color: darkGreen,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                const Text(
-                  'Kelola informasi dan aktivitas akun Anda.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-                const SizedBox(height: 22),
-
-                if (isLoading)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(35),
-                      child: CircularProgressIndicator(color: green),
-                    ),
-                  )
-                else if (errorMessage != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.error_outline, color: Colors.red),
-                        const SizedBox(height: 8),
-                        Text(
-                          errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12),
-                        ),
-                        TextButton(
-                          onPressed: fetchProfile,
-                          child: const Text('Coba Lagi'),
-                        ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      color: paleGreen,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        const CircleAvatar(
-                          radius: 35,
-                          backgroundColor: green,
-                          child: Icon(
-                            Icons.person,
-                            color: Colors.white,
-                            size: 38,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          username,
-                          style: const TextStyle(
-                            fontSize: 19,
-                            fontWeight: FontWeight.bold,
-                            color: darkGreen,
-                          ),
-                        ),
-                        Text(email, style: const TextStyle(fontSize: 12)),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Consumer',
-                          style: TextStyle(
-                            color: darkGreen,
-                            fontWeight: FontWeight.w600,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Informasi Akun',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: darkGreen,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  infoRow('Username', username, Icons.person_outline),
-                  infoRow('Email', email, Icons.email_outlined),
-                  infoRow('Nomor Telepon', phoneNumber, Icons.phone_outlined),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'Statistik Saya',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: darkGreen,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  statCard(
-                    'Pesanan Selesai',
-                    statValue(['total_orders_completed']),
-                    Icons.shopping_bag_outlined,
-                  ),
-                  const SizedBox(height: 10),
-                  statCard(
-                    'Total Uang Dihemat',
-                    statValue(['total_money_saved'], suffix: ' Rp'),
-                    Icons.savings_outlined,
-                  ),
-                  const SizedBox(height: 10),
-                  statCard(
-                    'Emisi CO₂ Dicegah',
-                    statValue(['total_co2_prevented'], suffix: ' kg'),
-                    Icons.eco_outlined,
-                  ),
-                ],
-
-                const SizedBox(height: 25),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: OutlinedButton.icon(
-                    onPressed: () async {
-                      final result = await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const EditProfilePage(),
-                        ),
-                      );
-                      if (result == true) fetchProfile();
-                    },
-                    icon: const Icon(Icons.edit),
-                    label: const Text('Edit Profil'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: darkGreen,
-                      side: const BorderSide(color: green),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: OutlinedButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LogoutPage()),
-                      );
-                    },
-                    icon: const Icon(Icons.logout),
-                    label: const Text('Logout'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.red,
-                      side: const BorderSide(color: Colors.red),
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
       ),
+      bottomNavigationBar: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
+        ),
+      ),
     );
   }
+
+  Widget _profileIdentity(String label, String value) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: const TextStyle(fontSize: 10, color: darkGreen)),
+      const SizedBox(height: 4),
+      Text(
+        value,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: darkGreen,
+        ),
+      ),
+    ],
+  );
 }

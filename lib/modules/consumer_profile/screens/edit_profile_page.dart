@@ -2,8 +2,13 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
-import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
+import '../../../common/constants/api_endpoints.dart';
+import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../catalog/screens/catalog_page.dart';
+import '../../landing/screens/home_consumer_page.dart';
+import '../../order/screens/my_orders_page.dart';
+import '../widgets/consumer_profile_header.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -129,13 +134,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
         if (!mounted) return;
-        showMessage('Profil berhasil diperbarui.');
+        showMessage('Profile saved successfully.');
         Navigator.pop(context, true);
       } else {
-        showMessage(responseMessage(decoded, 'Gagal memperbarui profil.'));
+        showMessage(responseMessage(decoded, 'Could not update profile.'));
       }
     } catch (e) {
-      showMessage('Gagal menyimpan profil: $e');
+      showMessage('Could not save profile: $e');
     } finally {
       if (mounted) setState(() => isSaving = false);
     }
@@ -145,7 +150,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (oldPassword.text.isEmpty ||
         newPassword.text.length < 8 ||
         newPassword.text != confirmPassword.text) {
-      showMessage('Periksa kembali password dan konfirmasinya.');
+      showMessage('Check your password and confirmation.');
       return;
     }
 
@@ -166,14 +171,33 @@ class _EditProfilePageState extends State<EditProfilePage> {
         oldPassword.clear();
         newPassword.clear();
         confirmPassword.clear();
-        showMessage('Kata sandi berhasil diperbarui.');
+        showMessage('Password changed successfully.');
       } else {
-        showMessage(responseMessage(decoded, 'Gagal mengubah kata sandi.'));
+        showMessage(responseMessage(decoded, 'Could not change password.'));
       }
     } catch (error) {
-      showMessage('Gagal mengubah kata sandi: $error');
+      showMessage('Could not change password: $error');
     } finally {
       if (mounted) setState(() => isChangingPassword = false);
+    }
+  }
+
+  void openConsumerTab(int index) {
+    if (index == 3) {
+      Navigator.pop(context);
+      return;
+    }
+    final page = switch (index) {
+      0 => const HomeConsumerPage(),
+      1 => const CatalogPage(),
+      2 => const MyOrdersPage(),
+      _ => null,
+    };
+    if (page != null) {
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => page),
+      );
     }
   }
 
@@ -181,82 +205,74 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: const Text(
-                      '‹ Back to Profile',
-                      style: TextStyle(fontSize: 11, color: darkGreen),
+                  const ConsumerProfileHeader(),
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Edit profile',
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: darkGreen,
                     ),
                   ),
-                  const Spacer(),
-                  const Icon(Icons.eco, color: darkGreen),
-                  const SizedBox(width: 6),
+                  const SizedBox(height: 6),
                   const Text(
-                    'SisaBijak',
-                    style: TextStyle(
-                      color: darkGreen,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
+                    'Update your phone number or password.',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 18),
+                  Container(
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFECEDEF),
+                      borderRadius: BorderRadius.circular(25),
                     ),
+                    child: Row(
+                      children: [
+                        tabButton(
+                          'Profile information',
+                          !passwordTab,
+                          () => setState(() => passwordTab = false),
+                        ),
+                        tabButton(
+                          'Password',
+                          passwordTab,
+                          () => setState(() => passwordTab = true),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 15),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: paleGreen,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: passwordTab ? passwordForm() : profileForm(),
                   ),
                 ],
               ),
-              const SizedBox(height: 23),
-              const Text(
-                'Edit Profil',
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                  color: darkGreen,
-                ),
-              ),
-              const SizedBox(height: 6),
-              const Text(
-                'Perbarui informasi akun Anda.',
-                style: TextStyle(fontSize: 11),
-              ),
-              const SizedBox(height: 18),
-              Container(
-                height: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFECEDEF),
-                  borderRadius: BorderRadius.circular(25),
-                ),
-                child: Row(
-                  children: [
-                    tabButton(
-                      'Informasi Profil',
-                      !passwordTab,
-                      () => setState(() => passwordTab = false),
-                    ),
-                    tabButton(
-                      'Kata Sandi',
-                      passwordTab,
-                      () => setState(() => passwordTab = true),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 15),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: paleGreen,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: passwordTab ? passwordForm() : profileForm(),
-              ),
-            ],
+            ),
           ),
+        ),
+      ),
+      bottomNavigationBar: Center(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 430),
+          child: ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
         ),
       ),
     );
@@ -270,12 +286,16 @@ class _EditProfilePageState extends State<EditProfilePage> {
           margin: const EdgeInsets.all(3),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? green : Colors.transparent,
             borderRadius: BorderRadius.circular(22),
           ),
           child: Text(
             label,
-            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.bold,
+              color: selected ? Colors.white : Colors.black,
+            ),
           ),
         ),
       ),
@@ -287,7 +307,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Informasi Profil',
+          'Profile information',
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.bold,
@@ -295,19 +315,24 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
         const SizedBox(height: 15),
-        fieldLabel('Username:'),
-        textField(username, 'Masukkan username'),
-        const SizedBox(height: 15),
-        fieldLabel('Nomor Telepon:'),
-        textField(phone, 'Contoh: 8123456789', keyboard: TextInputType.phone),
+        Text(
+          'Current username: ${username.text}',
+          style: const TextStyle(fontSize: 11, color: Color(0xFF536653)),
+        ),
+        const SizedBox(height: 12),
+        fieldLabel('Phone number (+62):'),
+        textField(phone, 'Example: 8123456789', keyboard: TextInputType.phone),
         const SizedBox(height: 7),
         const Text(
-          'Masukkan nomor telepon setelah kode negara jika diperlukan.',
+          'Enter digits after +62, e.g. 8123456789',
           style: TextStyle(fontSize: 9),
         ),
+        const SizedBox(height: 13),
+        fieldLabel('Username:'),
+        textField(username, 'Enter your username'),
         const SizedBox(height: 16),
         primaryButton(
-          isSaving ? 'Menyimpan...' : 'Simpan Profil',
+          isSaving ? 'Menyimpan...' : 'Save profile',
           isSaving ? null : saveProfile,
         ),
       ],
@@ -321,7 +346,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         fieldLabel('Old password:'),
         passwordField(
           oldPassword,
-          'Masukkan kata sandi lama',
+          'Enter your old password',
           hideOld,
           () => setState(() => hideOld = !hideOld),
         ),
@@ -329,26 +354,31 @@ class _EditProfilePageState extends State<EditProfilePage> {
         fieldLabel('New password:'),
         passwordField(
           newPassword,
-          'Masukkan kata sandi baru',
+          'Enter your new password',
           hideNew,
           () => setState(() => hideNew = !hideNew),
         ),
         const SizedBox(height: 9),
         const Text(
-          'Password harus memiliki minimal 8 karakter.',
+          '• Your password can’t be too similar to your other personal information.\n• Your password must contain at least 8 characters.\n• Your password can’t be a commonly used password.\n• Your password can’t be entirely numeric.',
           style: TextStyle(fontSize: 9, height: 1.4),
         ),
         const SizedBox(height: 13),
         fieldLabel('New password confirmation:'),
         passwordField(
           confirmPassword,
-          'Ulangi kata sandi baru',
+          'Re-enter your new password',
           hideConfirm,
           () => setState(() => hideConfirm = !hideConfirm),
         ),
+        const SizedBox(height: 6),
+        const Text(
+          'Enter the same password again to confirm.',
+          style: TextStyle(fontSize: 9, color: Color(0xFF536653)),
+        ),
         const SizedBox(height: 13),
         primaryButton(
-          isChangingPassword ? 'Memproses...' : 'Ubah Kata Sandi',
+          isChangingPassword ? 'Memproses...' : 'Change password',
           isChangingPassword ? null : changePassword,
         ),
       ],
