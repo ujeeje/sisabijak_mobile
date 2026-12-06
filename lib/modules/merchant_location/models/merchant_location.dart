@@ -108,9 +108,14 @@ class MerchantLocation {
     }
 
     return MerchantLocation(
-      id: (json['merchant_id'] ?? json['id'] ?? '').toString(),
-      name: (json['merchant_name'] ?? json['name'] ?? 'Mitra SisaBijak')
+      id: (json['id_merchant'] ?? json['merchant_id'] ?? json['id'] ?? '')
           .toString(),
+      name:
+          (json['name_merchant'] ??
+                  json['merchant_name'] ??
+                  json['name'] ??
+                  'Mitra SisaBijak')
+              .toString(),
       category: (json['category'] ?? 'Kafe & Roti').toString(),
       address: (json['address'] ?? locationObj?['address'] ?? '').toString(),
       city: (json['city'] ?? 'Depok, Jawa Barat').toString(),
