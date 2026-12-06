@@ -9,15 +9,22 @@ class MerchantDashboardStats {
   });
 
   factory MerchantDashboardStats.fromJson(Map<String, dynamic> json) {
+    final envStats = json['environment_stats'] is Map<String, dynamic>
+        ? json['environment_stats'] as Map<String, dynamic>
+        : json;
+
+    final rawMerchants =
+        envStats['active_merchants'] ??
+        envStats['joined_merchants'] ??
+        envStats['merchant_count'];
+    final rawCarbon =
+        envStats['estimated_co2_saved_kg'] ??
+        envStats['carbon_prevented_kg'] ??
+        envStats['co2_saved_kg'];
+
     return MerchantDashboardStats(
-      joinedMerchants:
-          (json['joined_merchants'] ?? json['merchant_count'] as num?)
-              ?.toInt() ??
-          142,
-      carbonPreventedKg:
-          (json['carbon_prevented_kg'] ?? json['co2_saved_kg'] as num?)
-              ?.toDouble() ??
-          19.6,
+      joinedMerchants: (rawMerchants as num?)?.toInt() ?? 142,
+      carbonPreventedKg: (rawCarbon as num?)?.toDouble() ?? 19.6,
     );
   }
 

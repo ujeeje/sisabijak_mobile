@@ -9,7 +9,7 @@ import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
 import 'package:sisabijak_mobile/main.dart';
 import 'package:sisabijak_mobile/modules/authentication/services/auth_service.dart';
 import 'package:sisabijak_mobile/modules/catalog/models/product.dart';
-import 'package:sisabijak_mobile/modules/catalog/screens/catalog_page.dart';
+import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart';
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
 import 'package:sisabijak_mobile/modules/order/models/cart_draft.dart';
@@ -129,17 +129,16 @@ void main() {
     expect(cart.add(product(id: 'limit', stock: 50)), isFalse);
   });
 
-  testWidgets('SisaBijak app opens the updated guest catalog', (tester) async {
-    await http.runWithClient(() async {
-      await tester.pumpWidget(const SisaBijakApp());
-      await tester.pumpAndSettle();
-      expect(find.byType(SisaBijakApp), findsOneWidget);
-      expect(
-        tester.widget<CatalogPage>(find.byType(CatalogPage)).showAuthActions,
-        isTrue,
-      );
-      expect(find.text('Catalog'), findsOneWidget);
-    }, mockClient);
+  testWidgets('SisaBijak app opens the landing splash and onboarding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(const SisaBijakApp());
+    expect(find.byType(SisaBijakApp), findsOneWidget);
+    expect(find.byType(LandingGuestPage), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Daftar'), findsOneWidget);
+    expect(find.text('Masuk'), findsOneWidget);
   });
 
   testWidgets('Consumer can open orders, switch tabs, open cart and return', (

@@ -176,20 +176,17 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
       return;
     }
 
-    if (index == 1) {
-      Navigator.push(
+    final Widget? target = switch (index) {
+      1 => const CatalogPage(),
+      2 => const MyOrdersPage(),
+      3 => const ConsumerProfilePage(),
+      _ => null,
+    };
+
+    if (target != null) {
+      Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const CatalogPage()),
-      );
-    } else if (index == 2) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const MyOrdersPage()),
-      );
-    } else if (index == 3) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const ConsumerProfilePage()),
+        MaterialPageRoute(builder: (_) => target),
       );
     }
   }
@@ -243,10 +240,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                     const SizedBox(height: 16),
 
                     // 2. Banner Statistik Dampak (Merchant Bergabung & Karbon Dicegah)
-                    MerchantStatsBanner(
-                      stats: _controller.stats,
-                      nearbyCount: merchants.length,
-                    ),
+                    MerchantStatsBanner(stats: _controller.stats),
                     const SizedBox(height: 22),
 
                     // 3. Header Section Peta Merchant
@@ -260,49 +254,6 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                             color: Color(0xFF18201B),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEAF3EC),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            '${merchants.length} lokasi',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.primary,
-                            ),
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton.icon(
-                          onPressed: _openFullscreenMap,
-                          style: TextButton.styleFrom(
-                            foregroundColor: AppColors.primary,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 8,
-                              vertical: 4,
-                            ),
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          icon: const Icon(
-                            Icons.open_in_full_rounded,
-                            size: 14,
-                          ),
-                          label: const Text(
-                            'Perbesar',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 10),
@@ -310,13 +261,11 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                     // Pencarian cepat & filter chip (peningkatan UX)
                     MerchantFilterBar(
                       searchController: _searchController,
-                      activeFilter: _controller.activeFilter,
                       onSearchChanged: _controller.setSearchQuery,
                       onClearSearch: () {
                         _searchController.clear();
                         _controller.setSearchQuery('');
                       },
-                      onFilterSelected: _controller.setFilter,
                     ),
                     const SizedBox(height: 12),
 

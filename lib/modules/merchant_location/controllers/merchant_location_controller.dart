@@ -53,7 +53,21 @@ class MerchantLocationController extends ChangeNotifier {
   bool _isLoading = false;
   bool _isRefreshing = false;
   bool _isUsingFallbackData = false;
+  bool _isDisposed = false;
   String? _errorMessage;
+
+  @override
+  void notifyListeners() {
+    if (!_isDisposed) {
+      super.notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _isDisposed = true;
+    super.dispose();
+  }
 
   // === Getters ===
   UserArea get selectedArea => _selectedArea;
