@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+
+import '../../../common/constants/colors.dart';
+import '../models/user_area.dart';
+
+/// Bottom sheet pemilih area lokasi user ketika dropdown
+/// "Depok, Jawa Barat v" pada header diklik.
+/// Mendukung pencarian alamat via Google Maps Geocoding API serta area preset.
+class LocationPickerSheet extends StatefulWidget {
+  final UserArea currentArea;
+  final List<UserArea> presetAreas;
+  final Future<List<UserArea>> Function(String query) onSearchAreas;
+
+  const LocationPickerSheet({
+    super.key,
+    required this.currentArea,
+    required this.presetAreas,
+    required this.onSearchAreas,
+  });
+
+  static Future<UserArea?> show(
+    BuildContext context, {
+    required UserArea currentArea,
+    required List<UserArea> presetAreas,
+    required Future<List<UserArea>> Function(String query) onSearchAreas,
+  }) {
+    return showModalBottomSheet<UserArea>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => LocationPickerSheet(
+        currentArea: currentArea,
+        presetAreas: presetAreas,
+        onSearchAreas: onSearchAreas,
+      ),
+    );
+  }
+
+  @override
+  State<LocationPickerSheet> createState() => _LocationPickerSheetState();
+}
+
+class _LocationPickerSheetState extends State<LocationPickerSheet> {
+  final TextEditingController _searchController = TextEditingController();
+  late List<UserArea> _results;
+  bool _isSearching = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _results = widget.presetAreas;
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _performSearch(String query) async {
+    setState(() => _isSearching = true);
+    final found = await widget.onSearchAreas(query);
+    if (!mounted) return;
+    setState(() {
+      _results = found;
+      _isSearching = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(20, 12, 20, 20 + bottomInset),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 14),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFD9E0DB),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+              ),
+            ),
+            const Text(
+              'Pilih Lokasi Pencarian',
+              style: TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+                color: Color(0xFF18201B),
+              ),
+            ),
+            const SizedBox(height: 4),
+            const Text(
+              'Jarak dan peta merchant akan menyesuaikan area yang kamu pilih.',
+              style: TextStyle(fontSize: 12.5, color: Color(0xFF6B7770)),
+            ),
+            const SizedBox(height: 14),
+
+            // Input cari alamat (terhubung Google Geocoding API)
+            TextField(
+              controller: _searchController,
+              textInputAction: TextInputAction.search,
+              onSubmitted: _performSearch,
+              onChanged: (value) {
+                if (value.trim().isEmpty) {
+                  setState(() => _results = widget.presetAreas);
+                }
+              },
+              decoration: InputDecoration(
+                hintText: 'Cari kecamatan, jalan, atau kampus...',
+                hintStyle: const TextStyle(fontSize: 13),
+                prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                suffixIcon: IconButton(
+                  tooltip: 'Cari alamat',
+                  icon: _isSearching
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: AppColors.primary,
+                        ),
+                  onPressed: () => _performSearch(_searchController.text),
+                ),
+                filled: true,
+                fillColor: const Color(0xFFF4F7F5),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE1E8E3)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFE1E8E3)),
+                ),
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 280),
+              child: _results.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: Text(
+                          'Area tidak ditemukan. Coba kata kunci lain.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Color(0xFF6B7770),
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _results.length,
+                      separatorBuilder: (_, _) =>
+                          const Divider(height: 1, color: Color(0xFFF0F3F1)),
+                      itemBuilder: (context, index) {
+                        final area = _results[index];
+                        final isCurrent = area.id == widget.currentArea.id;
+
+                        return ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 2,
+                          ),
+                          leading: Container(
+                            width: 38,
+                            height: 38,
+                            decoration: BoxDecoration(
+                              color: isCurrent
+                                  ? AppColors.primary.withValues(alpha: 0.14)
+                                  : const Color(0xFFF2F6F3),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              Icons.location_on_rounded,
+                              color: isCurrent
+                                  ? AppColors.primary
+                                  : const Color(0xFF6B7770),
+                              size: 20,
+                            ),
+                          ),
+                          title: Text(
+                            area.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: isCurrent
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
+                              color: const Color(0xFF18201B),
+                            ),
+                          ),
+                          subtitle: Text(
+                            area.sublabel,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Color(0xFF6B7770),
+                            ),
+                          ),
+                          trailing: isCurrent
+                              ? const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: AppColors.primary,
+                                  size: 20,
+                                )
+                              : null,
+                          onTap: () => Navigator.of(context).pop(area),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
