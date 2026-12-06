@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/constants/colors.dart';
 import '../../catalog/models/product.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../catalog/widgets/product_card.dart';
+import '../../landing/screens/home_consumer_page.dart';
 import '../models/cart_draft.dart';
+import '../models/order_preview.dart';
 import '../widgets/order_widgets.dart';
 import 'my_orders_page.dart';
 import 'payment_page.dart';
@@ -12,7 +13,14 @@ import 'payment_page.dart';
 class CartCheckoutPage extends StatefulWidget {
   final Product? initialProduct;
   final CartDraft? cart;
-  const CartCheckoutPage({super.key, this.initialProduct, this.cart});
+  final bool preview;
+
+  const CartCheckoutPage({
+    super.key,
+    this.initialProduct,
+    this.cart,
+    this.preview = OrderPreview.enabled,
+  });
 
   @override
   State<CartCheckoutPage> createState() => _CartCheckoutPageState();
@@ -20,168 +28,399 @@ class CartCheckoutPage extends StatefulWidget {
 
 class _CartCheckoutPageState extends State<CartCheckoutPage> {
   late final CartDraft cart;
+  late final bool ownsCart;
   bool couldAdd = true;
 
   @override
   void initState() {
     super.initState();
-    cart = widget.cart ?? CartDraft.instance;
-    if (widget.initialProduct != null) {
-      couldAdd = cart.add(widget.initialProduct!);
-    }
+    ownsCart = widget.preview && widget.cart == null;
+    cart = widget.cart ?? (ownsCart ? CartDraft() : CartDraft.instance);
+    final initial =
+        widget.initialProduct ?? (ownsCart ? OrderPreview.product() : null);
+    if (initial != null) couldAdd = cart.add(initial);
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
-      title: const Text('Keranjang'),
-      backgroundColor: AppColors.primary,
-      foregroundColor: Colors.white,
-      actions: [
-        IconButton(
-          tooltip: 'Pesanan Saya',
-          icon: const Icon(Icons.receipt_long_outlined),
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const MyOrdersPage()),
+  void dispose() {
+    if (ownsCart) cart.dispose();
+    super.dispose();
+  }
+
+  void _openOrders() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MyOrdersPage(preview: widget.preview)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => OrderScaffold(
+    onBack: () => orderGoBack(context, const HomeConsumerPage()),
+    headerAction: widget.preview
+        ? null
+        : IconButton(
+            tooltip: 'Pesanan Saya',
+            icon: const Icon(
+              Icons.receipt_long_outlined,
+              color: OrderColors.dark,
+              size: 21,
+            ),
+            onPressed: _openOrders,
           ),
-        ),
-      ],
-    ),
     body: AnimatedBuilder(
       animation: cart,
       builder: (context, _) => OrderBody(
         children: [
-          const Text(
-            'Periksa pesananmu',
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+          const OrderPageHeading(
+            'Checkout',
+            'Periksa pesananmu sebelum melanjutkan\npembayaran.',
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Pilih jumlah makanan dan periksa jadwal pengambilannya.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 20),
-          if (!couldAdd)
+          if (!couldAdd) ...[
             const OrderNotice(
               'Produk tidak ditambahkan: stok, batas jumlah, atau waktu pengambilannya sudah tidak tersedia.',
             ),
+            const SizedBox(height: 12),
+          ],
           if (cart.items.isEmpty)
-            OrderEmptyState(
-              icon: Icons.shopping_bag_outlined,
-              title: 'Keranjang masih kosong',
-              message: 'Pilih makanan dari katalog untuk mulai menyelamatkan makanan.',
-              action: FilledButton.icon(
-                icon: const Icon(Icons.storefront_outlined),
-                label: const Text('Lihat Katalog'),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CatalogPage()),
-                ),
-              ),
-            )
-          else ...[
-            ...cart.items.map((item) => _itemCard(item)),
             OrderPanel(
-              title: 'Ringkasan pesanan',
+              color: OrderColors.soft,
+              outlined: true,
               children: [
-                Text('${cart.items.length} produk dipilih'),
-                const SizedBox(height: 12),
-                Text(
-                  formatRupiah(cart.total),
-                  style: const TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.primary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Hemat ${formatRupiah(cart.originalTotal - cart.total)} dari harga normal',
-                ),
-                const SizedBox(height: 20),
-                FilledButton(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => PaymentPage(items: cart.items),
+                OrderEmptyState(
+                  icon: Icons.shopping_bag_outlined,
+                  title: 'Keranjang masih kosong',
+                  message: 'Pilih makanan dari katalog untuk mulai menyelamatkan makanan.',
+                  action: OrderButton(
+                    'Lihat Katalog',
+                    icon: Icons.storefront_outlined,
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const CatalogPage()),
                     ),
                   ),
-                  child: const Text('Lihat Ringkasan Pembayaran'),
                 ),
               ],
+            )
+          else ...[
+            for (final item in cart.items) ...[
+              _CartItemCard(
+                item: item,
+                canIncrease: item.quantity < cart.limit(item.product),
+                onIncrease: () =>
+                    cart.setQuantity(item.product.productId, item.quantity + 1),
+                onDecrease: item.quantity > 1
+                    ? () => cart.setQuantity(
+                        item.product.productId,
+                        item.quantity - 1,
+                      )
+                    : null,
+                onRemove: () => cart.remove(item.product.productId),
+              ),
+              const SizedBox(height: 12),
+              _PickupCard(item: item, preview: widget.preview),
+              const SizedBox(height: 12),
+            ],
+            _CheckoutSummary(cart: cart),
+            const SizedBox(height: 14),
+            OrderButton(
+              'Bayar Sekarang',
+              fontSize: 15,
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PaymentPage(items: cart.items, preview: widget.preview),
+                ),
+              ),
             ),
-            const OrderNotice(
-              'Keranjang ini disimpan sementara di aplikasi. Pesanan belum dikirim ke toko.',
+            const SizedBox(height: 10),
+            OrderText(
+              widget.preview ? 'Pratinjau desain · data contoh.' : 'Keranjang disimpan sementara. Pesanan belum dikirim ke toko.',
+              align: TextAlign.center,
+              size: 11,
+              color: OrderColors.muted,
             ),
           ],
         ],
       ),
     ),
   );
+}
 
-  Widget _itemCard(CartItem item) => OrderPanel(
-    title: item.product.productName,
-    children: [
-      Text(
-        item.product.merchantName,
-        style: const TextStyle(color: AppColors.textSecondary),
-      ),
-      const SizedBox(height: 12),
-      ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: ProductPhoto(url: item.product.photoUrl, height: 120),
-      ),
-      const SizedBox(height: 12),
-      Text(
-        formatRupiah(item.total),
-        style: const TextStyle(
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-          color: AppColors.primary,
+class _CartItemCard extends StatelessWidget {
+  final CartItem item;
+  final bool canIncrease;
+  final VoidCallback onIncrease;
+  final VoidCallback? onDecrease;
+  final VoidCallback onRemove;
+
+  const _CartItemCard({
+    required this.item,
+    required this.canIncrease,
+    required this.onIncrease,
+    required this.onDecrease,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final product = item.product;
+    return OrderPanel(
+      title: 'Item Pesanan',
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 11),
+      titleSpacing: 8,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            OrderProductPhoto(url: product.photoUrl),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  OrderText(
+                    product.merchantName,
+                    size: 12,
+                    color: OrderColors.muted,
+                    height: 1.2,
+                  ),
+                  const SizedBox(height: 2),
+                  OrderText(
+                    product.productName,
+                    size: 16,
+                    bold: true,
+                    height: 1.15,
+                  ),
+                  if (product.discountRate > 0) ...[
+                    const SizedBox(height: 4),
+                    OrderBadge('Hemat ${product.discountRate.round()}%'),
+                  ],
+                  const SizedBox(height: 3),
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      OrderText(
+                        formatRupiah(item.total),
+                        size: 19,
+                        bold: true,
+                        color: OrderColors.dark,
+                        height: 1.15,
+                      ),
+                      if (product.realPrice > product.discountPrice)
+                        OrderText(
+                          formatRupiah(product.realPrice * item.quantity),
+                          size: 12,
+                          color: OrderColors.faint,
+                          decoration: TextDecoration.lineThrough,
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-      ),
-      const SizedBox(height: 8),
-      Text(
-        'Ambil ${item.product.startPickup.toLocal().day}/${item.product.startPickup.toLocal().month} · ${formatJam(item.product.startPickup.toLocal())}–${formatJam(item.product.endPickup.toLocal())}',
-      ),
-      if (item.product.address.isNotEmpty) Text(item.product.address),
-      const SizedBox(height: 8),
-      Wrap(
-        spacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          IconButton(
-            tooltip: 'Kurangi ${item.product.productName}',
-            icon: const Icon(Icons.remove_circle_outline),
-            onPressed: item.quantity > 1
-                ? () => cart.setQuantity(
-                    item.product.productId,
-                    item.quantity - 1,
-                  )
-                : null,
+        const OrderDivider(height: 18),
+        Row(
+          children: [
+            const Expanded(
+              child: OrderText(
+                'Jumlah',
+                size: 13,
+                bold: true,
+                color: OrderColors.dark,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Hapus',
+              onPressed: onRemove,
+              icon: const Icon(
+                Icons.delete_outline,
+                color: OrderColors.muted,
+                size: 19,
+              ),
+              visualDensity: VisualDensity.compact,
+              constraints: const BoxConstraints.tightFor(width: 38, height: 34),
+              padding: EdgeInsets.zero,
+            ),
+            _QuantityControl(
+              name: product.productName,
+              quantity: item.quantity,
+              onDecrease: onDecrease,
+              onIncrease: canIncrease ? onIncrease : null,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _QuantityControl extends StatelessWidget {
+  final String name;
+  final int quantity;
+  final VoidCallback? onDecrease;
+  final VoidCallback? onIncrease;
+
+  const _QuantityControl({
+    required this.name,
+    required this.quantity,
+    required this.onDecrease,
+    required this.onIncrease,
+  });
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      color: OrderColors.white,
+      border: Border.all(color: const Color(0xFFB5C5B2)),
+      borderRadius: BorderRadius.circular(13),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        IconButton(
+          tooltip: 'Kurangi $name',
+          icon: const Icon(Icons.remove, size: 18),
+          onPressed: onDecrease,
+          color: OrderColors.dark,
+          disabledColor: OrderColors.faint,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 38, height: 34),
+        ),
+        SizedBox(
+          width: 26,
+          child: OrderText(
+            '$quantity',
+            size: 15,
+            bold: true,
+            align: TextAlign.center,
           ),
-          Text(
-            '${item.quantity}',
-            style: const TextStyle(fontWeight: FontWeight.bold),
-          ),
-          IconButton(
-            tooltip: 'Tambah ${item.product.productName}',
-            icon: const Icon(Icons.add_circle_outline),
-            onPressed: item.quantity < cart.limit(item.product)
-                ? () => cart.setQuantity(
-                    item.product.productId,
-                    item.quantity + 1,
-                  )
-                : null,
-          ),
-          TextButton.icon(
-            onPressed: () => cart.remove(item.product.productId),
-            icon: const Icon(Icons.delete_outline),
-            label: const Text('Hapus'),
-          ),
-        ],
-      ),
-    ],
+        ),
+        IconButton(
+          tooltip: 'Tambah $name',
+          icon: const Icon(Icons.add, size: 18),
+          onPressed: onIncrease,
+          color: OrderColors.dark,
+          disabledColor: OrderColors.faint,
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 38, height: 34),
+        ),
+      ],
+    ),
   );
+}
+
+class _PickupCard extends StatelessWidget {
+  final CartItem item;
+  final bool preview;
+  const _PickupCard({required this.item, required this.preview});
+
+  @override
+  Widget build(BuildContext context) {
+    final start = item.product.startPickup.toLocal();
+    final end = item.product.endPickup.toLocal();
+    return OrderPanel(
+      color: OrderColors.soft,
+      outlined: true,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      children: [
+        OrderMeta(
+          icon: Icons.schedule,
+          label: 'Estimasi Pengambilan',
+          value: '${formatJam(start)} – ${formatJam(end)}',
+          note: preview
+              ? 'Tentatif, dihitung dari waktu checkout'
+              : '${start.day}/${start.month} · Jadwal pengambilan produk',
+        ),
+        const OrderDivider(height: 16),
+        OrderMeta(
+          icon: Icons.location_on_outlined,
+          label: 'Lokasi Toko',
+          value: item.product.address.isEmpty
+              ? 'Alamat belum tersedia'
+              : item.product.address,
+        ),
+      ],
+    );
+  }
+}
+
+class _CheckoutSummary extends StatelessWidget {
+  final CartDraft cart;
+  const _CheckoutSummary({required this.cart});
+
+  @override
+  Widget build(BuildContext context) {
+    final savings = (cart.originalTotal - cart.total).clamp(0, double.infinity);
+    return OrderPanel(
+      title: 'Ringkasan Pesanan',
+      titleSpacing: 8,
+      padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
+      children: [
+        OrderDetailRow('Subtotal', formatRupiah(cart.total)),
+        const SizedBox(height: 6),
+        const OrderDetailRow('Biaya Layanan', 'Rp0'),
+        const OrderDivider(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            const Expanded(
+              child: OrderText('Total Pembayaran', size: 13.5, bold: true),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OrderText(
+                formatRupiah(cart.total),
+                size: 24,
+                bold: true,
+                color: OrderColors.dark,
+                align: TextAlign.end,
+                height: 1.15,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            gradient: OrderColors.gentle,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          child: Row(
+            children: [
+              const Icon(Icons.check, size: 21, color: OrderColors.primary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OrderText(
+                      'Anda hemat ${formatRupiah(savings)}',
+                      size: 12.5,
+                      bold: true,
+                      color: OrderColors.dark,
+                      height: 1.16,
+                    ),
+                    OrderText(
+                      'dari harga normal ${formatRupiah(cart.originalTotal)}',
+                      size: 11,
+                      color: OrderColors.primary,
+                      height: 1.2,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
