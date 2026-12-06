@@ -36,21 +36,21 @@ class Product {
 
   // ubah map json dari django jadi object Product
   factory Product.fromJson(Map<String, dynamic> json) => Product(
-        productId: json["product_id"],
-        productName: json["product_name"],
-        merchantName: json["merchant_name"] ?? "",
-        address: json["address"] ?? "",
-        productStock: json["product_stock"],
-        // real_price & discount_rate dikirim django dalam bentuk teks ("60000.00"), jadi diubah ke angka dulu
-        realPrice: double.parse(json["real_price"].toString()),
-        discountRate: double.parse(json["discount_rate"].toString()),
-        discountPrice: json["discount_price"],
-        // .toLocal() biar jamnya ikut zona waktu hp (WIB)
-        startPickup: DateTime.parse(json["start_pickup"]).toLocal(),
-        endPickup: DateTime.parse(json["end_pickup"]).toLocal(),
-        photoUrl: json["photo_url"] ?? "",
-        avgRating: (json["avg_rating"] ?? 0).toDouble(),
-        reviewCount: json["review_count"] ?? 0,
-        canReview: json["can_review"] ?? false,
-      );
+    productId: json["product_id"],
+    productName: json["product_name"],
+    merchantName: json["merchant_name"] ?? "",
+    address: json["address"] ?? "",
+    productStock: json["product_stock"],
+    // real_price & discount_rate dikirim django dalam bentuk teks ("60000.00"), jadi diubah ke angka dulu
+    realPrice: double.parse(json["real_price"].toString()),
+    discountRate: double.parse(json["discount_rate"].toString()),
+    discountPrice: json["discount_price"],
+    // .toLocal() biar jamnya ikut zona waktu hp (WIB)
+    startPickup: DateTime.parse(json["start_pickup"]).toLocal(),
+    endPickup: DateTime.parse(json["end_pickup"]).toLocal(),
+    photoUrl: json["photo_url"] ?? "",
+    avgRating: (json["avg_rating"] ?? 0).toDouble(),
+    reviewCount: json["review_count"] ?? 0,
+    canReview: json["can_review"] ?? false,
+  );
 }

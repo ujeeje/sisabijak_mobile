@@ -1,18 +1,170 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 
-class LoginPage extends StatelessWidget {
+import '../../consumer_profile/screens/generic_profile_page.dart';
+import '../../landing/screens/home_consumer_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
+import '../services/auth_service.dart';
+import '../widgets/auth_ui_components.dart';
+import 'register_page.dart';
+
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Login'),
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final _usernameController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _usernameController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
+  void _showSnackBar(String message, {bool isError = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: isError ? AuthColors.inkDark : AuthColors.pinePrimary,
       ),
-      body: const Center(
-        child: Text(
-          'Login',
-          style: TextStyle(fontSize: 18),
+    );
+  }
+
+  Future<void> _handleLogin() async {
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    if (username.isEmpty || password.isEmpty) {
+      _showSnackBar('Username dan password wajib diisi.', isError: true);
+      return;
+    }
+
+    setState(() => _isLoading = true);
+    try {
+      final res = await AuthService.instance.login(
+        username: username,
+        password: password,
+      );
+      if (!mounted) return;
+
+      if (res.status && AuthService.instance.isAuthenticated) {
+        _showSnackBar(res.message.isNotEmpty ? res.message : 'Login berhasil!');
+        final role = res.role ?? AuthService.instance.role;
+        final Widget destination = switch (role) {
+          'merchant' => const MyProductsPage(),
+          'admin' => const GenericProfilePage(title: 'Profil Admin'),
+          _ => const HomeConsumerPage(),
+        };
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => destination),
+          (route) => false,
+        );
+      } else {
+        _showSnackBar(
+          res.message.isNotEmpty
+              ? res.message
+              : 'Username atau password salah.',
+          isError: true,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      _showSnackBar('Gagal terhubung ke server.', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuthScreenScaffold(
+      child: AuthCard(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Welcome, Eco-Warrior!',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AuthColors.pinePrimary,
+                letterSpacing: 0.6,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Login',
+              style: TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w700,
+                color: AuthColors.forestHeading,
+                height: 1.1,
+              ),
+            ),
+            const SizedBox(height: 18),
+            AuthTextField(
+              label: 'Username',
+              hintText: 'Input your username',
+              controller: _usernameController,
+              prefixIcon: Icons.person_outline,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+            AuthTextField(
+              label: 'Password',
+              hintText: 'Input your password',
+              controller: _passwordController,
+              prefixIcon: Icons.lock_outline,
+              isPassword: true,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => _isLoading ? null : _handleLogin(),
+            ),
+            const SizedBox(height: 20),
+            AuthPrimaryButton(
+              label: 'Sign In',
+              isLoading: _isLoading,
+              onPressed: _handleLogin,
+            ),
+            const SizedBox(height: 16),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Text(
+                  "Don't have an account? ",
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w400,
+                    color: AuthColors.black,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const RegisterPage(),
+                      ),
+                    );
+                  },
+                  child: const Text(
+                    'Register here',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: AuthColors.forestHeading,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

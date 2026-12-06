@@ -74,6 +74,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `product_create()` : Endpoint untuk menambah produk makanan surplus baru (*Auth: Merchant*)
   * `product_update()` : Endpoint untuk mengubah informasi, stok, harga, atau jam pickup produk (*Auth: Merchant*)
   * `product_delete()` : Endpoint untuk menghapus atau menonaktifkan produk merchant (*Auth: Merchant*)
+* **Alur Integrasi Data**: Modul Merchant Product menghubungkan aplikasi Flutter dengan backend Django REST Framework untuk mengelola inventaris makanan surplus secara real-time. Saat merchant membuka halaman Produk Saya, Flutter mengirimkan permintaan GET secara asinkron ke endpoint Django untuk memuat data dari model `MerchantProduct`, yang kemudian diserialisasi menjadi format JSON dan diparsing menjadi objek produk untuk dirender ke dalam antarmuka kartu produk. Sementara itu, saat merchant menambahkan produk surplus baru, mengubah informasi (seperti stok, harga, diskon, atau jam pickup), maupun menghapus produk, Flutter mengirimkan permintaan HTTP POST berisi data formulir ke endpoint backend untuk divalidasi dan disimpan ke database sebelum mengembalikan status respons konfirmasi ke aplikasi mobile.
 
 ---
 
@@ -170,6 +171,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `login_user()` : Endpoint autentikasi masuk ke sistem dan inisiasi sesi cookie/token (*Auth: Guest, Consumer, Merchant, Admin*)
   * `logout_user()` : Endpoint untuk mengakhiri sesi login pengguna (*Auth: Consumer, Merchant, Admin*)
   * `profile()` / `account_profile_view()` : Endpoint informasi role dan profil akun login (*Auth: Consumer, Merchant, Admin*)
+* **Alur Integrasi Data**: Modul Authentication & Authorization menghubungkan aplikasi Flutter dengan backend Django REST Framework untuk mengelola registrasi, login, logout, dan verifikasi sesi pengguna. Aplikasi Flutter mengirimkan kredensial (username dan password) secara asinkron melalui permintaan HTTP POST ke endpoint autentikasi, Django memvalidasi akun serta menginisiasi sesi login dan mengembalikan respons JSON berisi status autentikasi beserta peran (*role*) pengguna, kemudian Flutter mengolah data JSON tersebut untuk mengelola sesi lokal dan secara otomatis mengarahkan navigasi antarmuka ke halaman beranda yang sesuai dengan peran pengguna.
 
 ---
 

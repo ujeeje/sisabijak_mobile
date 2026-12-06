@@ -1,20 +1,12 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
+
+import '../../catalog/screens/catalog_page.dart';
 
 class LandingGuestPage extends StatelessWidget {
   const LandingGuestPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Landing Page (Guest)'),
-      ),
-      body: const Center(
-        child: Text(
-          'Landing Page (Guest)',
-          style: TextStyle(fontSize: 18),
-        ),
-      ),
-    );
+    return const CatalogPage(showAuthActions: true);
   }
 }
