@@ -3,28 +3,27 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/api_endpoints.dart';
-import '../../authentication/services/auth_service.dart';
-import '../../catalog/widgets/product_card.dart';
-
 import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
+import '../../catalog/widgets/product_card.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../models/order_preview.dart';
+import '../widgets/order_widgets.dart';
 import 'cart_checkout_page.dart';
+import 'payment_page.dart';
 
 class MyOrdersPage extends StatefulWidget {
-  const MyOrdersPage({super.key});
+  final bool preview;
+  const MyOrdersPage({super.key, this.preview = OrderPreview.enabled});
 
   @override
   State<MyOrdersPage> createState() => _MyOrdersPageState();
 }
 
 class _MyOrdersPageState extends State<MyOrdersPage> {
-  static const green = Color(0xFF405C40);
-  static const darkGreen = Color(0xFF315438);
-  static const paleGreen = Color(0xFFE8F0E5);
-
-  static const Map<String, String> statusOptions = {
+  static const _statusOptions = {
     'all': 'Semua status',
     'pending': 'Menunggu pembayaran',
     'paid': 'Siap diklaim',
@@ -32,24 +31,31 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
     'expired': 'Kedaluwarsa',
   };
 
-  String selectedStatus = 'all';
-  String appliedStatus = 'all';
-  bool isLoading = true;
-  String? errorMessage;
-  List<Map<String, dynamic>> orders = [];
+  String _selectedStatus = 'all';
+  String _appliedStatus = 'all';
+  bool _isLoading = true;
+  String? _errorMessage;
+  List<Map<String, dynamic>> _orders = [];
 
   @override
   void initState() {
     super.initState();
-    loadOrders();
+    // The design preview is isolated from the account and live API.
+    if (!widget.preview) _loadOrders();
   }
 
-  Future<void> loadOrders() async {
-    setState(() {
-      isLoading = true;
-      errorMessage = null;
-    });
+  @override
+  void didUpdateWidget(covariant MyOrdersPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.preview && !widget.preview) _loadOrders();
+  }
 
+  Future<void> _loadOrders() async {
+    if (widget.preview) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
     try {
       final response = await AuthService.instance.get(
         ApiEndpoints.consumerOrders,
@@ -57,7 +63,6 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception('Gagal mengambil pesanan (${response.statusCode}).');
       }
-
       final decoded = jsonDecode(response.body);
       if (decoded is! Map || decoded['orders'] is! List) {
         throw const FormatException('Format riwayat pesanan tidak valid.');
@@ -66,115 +71,132 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
           .whereType<Map>()
           .map((order) => Map<String, dynamic>.from(order))
           .toList();
-
       if (!mounted) return;
       setState(() {
-        orders = loadedOrders;
-        isLoading = false;
+        _orders = loadedOrders;
+        _isLoading = false;
       });
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        errorMessage = error.toString();
-        isLoading = false;
+        _errorMessage = error is ApiException
+            ? error.message
+            : error.toString();
+        _isLoading = false;
       });
     }
   }
 
-  List<Map<String, dynamic>> get filteredOrders {
-    if (appliedStatus == 'all') return orders;
-    return orders
-        .where((order) => order['payment_status'] == appliedStatus)
-        .toList();
-  }
+  List<Map<String, dynamic>> get _activeOrders => _orders
+      .where(
+        (order) =>
+            order['payment_status'] == 'pending' ||
+            order['payment_status'] == 'paid',
+      )
+      .toList();
 
-  void applyFilter() {
-    setState(() => appliedStatus = selectedStatus);
-  }
+  // Keep the existing history API's ability to filter every payment status,
+  // including pending and paid, while the Aktif tab shows active orders only.
+  List<Map<String, dynamic>> get _filteredOrders => _appliedStatus == 'all'
+      ? _orders
+      : _orders
+            .where((order) => order['payment_status'] == _appliedStatus)
+            .toList();
 
-  String statusLabel(String status) => statusOptions[status] ?? status;
+  void _openCatalog() => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => const CatalogPage()),
+  );
 
-  Widget orderContent() {
-    if (isLoading) {
-      return const Center(child: CircularProgressIndicator(color: green));
-    }
-
-    if (errorMessage != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.cloud_off_outlined, color: darkGreen, size: 32),
-              const SizedBox(height: 10),
-              Text(errorMessage!, textAlign: TextAlign.center),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: loadOrders,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Coba lagi'),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-
-    final visibleOrders = filteredOrders;
-    if (visibleOrders.isEmpty) {
-      final hasOrders = orders.isNotEmpty;
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const CircleAvatar(
-              radius: 27,
-              backgroundColor: paleGreen,
-              child: Icon(Icons.folder_outlined, color: darkGreen, size: 27),
-            ),
-            const SizedBox(height: 15),
-            Text(
-              hasOrders
-                  ? 'Tidak ada pesanan untuk status ini'
-                  : 'Belum ada pesanan',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF263B29),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              hasOrders
-                  ? 'Coba pilih filter status yang lain.'
-                  : 'Riwayat pesanan kamu akan\nmuncul di sini.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: Colors.grey,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return RefreshIndicator(
-      onRefresh: loadOrders,
-      child: ListView.separated(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-        itemCount: visibleOrders.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) => orderCard(visibleOrders[index]),
+  Widget _historyFilter() => OrderPanel(
+    padding: const EdgeInsets.all(12),
+    children: [
+      const OrderText(
+        'Filter status pesanan:',
+        size: 12,
+        bold: true,
+        color: OrderColors.dark,
       ),
-    );
-  }
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: OrderColors.white,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedStatus,
+                  isExpanded: true,
+                  style: OrderTypography.style(
+                    size: 12,
+                    color: OrderColors.dark,
+                  ),
+                  items: _statusOptions.entries
+                      .map(
+                        (entry) => DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(
+                            entry.value,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() => _selectedStatus = value);
+                    }
+                  },
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 80,
+            child: OrderButton(
+              'Filter',
+              minHeight: 42,
+              fontSize: 12,
+              onPressed: () => setState(() {
+                _appliedStatus = _selectedStatus;
+              }),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
 
-  Widget orderCard(Map<String, dynamic> order) {
+  Widget _emptyState({required bool history, bool filtered = false}) =>
+      OrderPanel(
+        color: OrderColors.soft,
+        outlined: true,
+        children: [
+          OrderEmptyState(
+            icon: history ? Icons.history : Icons.receipt_long_outlined,
+            title: filtered
+                ? 'Tidak ada pesanan untuk status ini'
+                : history
+                ? 'Belum ada riwayat pesanan'
+                : 'Belum ada pesanan aktif',
+            message: filtered
+                ? 'Coba pilih filter status yang lain.'
+                : history
+                ? 'Riwayat pesanan kamu akan muncul di sini.'
+                : 'Pesanan menunggu pembayaran dan QR klaim siap ambil akan tampil di sini.',
+            action: widget.preview && history
+                ? OrderButton('Mulai belanja', onPressed: _openCatalog)
+                : null,
+          ),
+        ],
+      );
+
+  Widget _liveOrderCard(Map<String, dynamic> order) {
     final status = (order['payment_status'] ?? '').toString();
     final total = num.tryParse('${order['total_price']}') ?? 0;
     final quantity = order['quantity']?.toString() ?? '-';
@@ -183,272 +205,320 @@ class _MyOrdersPageState extends State<MyOrdersPage> {
         ? '-'
         : '${createdAt.day.toString().padLeft(2, '0')}/'
               '${createdAt.month.toString().padLeft(2, '0')}/${createdAt.year}';
-
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFDCE5D9)),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  (order['order_number'] ?? 'Pesanan').toString(),
-                  style: const TextStyle(fontSize: 11, color: Colors.grey),
-                ),
+    return OrderPanel(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: OrderText(
+                (order['order_number'] ?? 'Pesanan').toString(),
+                size: 12,
+                color: OrderColors.dark,
+                bold: true,
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: paleGreen,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Text(
-                  statusLabel(status),
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: darkGreen,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            (order['product_name'] ?? 'Produk').toString(),
-            style: const TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              color: darkGreen,
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            (order['merchant_name'] ?? 'Mitra SisaBijak').toString(),
-            style: const TextStyle(fontSize: 11, color: Colors.grey),
-          ),
-          const Divider(height: 20),
-          Row(
+            const SizedBox(width: 6),
+            Flexible(child: OrderBadge(_statusOptions[status] ?? status)),
+          ],
+        ),
+        const SizedBox(height: 12),
+        OrderText(
+          (order['product_name'] ?? 'Produk').toString(),
+          size: 16,
+          bold: true,
+        ),
+        const SizedBox(height: 4),
+        OrderText(
+          (order['merchant_name'] ?? 'Mitra SisaBijak').toString(),
+          size: 13,
+          color: OrderColors.muted,
+        ),
+        const OrderDivider(),
+        Row(
+          children: [
+            Expanded(child: OrderText('$quantity item - $dateLabel', size: 12)),
+            OrderText(
+              formatRupiah(total),
+              color: OrderColors.dark,
+              size: 16,
+              bold: true,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _liveOrders({required bool history}) {
+    final visibleOrders = history ? _filteredOrders : _activeOrders;
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: RefreshIndicator(
+          color: OrderColors.primary,
+          onRefresh: _loadOrders,
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             children: [
-              Expanded(child: Text('$quantity item - $dateLabel')),
-              Text(
-                formatRupiah(total),
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  color: darkGreen,
-                ),
-              ),
+              if (history) ...[_historyFilter(), const SizedBox(height: 14)],
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_errorMessage != null)
+                OrderPanel(
+                  color: OrderColors.soft,
+                  outlined: true,
+                  children: [
+                    OrderEmptyState(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Gagal memuat pesanan',
+                      message: _errorMessage!,
+                      action: OrderButton(
+                        'Coba lagi',
+                        icon: Icons.refresh,
+                        outline: true,
+                        onPressed: _loadOrders,
+                      ),
+                    ),
+                  ],
+                )
+              else if (visibleOrders.isEmpty)
+                _emptyState(
+                  history: history,
+                  filtered: history && _orders.isNotEmpty,
+                )
+              else ...[
+                for (final order in visibleOrders) ...[
+                  _liveOrderCard(order),
+                  const SizedBox(height: 12),
+                ],
+              ],
+              if (history) ...[
+                const SizedBox(height: 12),
+                OrderButton('Mulai belanja', onPressed: _openCatalog),
+              ],
             ],
           ),
-        ],
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.white,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // HEADER
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () {
-                      Navigator.maybePop(context);
-                    },
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new,
-                      color: darkGreen,
-                      size: 19,
-                    ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => const CartCheckoutPage(),
-                        ),
-                      );
-                    },
-                    icon: const Icon(
-                      Icons.shopping_cart_outlined,
-                      color: darkGreen,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-
-            // PAGE TITLE
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 5, 20, 20),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  'Riwayat Pesanan',
-                  style: TextStyle(
-                    fontSize: 25,
-                    fontWeight: FontWeight.bold,
-                    color: darkGreen,
+    final preview = widget.preview;
+    final activeCount = preview ? 1 : _activeOrders.length;
+    return DefaultTabController(
+      length: 2,
+      child: OrderScaffold(
+        onBack: () => orderGoBack(context, const HomeConsumerPage()),
+        headerAction: preview
+            ? null
+            : IconButton(
+                tooltip: 'Buka Keranjang',
+                icon: const Icon(
+                  Icons.shopping_bag_outlined,
+                  size: 21,
+                  color: OrderColors.dark,
+                ),
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CartCheckoutPage(preview: preview),
                   ),
                 ),
               ),
-            ),
-
-            // FILTER CARD
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 18),
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: paleGreen,
-                borderRadius: BorderRadius.circular(16),
+        body: Column(
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 520),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const OrderPageHeading(
+                      'Pesanan Saya',
+                      'Lihat status pesanan, SisaBayarQR,\ndan QR klaim.',
+                    ),
+                    OrderTabs(
+                      tabs: [
+                        Tab(
+                          height: 36,
+                          text: activeCount == 0
+                              ? 'Aktif'
+                              : 'Aktif ($activeCount)',
+                        ),
+                        const Tab(height: 36, text: 'Riwayat'),
+                      ],
+                    ),
+                  ],
+                ),
               ),
+            ),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  if (preview)
+                    const OrderBody(
+                      children: [
+                        _PreviewOrderCard(),
+                        SizedBox(height: 12),
+                        OrderText(
+                          'Pratinjau desain · data pesanan contoh.',
+                          align: TextAlign.center,
+                          color: OrderColors.muted,
+                          size: 11,
+                        ),
+                      ],
+                    )
+                  else
+                    _liveOrders(history: false),
+                  if (preview)
+                    OrderBody(children: [_emptyState(history: true)])
+                  else
+                    _liveOrders(history: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: preview
+            ? null
+            : ConsumerBottomNav(
+                currentIndex: 2,
+                onTap: (index) {
+                  final Widget? page = switch (index) {
+                    0 => const HomeConsumerPage(),
+                    1 => const CatalogPage(),
+                    3 => const ConsumerProfilePage(),
+                    _ => null,
+                  };
+                  if (page != null) {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => page),
+                    );
+                  }
+                },
+              ),
+      ),
+    );
+  }
+}
+
+class _PreviewOrderCard extends StatelessWidget {
+  const _PreviewOrderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final item = OrderPreview.items().single;
+    final product = item.product;
+    return OrderPanel(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            gradient: OrderColors.gentle,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: const Row(
+            children: [
+              OrderRoundIcon(
+                Icons.schedule,
+                size: 32,
+                color: OrderColors.white,
+                background: OrderColors.primary,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    OrderText(
+                      'Menunggu pembayaran',
+                      size: 15,
+                      bold: true,
+                      color: OrderColors.dark,
+                    ),
+                    SizedBox(height: 2),
+                    OrderText(
+                      OrderPreview.consumerId,
+                      size: 12,
+                      color: OrderColors.dark,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            OrderProductPhoto(url: product.photoUrl, size: 90),
+            const SizedBox(width: 13),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Filter status pesanan:',
-                    style: TextStyle(fontSize: 11, color: darkGreen),
+                  OrderText(
+                    product.merchantName,
+                    size: 12.5,
+                    color: OrderColors.muted,
                   ),
-
+                  const SizedBox(height: 5),
+                  OrderText(product.productName, size: 16, bold: true),
                   const SizedBox(height: 9),
-
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      Expanded(
-                        child: Container(
-                          height: 43,
-                          padding: const EdgeInsets.symmetric(horizontal: 11),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                          child: DropdownButtonHideUnderline(
-                            child: DropdownButton<String>(
-                              value: selectedStatus,
-                              isExpanded: true,
-                              icon: const Icon(
-                                Icons.keyboard_arrow_down,
-                                size: 20,
-                              ),
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: darkGreen,
-                              ),
-                              items: statusOptions.entries.map((entry) {
-                                return DropdownMenuItem(
-                                  value: entry.key,
-                                  child: Text(entry.value),
-                                );
-                              }).toList(),
-                              onChanged: (value) {
-                                if (value != null) {
-                                  setState(() {
-                                    selectedStatus = value;
-                                  });
-                                }
-                              },
-                            ),
-                          ),
-                        ),
+                      OrderText(
+                        formatRupiah(item.total),
+                        size: 22,
+                        bold: true,
+                        color: OrderColors.dark,
                       ),
-
-                      const SizedBox(width: 9),
-
-                      SizedBox(
-                        height: 43,
-                        child: ElevatedButton(
-                          onPressed: applyFilter,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: green,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(22),
-                            ),
-                          ),
-                          child: const Text(
-                            'Filter',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                        ),
-                      ),
+                      OrderText('× ${item.quantity}', size: 14),
                     ],
                   ),
                 ],
               ),
             ),
-
-            // ORDER LIST / LOADING / ERROR / EMPTY STATE
-            Expanded(child: orderContent()),
-
-            // SHOPPING BUTTON
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 47,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const CatalogPage()),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF294B2E),
-                    foregroundColor: Colors.white,
-                    elevation: 2,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                  ),
-                  child: const Text(
-                    'Mulai belanja',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                  ),
-                ),
-              ),
-            ),
           ],
         ),
-      ),
-
-      // BOTTOM NAVIGATION
-      bottomNavigationBar: ConsumerBottomNav(
-        currentIndex: 2,
-        onTap: (index) {
-          final Widget? page = switch (index) {
-            0 => const HomeConsumerPage(),
-            1 => const CatalogPage(),
-            3 => const ConsumerProfilePage(),
-            _ => null,
-          };
-
-          if (page != null) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => page),
-            );
-          }
-        },
-      ),
+        const OrderDivider(height: 26),
+        OrderMeta(
+          icon: Icons.location_on_outlined,
+          label: 'Alamat Toko',
+          value: product.address,
+        ),
+        const SizedBox(height: 16),
+        const OrderMeta(
+          icon: Icons.schedule,
+          label: 'Batas Pengambilan',
+          value: OrderPreview.consumerDeadline,
+        ),
+        const SizedBox(height: 30),
+        OrderButton(
+          'Lanjutkan Pembayaran',
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) =>
+                  PaymentPage(items: OrderPreview.items(), preview: true),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

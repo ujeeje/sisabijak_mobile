@@ -60,6 +60,14 @@ flutter:
 
   assets:
     - assets/images/tinysisabijaklogo.png
+    - assets/fonts/Inter-OFL.txt
+    - assets/order/payment-preview.png
+    - assets/order/claim-preview.png
+
+  fonts:
+    - family: OrderInter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:
