@@ -13,10 +13,7 @@ class RemoteMerchantPayload {
   final List<MerchantLocation> merchants;
   final MerchantDashboardStats? stats;
 
-  const RemoteMerchantPayload({
-    required this.merchants,
-    this.stats,
-  });
+  const RemoteMerchantPayload({required this.merchants, this.stats});
 }
 
 /// Service HTTP yang berkomunikasi dengan endpoint backend Django SisaBijak:
@@ -28,11 +25,9 @@ class MerchantLocationApiService {
   final AuthService _authService;
   final http.Client _client;
 
-  MerchantLocationApiService({
-    AuthService? authService,
-    http.Client? client,
-  })  : _authService = authService ?? AuthService.instance,
-        _client = client ?? http.Client();
+  MerchantLocationApiService({AuthService? authService, http.Client? client})
+    : _authService = authService ?? AuthService.instance,
+      _client = client ?? http.Client();
 
   /// Mengambil daftar lokasi merchant dari backend berdasarkan koordinat user.
   Future<RemoteMerchantPayload?> fetchMerchants({
@@ -59,7 +54,8 @@ class MerchantLocationApiService {
       }
 
       final trimmed = response.body.trim();
-      if (trimmed.isEmpty || (!trimmed.startsWith('{') && !trimmed.startsWith('['))) {
+      if (trimmed.isEmpty ||
+          (!trimmed.startsWith('{') && !trimmed.startsWith('['))) {
         return null;
       }
 
@@ -74,25 +70,26 @@ class MerchantLocationApiService {
       }
 
       if (decoded is Map<String, dynamic>) {
-        final rawList = decoded['merchants'] ??
+        final rawList =
+            decoded['merchants'] ??
             decoded['results'] ??
             decoded['data'] ??
             const [];
         final merchants = rawList is List
             ? rawList
-                .whereType<Map<String, dynamic>>()
-                .map(MerchantLocation.fromJson)
-                .where((m) => m.id.isNotEmpty)
-                .toList()
+                  .whereType<Map<String, dynamic>>()
+                  .map(MerchantLocation.fromJson)
+                  .where((m) => m.id.isNotEmpty)
+                  .toList()
             : <MerchantLocation>[];
 
         final rawStats = decoded['stats'];
         final stats = rawStats is Map<String, dynamic>
             ? MerchantDashboardStats.fromJson(rawStats)
             : (decoded.containsKey('joined_merchants') ||
-                    decoded.containsKey('carbon_prevented_kg'))
-                ? MerchantDashboardStats.fromJson(decoded)
-                : null;
+                  decoded.containsKey('carbon_prevented_kg'))
+            ? MerchantDashboardStats.fromJson(decoded)
+            : null;
 
         return RemoteMerchantPayload(merchants: merchants, stats: stats);
       }

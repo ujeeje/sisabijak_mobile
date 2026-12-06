@@ -41,8 +41,9 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
   void _onScroll() {
     if (!_scrollController.hasClients) return;
     final maxExtent = _scrollController.position.maxScrollExtent;
-    final nextProgress =
-        maxExtent <= 0 ? 0.0 : (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
+    final nextProgress = maxExtent <= 0
+        ? 0.0
+        : (_scrollController.offset / maxExtent).clamp(0.0, 1.0);
     if ((nextProgress - _scrollProgress).abs() > 0.01) {
       setState(() => _scrollProgress = nextProgress);
     }
@@ -130,7 +131,7 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               itemCount: widget.items.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final item = widget.items[index];
                 return MerchantMenuCard(
@@ -147,7 +148,10 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
             builder: (context, constraints) {
               final trackWidth = constraints.maxWidth;
               final thumbWidth = (trackWidth * 0.62).clamp(80.0, trackWidth);
-              final maxOffset = (trackWidth - thumbWidth).clamp(0.0, trackWidth);
+              final maxOffset = (trackWidth - thumbWidth).clamp(
+                0.0,
+                trackWidth,
+              );
               final thumbLeft = maxOffset * _scrollProgress;
 
               return Container(

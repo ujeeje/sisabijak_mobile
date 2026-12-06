@@ -29,7 +29,7 @@ class MerchantLocationController extends ChangeNotifier {
   final IMerchantLocationRepository _repository;
 
   MerchantLocationController({IMerchantLocationRepository? repository})
-      : _repository = repository ?? MerchantLocationRepository() {
+    : _repository = repository ?? MerchantLocationRepository() {
     final presets = _repository.getPresetAreas();
     _selectedArea = presets.first;
   }
@@ -75,7 +75,8 @@ class MerchantLocationController extends ChangeNotifier {
     final q = _searchQuery.trim().toLowerCase();
     return _merchants.where((m) {
       if (q.isNotEmpty) {
-        final matchMerchant = m.name.toLowerCase().contains(q) ||
+        final matchMerchant =
+            m.name.toLowerCase().contains(q) ||
             m.category.toLowerCase().contains(q) ||
             m.address.toLowerCase().contains(q);
         final matchMenu = _menus.any(
@@ -177,9 +178,7 @@ class MerchantLocationController extends ChangeNotifier {
 
   Future<void> _loadOverview() async {
     try {
-      final overview = await _repository.fetchOverview(
-        userArea: _selectedArea,
-      );
+      final overview = await _repository.fetchOverview(userArea: _selectedArea);
       _stats = overview.stats;
       _merchants = overview.merchants;
       _menus = overview.menus;

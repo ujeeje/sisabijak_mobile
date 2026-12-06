@@ -7,10 +7,7 @@ import '../models/onboarding_slide.dart';
 class OnboardingIllustration extends StatelessWidget {
   final OnboardingSlide slide;
 
-  const OnboardingIllustration({
-    super.key,
-    required this.slide,
-  });
+  const OnboardingIllustration({super.key, required this.slide});
 
   @override
   Widget build(BuildContext context) {
@@ -18,14 +15,11 @@ class OnboardingIllustration extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(
-            maxWidth: 320,
-            maxHeight: 280,
-          ),
+          constraints: const BoxConstraints(maxWidth: 320, maxHeight: 280),
           child: Image.asset(
             slide.assetPath,
             fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => _FallbackIllustration(slide: slide),
+            errorBuilder: (_, _, _) => _FallbackIllustration(slide: slide),
           ),
         ),
       ),

@@ -36,29 +36,26 @@ class OsmMapsApiService {
   OsmMapsApiService({http.Client? client}) : _client = client ?? http.Client();
 
   Map<String, String> get _osmHeaders => const {
-        'Accept': 'application/json',
-        'Accept-Language': 'id',
-      };
+    'Accept': 'application/json',
+    'Accept-Language': 'id',
+  };
 
   /// Mencari koordinat dari kata kunci alamat menggunakan OpenStreetMap Nominatim.
   Future<List<UserArea>> geocodeAddress(String query) async {
     final trimmed = query.trim();
     if (trimmed.isEmpty) return const [];
 
-    final uri = Uri.https(
-      'nominatim.openstreetmap.org',
-      '/search',
-      {
-        'q': '$trimmed, Indonesia',
-        'format': 'jsonv2',
-        'addressdetails': '1',
-        'limit': '5',
-      },
-    );
+    final uri = Uri.https('nominatim.openstreetmap.org', '/search', {
+      'q': '$trimmed, Indonesia',
+      'format': 'jsonv2',
+      'addressdetails': '1',
+      'limit': '5',
+    });
 
     try {
-      final response =
-          await _client.get(uri, headers: _osmHeaders).timeout(_timeout);
+      final response = await _client
+          .get(uri, headers: _osmHeaders)
+          .timeout(_timeout);
       if (response.statusCode != 200) return const [];
 
       final decoded = jsonDecode(response.body);
@@ -75,9 +72,11 @@ class OsmMapsApiService {
           id: (item['place_id'] ?? displayName).toString(),
           label: shortLabel,
           sublabel: displayName,
-          latitude: double.tryParse(item['lat']?.toString() ?? '') ??
+          latitude:
+              double.tryParse(item['lat']?.toString() ?? '') ??
               MapsConfig.defaultCenter.latitude,
-          longitude: double.tryParse(item['lon']?.toString() ?? '') ??
+          longitude:
+              double.tryParse(item['lon']?.toString() ?? '') ??
               MapsConfig.defaultCenter.longitude,
         );
       }).toList();
@@ -89,19 +88,16 @@ class OsmMapsApiService {
   /// Mengonversi koordinat peta menjadi label lokasi yang ramah dibaca user
   /// (misalnya "Depok, Jawa Barat") melalui Nominatim Reverse Geocoding.
   Future<String?> reverseGeocode(LatLng coordinates) async {
-    final uri = Uri.https(
-      'nominatim.openstreetmap.org',
-      '/reverse',
-      {
-        'lat': coordinates.latitude.toStringAsFixed(6),
-        'lon': coordinates.longitude.toStringAsFixed(6),
-        'format': 'jsonv2',
-      },
-    );
+    final uri = Uri.https('nominatim.openstreetmap.org', '/reverse', {
+      'lat': coordinates.latitude.toStringAsFixed(6),
+      'lon': coordinates.longitude.toStringAsFixed(6),
+      'format': 'jsonv2',
+    });
 
     try {
-      final response =
-          await _client.get(uri, headers: _osmHeaders).timeout(_timeout);
+      final response = await _client
+          .get(uri, headers: _osmHeaders)
+          .timeout(_timeout);
       if (response.statusCode != 200) return null;
 
       final decoded = jsonDecode(response.body);
@@ -109,7 +105,8 @@ class OsmMapsApiService {
 
       final address = decoded['address'];
       if (address is Map<String, dynamic>) {
-        final city = address['city'] ??
+        final city =
+            address['city'] ??
             address['town'] ??
             address['county'] ??
             address['suburb'];
@@ -146,8 +143,9 @@ class OsmMapsApiService {
     );
 
     try {
-      final response =
-          await _client.get(uri, headers: _osmHeaders).timeout(_timeout);
+      final response = await _client
+          .get(uri, headers: _osmHeaders)
+          .timeout(_timeout);
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         if (decoded is Map<String, dynamic> && decoded['code'] == 'Ok') {
@@ -193,14 +191,10 @@ class OsmMapsApiService {
 
   /// URL universal OpenStreetMap untuk membuka titik merchant di browser eksternal.
   Uri buildExternalDirectionsUri(LatLng destination, {String? label}) {
-    return Uri.https(
-      'www.openstreetmap.org',
-      '/',
-      {
-        'mlat': destination.latitude.toStringAsFixed(6),
-        'mlon': destination.longitude.toStringAsFixed(6),
-      },
-    );
+    return Uri.https('www.openstreetmap.org', '/', {
+      'mlat': destination.latitude.toStringAsFixed(6),
+      'mlon': destination.longitude.toStringAsFixed(6),
+    });
   }
 }
 

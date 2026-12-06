@@ -21,7 +21,8 @@ class LocationUtils {
     final double lat1 = _degreesToRadians(startLat);
     final double lat2 = _degreesToRadians(endLat);
 
-    final double a = math.sin(dLat / 2) * math.sin(dLat / 2) +
+    final double a =
+        math.sin(dLat / 2) * math.sin(dLat / 2) +
         math.cos(lat1) *
             math.cos(lat2) *
             math.sin(dLng / 2) *

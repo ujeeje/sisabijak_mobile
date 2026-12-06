@@ -30,11 +30,10 @@ class UserArea {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'label': label,
-        'sublabel': sublabel,
-        'latitude': latitude,
-        'longitude': longitude,
-      };
+    'id': id,
+    'label': label,
+    'sublabel': sublabel,
+    'latitude': latitude,
+    'longitude': longitude,
+  };
 }
-

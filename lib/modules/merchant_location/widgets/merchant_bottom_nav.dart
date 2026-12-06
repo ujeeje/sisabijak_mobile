@@ -13,11 +13,7 @@ class MerchantLocationBottomNav extends StatelessWidget {
   });
 
   static const _items = [
-    (
-      icon: Icons.home_outlined,
-      activeIcon: Icons.home_rounded,
-      label: 'Home',
-    ),
+    (icon: Icons.home_outlined, activeIcon: Icons.home_rounded, label: 'Home'),
     (
       icon: Icons.storefront_outlined,
       activeIcon: Icons.storefront_rounded,
@@ -40,9 +36,7 @@ class MerchantLocationBottomNav extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: const Border(
-          top: BorderSide(color: Color(0xFFEAEEEC)),
-        ),
+        border: const Border(top: BorderSide(color: Color(0xFFEAEEEC))),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.04),
@@ -94,8 +88,9 @@ class MerchantLocationBottomNav extends StatelessWidget {
                           item.label,
                           style: TextStyle(
                             fontSize: 11.5,
-                            fontWeight:
-                                isSelected ? FontWeight.w700 : FontWeight.w500,
+                            fontWeight: isSelected
+                                ? FontWeight.w700
+                                : FontWeight.w500,
                             color: isSelected
                                 ? const Color(0xFF1F6E43)
                                 : const Color(0xFF6B7770),

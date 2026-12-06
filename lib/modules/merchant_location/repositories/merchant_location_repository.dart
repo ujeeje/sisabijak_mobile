@@ -51,8 +51,8 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
   MerchantLocationRepository({
     MerchantLocationApiService? apiService,
     OsmMapsApiService? mapsApiService,
-  })  : _apiService = apiService ?? MerchantLocationApiService(),
-        _mapsApiService = mapsApiService ?? OsmMapsApiService();
+  }) : _apiService = apiService ?? MerchantLocationApiService(),
+       _mapsApiService = mapsApiService ?? OsmMapsApiService();
 
   static const List<UserArea> _presetAreas = [
     UserArea(
@@ -110,8 +110,9 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
     final bool hasRemoteMerchants =
         remotePayload != null && remotePayload.merchants.isNotEmpty;
 
-    final List<MerchantLocation> rawMerchants =
-        hasRemoteMerchants ? remotePayload.merchants : _buildSampleMerchants();
+    final List<MerchantLocation> rawMerchants = hasRemoteMerchants
+        ? remotePayload.merchants
+        : _buildSampleMerchants();
 
     // Hitung ulang jarak setiap merchant dari posisi user terpilih & urutkan terdekat.
     final List<MerchantLocation> merchantsWithDistance = rawMerchants.map((m) {
@@ -122,8 +123,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         endLng: m.longitude,
       );
       return m.copyWith(distanceMeters: distance);
-    }).toList()
-      ..sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
+    }).toList()..sort((a, b) => a.distanceMeters.compareTo(b.distanceMeters));
 
     final Map<String, MerchantLocation> merchantById = {
       for (final m in merchantsWithDistance) m.id: m,
@@ -140,9 +140,9 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       menus = remoteProducts.map((product) {
         final matchedMerchant =
             merchantByName[product.merchantName.toLowerCase()] ??
-                (merchantsWithDistance.isNotEmpty
-                    ? merchantsWithDistance.first
-                    : null);
+            (merchantsWithDistance.isNotEmpty
+                ? merchantsWithDistance.first
+                : null);
         return MerchantMenuItem.fromCatalogProduct(
           product,
           merchantId: matchedMerchant?.id ?? 'm-remote',
@@ -154,7 +154,8 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       menus = _buildSampleMenus(merchantById);
     }
 
-    final stats = remotePayload?.stats ??
+    final stats =
+        remotePayload?.stats ??
         const MerchantDashboardStats(
           joinedMerchants: 142,
           carbonPreventedKg: 19.6,
@@ -224,8 +225,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         hasSurplusPromo: true,
         activeSurplusCount: 4,
         openHours: '07:00 - 22:00',
-        imageUrl:
-            'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=800&q=80',
         phone: '+62 812-8800-1122',
       ),
       MerchantLocation(
@@ -242,8 +242,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         hasSurplusPromo: true,
         activeSurplusCount: 6,
         openHours: '06:30 - 21:00',
-        imageUrl:
-            'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
         phone: '+62 813-9901-4455',
       ),
       MerchantLocation(
@@ -260,8 +259,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         hasSurplusPromo: true,
         activeSurplusCount: 3,
         openHours: '10:00 - 21:30',
-        imageUrl:
-            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=800&q=80',
         phone: '+62 811-2233-7788',
       ),
       MerchantLocation(
@@ -278,8 +276,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         hasSurplusPromo: false,
         activeSurplusCount: 0,
         openHours: '09:00 - 22:00',
-        imageUrl:
-            'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=800&q=80',
       ),
       MerchantLocation(
         id: 'm-segar-salad',
@@ -295,8 +292,7 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         hasSurplusPromo: true,
         activeSurplusCount: 2,
         openHours: '08:00 - 19:00',
-        imageUrl:
-            'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=800&q=80',
       ),
     ];
   }
@@ -319,15 +315,16 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-surplus-1',
         merchantId: 'm-kopi-rimbun',
         merchantName: 'Kopi Rimbun Cipete',
-        merchantAddress:
-            addrOf('m-kopi-rimbun', 'Jl. Margonda Raya No. 214, Depok'),
+        merchantAddress: addrOf(
+          'm-kopi-rimbun',
+          'Jl. Margonda Raya No. 214, Depok',
+        ),
         name: 'Es Kopi Susu Aren Oat',
         description:
             'Perpaduan espresso house-blend Arabika Gayo, gula aren organik, '
             'dan susu oat creamy rendah lemak. Disiapkan dalam batch harian '
             'dengan harga hemat surplus untuk mencegah limbah minuman kafe.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=900&q=80',
         price: 34000,
         originalPrice: 52000,
         discountPercent: 35,
@@ -345,15 +342,13 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-surplus-2',
         merchantId: 'm-lumbung-roti',
         merchantName: 'Lumbung Roti Kemang',
-        merchantAddress:
-            addrOf('m-lumbung-roti', 'Jl. Akses UI No. 18, Depok'),
+        merchantAddress: addrOf('m-lumbung-roti', 'Jl. Akses UI No. 18, Depok'),
         name: 'Box Croissant Artisan Roll',
         description:
             'Isi 4 buah croissant butter Prancis panggang pagi hari yang masih '
             'renyah dan harum. Paket surplus sore hari dengan potongan hingga '
             '45% agar roti berkualitas tetap dinikmati, bukan terbuang.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=900&q=80',
         price: 64000,
         originalPrice: 116000,
         discountPercent: 45,
@@ -371,15 +366,16 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-surplus-3',
         merchantId: 'm-dapur-teduh',
         merchantName: 'Dapur Teduh Margonda',
-        merchantAddress:
-            addrOf('m-dapur-teduh', 'Jl. Margonda Raya No. 358, Depok'),
+        merchantAddress: addrOf(
+          'm-dapur-teduh',
+          'Jl. Margonda Raya No. 358, Depok',
+        ),
         name: 'Nasi Ayam Bakar Madu Surplus Box',
         description:
             'Paket nasi pulen hangat dengan ayam kampung bakar bumbu madu, '
             'lalapan segar, dan sambal terasi rumahan. Porsi melimpah dengan '
             'kualitas rasa terjaga dan ramah lingkungan.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=900&q=80',
         price: 25000,
         originalPrice: 42000,
         discountPercent: 40,
@@ -397,15 +393,16 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-surplus-4',
         merchantId: 'm-segar-salad',
         merchantName: 'Kebun Bowl Kukusan',
-        merchantAddress:
-            addrOf('m-segar-salad', 'Jl. K.H.M. Usman No. 45, Depok'),
+        merchantAddress: addrOf(
+          'm-segar-salad',
+          'Jl. K.H.M. Usman No. 45, Depok',
+        ),
         name: 'Roasted Sesame Chicken Salad Bowl',
         description:
             'Selada hidroponik segar, dada ayam panggang herb, jagung manis, '
             'dan saus wijen sangrai. Pilihan sehat surplus harian langsung '
             'dari dapur mitra lokal.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1512621776951-a57141f2eefd?auto=format&fit=crop&w=900&q=80',
         price: 29000,
         originalPrice: 48000,
         discountPercent: 40,
@@ -425,14 +422,15 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-reg-1',
         merchantId: 'm-kopi-rimbun',
         merchantName: 'Kopi Rimbun Cipete',
-        merchantAddress:
-            addrOf('m-kopi-rimbun', 'Jl. Margonda Raya No. 214, Depok'),
+        merchantAddress: addrOf(
+          'm-kopi-rimbun',
+          'Jl. Margonda Raya No. 214, Depok',
+        ),
         name: 'Es Kopi Susu Aren Oat',
         description:
             'Menu reguler favorit Kopi Rimbun yang dibuat fresh-to-order '
             'dengan biji kopi pilihan dan oat milk barista blend.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1517701550927-30cf4ba1dba5?auto=format&fit=crop&w=900&q=80',
         price: 34000,
         originalPrice: 34000,
         discountPercent: 0,
@@ -450,14 +448,12 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-reg-2',
         merchantId: 'm-lumbung-roti',
         merchantName: 'Lumbung Roti Kemang',
-        merchantAddress:
-            addrOf('m-lumbung-roti', 'Jl. Akses UI No. 18, Depok'),
+        merchantAddress: addrOf('m-lumbung-roti', 'Jl. Akses UI No. 18, Depok'),
         name: 'Box Croissant Artisan Roll',
         description:
             'Paket reguler 4 croissant artisan dengan tekstur berlapis renyah '
             'dan mentega premium, cocok untuk teman minum kopi.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=900&q=80',
         price: 64000,
         originalPrice: 64000,
         discountPercent: 0,
@@ -475,14 +471,15 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
         id: 'menu-reg-3',
         merchantId: 'm-kedai-senja',
         merchantName: 'Kedai Matcha & Toast Beji',
-        merchantAddress:
-            addrOf('m-kedai-senja', 'Jl. Nusantara Raya No. 72, Depok'),
+        merchantAddress: addrOf(
+          'm-kedai-senja',
+          'Jl. Nusantara Raya No. 72, Depok',
+        ),
         name: 'Uji Matcha Latte & Brioche Toast',
         description:
             'Matcha ceremonial Uji Jepang berpadu dengan roti brioche panggang '
             'mentega lembut. Tersedia sepanjang jam operasional toko.',
-        imageUrl:
-            'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=900&q=80',
+        imageUrl: 'https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=900&q=80',
         price: 42000,
         originalPrice: 42000,
         discountPercent: 0,

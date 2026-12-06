@@ -6,7 +6,7 @@ import '../../order/models/cart_draft.dart';
 
 /// Header bagian atas halaman Merchant Location sesuai desain Figma:
 /// - Avatar bulat user
-/// - Sapaan "Halo, <Nama>"
+/// - Sapaan "Halo, `<Nama>`"
 /// - Pemilih lokasi interaktif ("Depok, Jawa Barat v")
 /// - Tombol keranjang belanja dengan badge jumlah item live dari [CartDraft]
 class MerchantLocationHeader extends StatelessWidget {
@@ -170,9 +170,7 @@ class MerchantLocationHeader extends StatelessWidget {
                       height: 44,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: const Color(0xFFE7ECE9),
-                        ),
+                        border: Border.all(color: const Color(0xFFE7ECE9)),
                       ),
                       child: const Icon(
                         Icons.shopping_bag_outlined,

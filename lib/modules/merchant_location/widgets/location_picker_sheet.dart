@@ -170,10 +170,8 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                   : ListView.separated(
                       shrinkWrap: true,
                       itemCount: _results.length,
-                      separatorBuilder: (_, __) => const Divider(
-                        height: 1,
-                        color: Color(0xFFF0F3F1),
-                      ),
+                      separatorBuilder: (_, _) =>
+                          const Divider(height: 1, color: Color(0xFFF0F3F1)),
                       itemBuilder: (context, index) {
                         final area = _results[index];
                         final isCurrent = area.id == widget.currentArea.id;
@@ -204,8 +202,9 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                             area.label,
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight:
-                                  isCurrent ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: isCurrent
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               color: const Color(0xFF18201B),
                             ),
                           ),

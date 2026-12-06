@@ -137,21 +137,21 @@ class MerchantLocation {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'merchant_name': name,
-        'category': category,
-        'address': address,
-        'city': city,
-        'latitude': latitude,
-        'longitude': longitude,
-        'rating': rating,
-        'review_count': reviewCount,
-        'is_open': isOpen,
-        'has_surplus_promo': hasSurplusPromo,
-        'active_surplus_count': activeSurplusCount,
-        'open_hours': openHours,
-        'image_url': imageUrl,
-        if (phone != null) 'phone': phone,
-        'distance_meters': distanceMeters,
-      };
+    'id': id,
+    'merchant_name': name,
+    'category': category,
+    'address': address,
+    'city': city,
+    'latitude': latitude,
+    'longitude': longitude,
+    'rating': rating,
+    'review_count': reviewCount,
+    'is_open': isOpen,
+    'has_surplus_promo': hasSurplusPromo,
+    'active_surplus_count': activeSurplusCount,
+    'open_hours': openHours,
+    'image_url': imageUrl,
+    if (phone != null) 'phone': phone,
+    'distance_meters': distanceMeters,
+  };
 }

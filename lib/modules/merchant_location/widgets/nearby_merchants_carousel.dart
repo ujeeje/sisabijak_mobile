@@ -81,10 +81,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                   SizedBox(height: 2),
                   Text(
                     'Diurutkan dari lokasi terdekat · Ketuk untuk fokus di peta',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: Color(0xFF6B7770),
-                    ),
+                    style: TextStyle(fontSize: 12, color: Color(0xFF6B7770)),
                   ),
                 ],
               ),
@@ -103,10 +100,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                 ),
                 child: const Text(
                   'Semua Peta',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
           ],
@@ -133,10 +127,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                 Expanded(
                   child: Text(
                     'Belum ada mitra merchant yang sesuai dengan filter lokasi saat ini.',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      color: Color(0xFF5F6D64),
-                    ),
+                    style: TextStyle(fontSize: 12.5, color: Color(0xFF5F6D64)),
                   ),
                 ),
               ],
@@ -150,7 +141,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
               scrollDirection: Axis.horizontal,
               clipBehavior: Clip.none,
               itemCount: widget.merchants.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final merchant = widget.merchants[index];
                 final isSelected = merchant.id == widget.selectedMerchantId;
@@ -159,7 +150,8 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                   merchant: merchant,
                   isSelected: isSelected,
                   onTap: () => widget.onFocusOnMap(merchant),
-                  onFilterMenusTap: () => widget.onFilterMerchantMenus(merchant),
+                  onFilterMenusTap: () =>
+                      widget.onFilterMerchantMenus(merchant),
                 );
               },
             ),
@@ -171,8 +163,10 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
             builder: (context, constraints) {
               final trackWidth = constraints.maxWidth;
               final thumbWidth = (trackWidth * 0.58).clamp(80.0, trackWidth);
-              final maxOffset =
-                  (trackWidth - thumbWidth).clamp(0.0, trackWidth);
+              final maxOffset = (trackWidth - thumbWidth).clamp(
+                0.0,
+                trackWidth,
+              );
               final thumbLeft = maxOffset * _scrollProgress;
 
               return Container(
@@ -263,7 +257,7 @@ class _NearbyMerchantCard extends StatelessWidget {
                       Image.network(
                         merchant.imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => _merchantPlaceholder(),
+                        errorBuilder: (_, _, _) => _merchantPlaceholder(),
                       )
                     else
                       _merchantPlaceholder(),

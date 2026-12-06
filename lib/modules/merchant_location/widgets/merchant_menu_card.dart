@@ -9,11 +9,7 @@ class MerchantMenuCard extends StatelessWidget {
   final MerchantMenuItem item;
   final VoidCallback onTap;
 
-  const MerchantMenuCard({
-    super.key,
-    required this.item,
-    required this.onTap,
-  });
+  const MerchantMenuCard({super.key, required this.item, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -212,7 +208,7 @@ class _MenuCardImage extends StatelessWidget {
         if (loadingProgress == null) return child;
         return _buildPlaceholder(isLoading: true);
       },
-      errorBuilder: (_, __, ___) => _buildPlaceholder(),
+      errorBuilder: (_, _, _) => _buildPlaceholder(),
     );
   }
 

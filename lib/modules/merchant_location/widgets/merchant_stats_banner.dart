@@ -98,11 +98,7 @@ class MerchantStatsBanner extends StatelessWidget {
                   ],
                 ),
               ),
-              Container(
-                width: 1,
-                height: 38,
-                color: const Color(0xFFD5E1D9),
-              ),
+              Container(width: 1, height: 38, color: const Color(0xFFD5E1D9)),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,

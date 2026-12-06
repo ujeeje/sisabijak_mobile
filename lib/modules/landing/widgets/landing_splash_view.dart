@@ -6,10 +6,7 @@ import 'package:flutter/material.dart';
 class LandingSplashView extends StatefulWidget {
   final VoidCallback onSkipSplash;
 
-  const LandingSplashView({
-    super.key,
-    required this.onSkipSplash,
-  });
+  const LandingSplashView({super.key, required this.onSkipSplash});
 
   @override
   State<LandingSplashView> createState() => _LandingSplashViewState();
@@ -33,10 +30,7 @@ class _LandingSplashViewState extends State<LandingSplashView>
       curve: Curves.easeOut,
     );
     _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _animController, curve: Curves.easeOutBack),
     );
     _animController.forward();
   }
@@ -70,7 +64,7 @@ class _LandingSplashViewState extends State<LandingSplashView>
                     child: Image.asset(
                       'assets/images/landing/landing_logo.png',
                       fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const _FallbackLogoCard(),
+                      errorBuilder: (_, _, _) => const _FallbackLogoCard(),
                     ),
                   ),
                 ),
@@ -132,7 +126,7 @@ class _FallbackLogoCard extends StatelessWidget {
                   width: 62,
                   height: 62,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, __, ___) => const Icon(
+                  errorBuilder: (_, _, _) => const Icon(
                     Icons.eco_rounded,
                     size: 42,
                     color: Colors.white,

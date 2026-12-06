@@ -95,7 +95,8 @@ class MerchantGoogleMapCard extends StatelessWidget {
     ];
 
     // Render pin yang tidak dipilih dulu, lalu pin terpilih di paling atas (z-order)
-    final sortedMerchants = [...merchants]..sort((a, b) {
+    final sortedMerchants = [...merchants]
+      ..sort((a, b) {
         final aSel = a.id == selectedMerchant?.id ? 1 : 0;
         final bSel = b.id == selectedMerchant?.id ? 1 : 0;
         return aSel.compareTo(bSel);
@@ -324,18 +325,15 @@ class _MerchantPinWidget extends StatelessWidget {
   final MerchantLocation merchant;
   final bool isSelected;
 
-  const _MerchantPinWidget({
-    required this.merchant,
-    required this.isSelected,
-  });
+  const _MerchantPinWidget({required this.merchant, required this.isSelected});
 
   @override
   Widget build(BuildContext context) {
     final Color pinColor = isSelected
         ? AppColors.secondary
         : merchant.isOpen
-            ? AppColors.primary
-            : const Color(0xFFC62828);
+        ? AppColors.primary
+        : const Color(0xFFC62828);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -391,10 +389,7 @@ class _MapStyleTogglePill extends StatelessWidget {
   final MerchantMapStyle mapStyle;
   final ValueChanged<MerchantMapStyle> onChanged;
 
-  const _MapStyleTogglePill({
-    required this.mapStyle,
-    required this.onChanged,
-  });
+  const _MapStyleTogglePill({required this.mapStyle, required this.onChanged});
 
   @override
   Widget build(BuildContext context) {
@@ -421,11 +416,7 @@ class _MapStyleTogglePill extends StatelessWidget {
             onTap: () => onChanged(MerchantMapStyle.standard),
             isLeft: true,
           ),
-          Container(
-            width: 1,
-            height: 20,
-            color: const Color(0xFFE5E9E6),
-          ),
+          Container(width: 1, height: 20, color: const Color(0xFFE5E9E6)),
           _buildSegment(
             label: 'Satellite',
             active: !isStandard,
@@ -589,8 +580,7 @@ class _SelectedMerchantOverlayCard extends StatelessWidget {
                 backgroundColor: isFiltering
                     ? AppColors.primary
                     : const Color(0xFFEAF3EC),
-                foregroundColor:
-                    isFiltering ? Colors.white : AppColors.primary,
+                foregroundColor: isFiltering ? Colors.white : AppColors.primary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,

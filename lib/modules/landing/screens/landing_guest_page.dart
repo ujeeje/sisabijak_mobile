@@ -18,10 +18,7 @@ import '../widgets/onboarding_illustration.dart';
 class LandingGuestPage extends StatefulWidget {
   final bool skipSplash;
 
-  const LandingGuestPage({
-    super.key,
-    this.skipSplash = false,
-  });
+  const LandingGuestPage({super.key, this.skipSplash = false});
 
   @override
   State<LandingGuestPage> createState() => _LandingGuestPageState();
@@ -299,11 +296,11 @@ class _LandingDragScrollBehavior extends MaterialScrollBehavior {
 
   @override
   Set<PointerDeviceKind> get dragDevices => const {
-        PointerDeviceKind.touch,
-        PointerDeviceKind.mouse,
-        PointerDeviceKind.trackpad,
-        PointerDeviceKind.stylus,
-      };
+    PointerDeviceKind.touch,
+    PointerDeviceKind.mouse,
+    PointerDeviceKind.trackpad,
+    PointerDeviceKind.stylus,
+  };
 }
 
 class _SlideNavArrow extends StatelessWidget {
@@ -330,11 +327,7 @@ class _SlideNavArrow extends StatelessWidget {
           child: SizedBox(
             width: 34,
             height: 34,
-            child: Icon(
-              icon,
-              size: 22,
-              color: const Color(0xFF11653E),
-            ),
+            child: Icon(icon, size: 22, color: const Color(0xFF11653E)),
           ),
         ),
       ),

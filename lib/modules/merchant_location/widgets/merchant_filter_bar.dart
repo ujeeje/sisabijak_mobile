@@ -73,7 +73,7 @@ class MerchantFilterBar extends StatelessWidget {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             itemCount: MerchantQuickFilter.values.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
             itemBuilder: (context, index) {
               final filter = MerchantQuickFilter.values[index];
               final isSelected = filter == activeFilter;
@@ -99,8 +99,9 @@ class MerchantFilterBar extends StatelessWidget {
                     filter.label,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight:
-                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: isSelected
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                       color: isSelected
                           ? Colors.white
                           : const Color(0xFF47544C),

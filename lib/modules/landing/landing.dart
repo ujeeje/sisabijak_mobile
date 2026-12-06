@@ -1,5 +1,5 @@
 /// Entry point barrel untuk modul Landing & Onboarding SisaBijak.
-library landing;
+library;
 
 export 'controllers/landing_onboarding_controller.dart';
 export 'models/onboarding_slide.dart';

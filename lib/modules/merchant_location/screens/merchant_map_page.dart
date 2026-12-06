@@ -212,10 +212,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                     SizedBox(height: 12),
                     Text(
                       'Memuat peta & merchant terdekat...',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Color(0xFF6B7770),
-                      ),
+                      style: TextStyle(fontSize: 13, color: Color(0xFF6B7770)),
                     ),
                   ],
                 ),
@@ -294,7 +291,10 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                             minimumSize: Size.zero,
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
-                          icon: const Icon(Icons.open_in_full_rounded, size: 14),
+                          icon: const Icon(
+                            Icons.open_in_full_rounded,
+                            size: 14,
+                          ),
                           label: const Text(
                             'Perbesar',
                             style: TextStyle(
@@ -378,8 +378,8 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                               ),
                             ),
                             TextButton(
-                              onPressed:
-                                  _controller.toggleFilterMenusBySelectedMerchant,
+                              onPressed: _controller
+                                  .toggleFilterMenusBySelectedMerchant,
                               style: TextButton.styleFrom(
                                 foregroundColor: AppColors.primary,
                                 padding: const EdgeInsets.symmetric(
@@ -420,9 +420,9 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                           _focusMerchantFromNearbyList(merchant),
                       onFilterMerchantMenus: (merchant) =>
                           _focusMerchantFromNearbyList(
-                        merchant,
-                        filterMenus: true,
-                      ),
+                            merchant,
+                            filterMenus: true,
+                          ),
                       onOpenFullscreenMap: _openFullscreenMap,
                     ),
                   ],

@@ -1,5 +1,5 @@
 /// Entry point barrel untuk modul fitur Merchant Location.
-library merchant_location;
+library;
 
 export 'config/maps_config.dart';
 export 'controllers/merchant_location_controller.dart';

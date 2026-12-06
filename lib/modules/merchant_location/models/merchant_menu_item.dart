@@ -64,10 +64,7 @@ class MerchantMenuItem {
   String get formattedPickupWindow =>
       LocationUtils.formatPickupWindow(startPickup, endPickup);
 
-  MerchantMenuItem copyWith({
-    double? distanceMeters,
-    int? stock,
-  }) {
+  MerchantMenuItem copyWith({double? distanceMeters, int? stock}) {
     return MerchantMenuItem(
       id: id,
       merchantId: merchantId,
@@ -129,7 +126,8 @@ class MerchantMenuItem {
       merchantName: product.merchantName,
       merchantAddress: product.address,
       name: product.productName,
-      description: fallbackDescription ??
+      description:
+          fallbackDescription ??
           'Menu pilihan dari ${product.merchantName} yang disiapkan segar '
               'untuk diambil pada pukul '
               '${LocationUtils.formatPickupWindow(product.startPickup, product.endPickup)}. '
@@ -154,10 +152,12 @@ class MerchantMenuItem {
   factory MerchantMenuItem.fromJson(Map<String, dynamic> json) {
     final now = DateTime.now();
     final discount = (json['discount_rate'] as num?)?.toDouble() ?? 0;
-    final original = (json['real_price'] as num?)?.round() ??
+    final original =
+        (json['real_price'] as num?)?.round() ??
         (json['original_price'] as num?)?.round() ??
         0;
-    final discounted = (json['discount_price'] as num?)?.round() ??
+    final discounted =
+        (json['discount_price'] as num?)?.round() ??
         (json['price'] as num?)?.round() ??
         original;
 

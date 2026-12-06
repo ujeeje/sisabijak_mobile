@@ -13,10 +13,7 @@ import '../widgets/merchant_google_map_card.dart';
 class MerchantFullscreenMapPage extends StatefulWidget {
   final MerchantLocationController controller;
 
-  const MerchantFullscreenMapPage({
-    super.key,
-    required this.controller,
-  });
+  const MerchantFullscreenMapPage({super.key, required this.controller});
 
   @override
   State<MerchantFullscreenMapPage> createState() =>
@@ -35,8 +32,8 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
     final initialIndex = selectedId == null
         ? 0
         : merchants
-            .indexWhere((m) => m.id == selectedId)
-            .clamp(0, merchants.isEmpty ? 0 : merchants.length - 1);
+              .indexWhere((m) => m.id == selectedId)
+              .clamp(0, merchants.isEmpty ? 0 : merchants.length - 1);
     _pageController = PageController(
       initialPage: initialIndex,
       viewportFraction: 0.86,
@@ -78,8 +75,9 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
     widget.controller.selectMerchant(merchant);
     _moveCamera(merchant.latLng);
 
-    final index = widget.controller.filteredMerchants
-        .indexWhere((m) => m.id == merchant.id);
+    final index = widget.controller.filteredMerchants.indexWhere(
+      (m) => m.id == merchant.id,
+    );
     if (index >= 0 && _pageController.hasClients) {
       _pageController.animateToPage(
         index,
@@ -373,4 +371,3 @@ class _FullscreenMerchantCard extends StatelessWidget {
     );
   }
 }
-

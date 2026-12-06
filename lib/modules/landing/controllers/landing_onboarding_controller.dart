@@ -34,7 +34,7 @@ class LandingOnboardingController extends ChangeNotifier {
     this.splashDuration = const Duration(milliseconds: 1900),
     this.autoPlayInterval = const Duration(seconds: 5),
   }) : _isShowingSplash =
-            !skipSplash && (forceShowSplash || !_hasShownSplashInSession);
+           !skipSplash && (forceShowSplash || !_hasShownSplashInSession);
 
   bool get isShowingSplash => _isShowingSplash;
   int get currentIndex => _currentIndex;

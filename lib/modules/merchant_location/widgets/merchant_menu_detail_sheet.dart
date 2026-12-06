@@ -133,7 +133,7 @@ class _MerchantMenuDetailSheetState extends State<MerchantMenuDetailSheet> {
                         Image.network(
                           item.imageUrl,
                           fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => _heroPlaceholder(),
+                          errorBuilder: (_, _, _) => _heroPlaceholder(),
                         )
                       else
                         _heroPlaceholder(),
