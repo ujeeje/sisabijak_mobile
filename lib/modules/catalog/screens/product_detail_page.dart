@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../common/constants/api_endpoints.dart';
-import '../../../common/constants/colors.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../order/screens/cart_checkout_page.dart';
 import '../models/product.dart';
 import '../models/review.dart';
+import '../widgets/catalog_ui.dart';
 import '../widgets/product_card.dart';
 import '../widgets/review_form_sheet.dart';
 
@@ -73,7 +73,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         return pertama.toString();
       }
     } catch (_) {}
-    return "Gagal menyimpan review, coba lagi ya.";
+    return "Failed to save the review, please try again.";
   }
 
   // POST review baru
@@ -96,7 +96,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   }
 
   // buka bottom sheet form review (baru atau edit)
-  Future<void> _bukaForm({Review? reviewLama}) async {
+  Future<void> _bukaForm(Product product, {Review? reviewLama}) async {
     final berhasil = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
@@ -106,17 +106,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ),
       builder: (_) => ReviewFormSheet(
         reviewLama: reviewLama,
+        subjudul: "${product.productName} · ${product.merchantName}",
         onSubmit: (rating, comment) => reviewLama == null
             ? _kirimReviewBaru(rating, comment)
             : _editReview(reviewLama, rating, comment),
       ),
     );
     if (berhasil == true && mounted) {
-      _pesan(
-        reviewLama == null
-            ? "Review berhasil dikirim!"
-            : "Review berhasil diubah!",
-      );
+      _pesan(reviewLama == null ? "Review submitted!" : "Review updated!");
       _muatUlang();
     }
   }
@@ -125,20 +122,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   Future<void> _hapusReview(Review review) async {
     final yakin = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text("Hapus review?"),
-        content: const Text("Review kamu bakal dihapus permanen."),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text("Batal"),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text("Hapus", style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => const _DialogHapus(),
     );
     if (yakin != true) return;
 
@@ -148,10 +132,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     );
     if (!mounted) return;
     if (response.statusCode == 204) {
-      _pesan("Review berhasil dihapus.");
+      _pesan("Review deleted.");
       _muatUlang();
     } else {
-      _pesan("Gagal menghapus review.");
+      _pesan("Failed to delete the review.");
     }
   }
 
@@ -161,148 +145,190 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       ..showSnackBar(SnackBar(content: Text(teks)));
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Produk'),
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
-      ),
-      body: FutureBuilder<Product>(
-        future: _futureProduct,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (snapshot.hasError) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Text("Gagal memuat produk."),
-                  TextButton(
-                    onPressed: _muatUlang,
-                    child: const Text("Coba lagi"),
-                  ),
-                ],
-              ),
-            );
-          }
-          final product = snapshot.data!;
-          return RefreshIndicator(
-            // tarik ke bawah buat refresh
-            onRefresh: () async {
-              _muatUlang();
-              await _futureProduct;
-            },
-            child: ListView(
-              children: [
-                ProductPhoto(url: product.photoUrl, height: 240),
-                Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        product.merchantName,
-                        style: const TextStyle(color: AppColors.textSecondary),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        product.productName,
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        product.reviewCount > 0
-                            ? "★ ${product.avgRating} (${product.reviewCount} review)"
-                            : "Belum ada review",
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Text(
-                            formatRupiah(product.discountPrice),
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.bold,
-                              color: AppColors.secondary,
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            formatRupiah(product.realPrice),
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                              decoration: TextDecoration.lineThrough,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      // info stok, jam pickup, lokasi
-                      _info(
-                        Icons.inventory_2_outlined,
-                        "${product.productStock} left",
-                      ),
-                      _info(
-                        Icons.schedule,
-                        "Pickup ${formatJam(product.startPickup)} - ${formatJam(product.endPickup)}",
-                      ),
-                      _info(Icons.location_on_outlined, product.address),
-                      const SizedBox(height: 16),
-                      // Teruskan produk katalog ke draft keranjang Order System.
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                          ),
-                          onPressed:
-                              product.productStock > 0 &&
-                                  product.endPickup.isAfter(DateTime.now())
-                              ? () => Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => CartCheckoutPage(
-                                      initialProduct: product,
-                                    ),
-                                  ),
-                                )
-                              : null,
-                          child: const Text("Pesan Sekarang"),
-                        ),
-                      ),
-                      const Divider(height: 32),
-                      _headerReview(product),
-                      const SizedBox(height: 8),
-                      _daftarReview(),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          );
-        },
+  void _bukaCart({Product? product}) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CartCheckoutPage(initialProduct: product),
       ),
     );
   }
 
-  // 1 baris info pakai icon di kiri
-  Widget _info(IconData icon, String teks) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Row(
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            CatalogBackTopBar(onCartTap: () => _bukaCart()),
+            Expanded(
+              child: FutureBuilder<Product>(
+                future: _futureProduct,
+                builder: (context, snapshot) {
+                  if (snapshot.connectionState == ConnectionState.waiting) {
+                    return const Center(
+                      child: CircularProgressIndicator(
+                        color: CatalogColors.pine,
+                      ),
+                    );
+                  }
+                  if (snapshot.hasError) {
+                    return Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Text("Failed to load the product."),
+                          TextButton(
+                            onPressed: _muatUlang,
+                            child: const Text("Try again"),
+                          ),
+                        ],
+                      ),
+                    );
+                  }
+                  final product = snapshot.data!;
+                  return RefreshIndicator(
+                    // tarik ke bawah buat refresh
+                    onRefresh: () async {
+                      _muatUlang();
+                      await _futureProduct;
+                    },
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(16),
+                          child: ProductPhoto(
+                            url: product.photoUrl,
+                            height: 200,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _infoAtas(product),
+                        const SizedBox(height: 16),
+                        _kotakPickup(product),
+                        const SizedBox(height: 16),
+                        // Teruskan produk katalog ke draft keranjang Order System.
+                        CatalogPrimaryButton(
+                          label: "Add to Cart",
+                          onPressed:
+                              product.productStock > 0 &&
+                                  product.endPickup.isAfter(DateTime.now())
+                              ? () => _bukaCart(product: product)
+                              : null,
+                        ),
+                        const SizedBox(height: 20),
+                        _headerReview(product),
+                        const SizedBox(height: 12),
+                        _daftarReview(product),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // nama toko, nama produk, rating, harga
+  Widget _infoAtas(Product product) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          product.merchantName,
+          style: const TextStyle(fontSize: 13, color: CatalogColors.grey),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          product.productName,
+          style: const TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w800,
+            color: CatalogColors.forest,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          product.reviewCount > 0
+              ? "★ ${product.avgRating} (${product.reviewCount} ${product.reviewCount == 1 ? "review" : "reviews"})"
+              : "No reviews yet",
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            color: CatalogColors.forest,
+          ),
+        ),
+        const SizedBox(height: 4),
+        PriceRow(product: product, size: 22),
+      ],
+    );
+  }
+
+  // kotak gradasi hijau isinya stok, jam pickup, lokasi
+  Widget _kotakPickup(Product product) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+      decoration: BoxDecoration(
+        gradient: CatalogColors.infoGradient,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
         children: [
-          Icon(icon, size: 18, color: AppColors.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(teks)),
+          _barisInfo("Stock", "${product.productStock} left"),
+          const SizedBox(height: 8),
+          _barisInfo(
+            "Pickup time",
+            "${_hari(product.startPickup)}, ${formatJam(product.startPickup)} - ${formatJam(product.endPickup)}",
+          ),
+          const SizedBox(height: 8),
+          _barisInfo("Location", product.address),
         ],
       ),
+    );
+  }
+
+  // "Today" kalau pickupnya hari ini, selain itu tanggalnya aja
+  String _hari(DateTime waktu) {
+    final now = DateTime.now();
+    if (waktu.year == now.year &&
+        waktu.month == now.month &&
+        waktu.day == now.day) {
+      return "Today";
+    }
+    return "${waktu.day}/${waktu.month}/${waktu.year}";
+  }
+
+  Widget _barisInfo(String label, String isi) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+            color: CatalogColors.forest,
+          ),
+        ),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(
+            isi,
+            textAlign: TextAlign.right,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: CatalogColors.forest,
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -317,95 +343,104 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         );
         String? info;
         if (!_auth.isAuthenticated) {
-          info = "Login dulu buat nulis review.";
+          info = "Log in to write a review.";
         } else if (sudahReview && !product.canReview) {
-          info =
-              "Kamu udah review produk ini, bisa diedit atau dihapus di bawah.";
+          info = "You already reviewed this product. You can edit or delete it below.";
         } else if (!product.canReview) {
-          info = "Kamu bisa nulis review setelah pesanan produk ini selesai.";
+          info = "You can write a review after your order is completed.";
         }
-        return _isiHeaderReview(product, info);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text(
+                  "Reviews",
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: CatalogColors.forest,
+                  ),
+                ),
+                if (product.canReview)
+                  OutlinedButton(
+                    onPressed: () => _bukaForm(product),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: CatalogColors.forest,
+                      side: const BorderSide(color: CatalogColors.forest),
+                      shape: const StadiumBorder(),
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 30),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text("+ Write review"),
+                  ),
+              ],
+            ),
+            if (info != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  info,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: CatalogColors.grey,
+                  ),
+                ),
+              ),
+          ],
+        );
       },
     );
   }
 
-  Widget _isiHeaderReview(Product product, String? info) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const Text(
-              "Reviews",
-              style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            if (product.canReview)
-              OutlinedButton(
-                onPressed: () => _bukaForm(),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
-                  side: const BorderSide(color: AppColors.primary),
-                ),
-                child: const Text("+ Tulis Review"),
-              ),
-          ],
-        ),
-        if (info != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              info,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppColors.textSecondary,
-              ),
-            ),
-          ),
-      ],
-    );
-  }
-
   // daftar review, diambil terpisah dari detail produk
-  Widget _daftarReview() {
+  Widget _daftarReview(Product product) {
     return FutureBuilder<List<Review>>(
       future: _futureReviews,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(
+              child: CircularProgressIndicator(color: CatalogColors.pine),
+            ),
           );
         }
         if (snapshot.hasError) {
-          return const Text("Gagal memuat review.");
+          return const Text("Failed to load reviews.");
         }
         final reviews = snapshot.data!;
         if (reviews.isEmpty) {
           return const Text(
-            "Belum ada review.",
-            style: TextStyle(color: AppColors.textSecondary),
+            "No reviews yet.",
+            style: TextStyle(color: CatalogColors.grey),
           );
         }
-        return Column(children: reviews.map(_kartuReview).toList());
+        return Column(
+          children: reviews.map((r) => _kartuReview(product, r)).toList(),
+        );
       },
     );
   }
 
   // 1 kartu review, review punya sendiri dikasih warna beda + tombol edit/hapus
-  Widget _kartuReview(Review review) {
+  Widget _kartuReview(Product product, Review review) {
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.all(12),
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: review.isMine
-            ? const Color(0xFFF1F8E9)
-            : const Color(0xFFFAFAFA),
+        color: review.isMine ? CatalogColors.myReview : Colors.white,
         border: Border.all(
-          color: review.isMine ? AppColors.primary : const Color(0xFFE0E0E0),
+          color: review.isMine ? CatalogColors.pine : CatalogColors.cardBorder,
         ),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -415,34 +450,114 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
               Expanded(
                 child: Text(
                   review.isMine ? "${review.username} (You)" : review.username,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: CatalogColors.forest,
+                  ),
                 ),
               ),
               Text(
                 "★" * review.rating,
-                style: const TextStyle(color: AppColors.secondary),
+                style: const TextStyle(
+                  fontSize: 13,
+                  color: CatalogColors.orange,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 4),
-          Text(review.comment),
-          if (review.isMine)
+          Text(review.comment, style: const TextStyle(fontSize: 13)),
+          if (review.isMine) ...[
+            const SizedBox(height: 4),
             Row(
               children: [
-                TextButton(
-                  onPressed: () => _bukaForm(reviewLama: review),
-                  child: const Text("Edit"),
+                _tombolTeks(
+                  "Edit",
+                  CatalogColors.pine,
+                  () => _bukaForm(product, reviewLama: review),
                 ),
-                TextButton(
-                  onPressed: () => _hapusReview(review),
-                  child: const Text(
-                    "Hapus",
-                    style: TextStyle(color: Colors.red),
+                const SizedBox(width: 18),
+                _tombolTeks(
+                  "Delete",
+                  CatalogColors.red,
+                  () => _hapusReview(review),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tombolTeks(String teks, Color warna, VoidCallback onTap) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Text(
+          teks,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+            color: warna,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// dialog konfirmasi hapus review, bentuknya disamain sama figma
+class _DialogHapus extends StatelessWidget {
+  const _DialogHapus();
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 24, 24, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              "Delete review?",
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w800,
+                color: CatalogColors.forest,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              "Your review will be permanently deleted.",
+              style: TextStyle(fontSize: 14),
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: CatalogOutlineButton(
+                    label: "Cancel",
+                    onPressed: () => Navigator.pop(context, false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: CatalogPrimaryButton(
+                    label: "Delete",
+                    color: CatalogColors.red,
+                    onPressed: () => Navigator.pop(context, true),
                   ),
                 ),
               ],
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
