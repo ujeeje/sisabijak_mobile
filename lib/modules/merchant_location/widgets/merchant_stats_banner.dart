@@ -8,13 +8,8 @@ import '../utils/location_utils.dart';
 /// - Karbon Dicegah (mis. 19,6 kg CO₂e)
 class MerchantStatsBanner extends StatelessWidget {
   final MerchantDashboardStats stats;
-  final int nearbyCount;
 
-  const MerchantStatsBanner({
-    super.key,
-    required this.stats,
-    required this.nearbyCount,
-  });
+  const MerchantStatsBanner({super.key, required this.stats});
 
   @override
   Widget build(BuildContext context) {
@@ -40,37 +35,6 @@ class MerchantStatsBanner extends StatelessWidget {
       child: Column(
         children: [
           // Indikator kecil status ekosistem di sekitar user (penambahan UX)
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF1F6E43).withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.eco_rounded,
-                      size: 13,
-                      color: Color(0xFF1F6E43),
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '$nearbyCount mitra aktif di sekitarmu',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1F6E43),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
