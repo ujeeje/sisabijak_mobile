@@ -29,35 +29,31 @@ class SimulatorBayarPage extends StatelessWidget {
     );
 
     return OrderScaffold(
-      backLabel: 'Kembali',
+      backLabel: 'Back',
       onBack: () => orderGoBack(
         context,
         preview
             ? const PaymentPage(preview: true)
-            : const GenericProfilePage(title: 'Profil Admin'),
+            : const GenericProfilePage(title: 'Admin Profile'),
       ),
       body: OrderBody(
         children: [
           const OrderPageHeading(
-            'Simulator Pembayaran',
-            'Unggah foto atau tangkapan layar bukti\npembayaran untuk pesanan Anda.',
+            'Payment Simulator',
+            'Upload a photo or screenshot of your\npayment proof for this order.',
             size: 26.7,
           ),
           const OrderPanel(
-            title: 'Bukti Pembayaran',
+            title: 'Payment proof',
             padding: EdgeInsets.fromLTRB(16, 14, 16, 11),
             titleSpacing: 8,
             children: [
               _UploadArea(),
               SizedBox(height: 8),
-              OrderText(
-                'Belum ada file dipilih',
-                size: 12,
-                color: OrderColors.muted,
-              ),
+              OrderText('No file selected', size: 12, color: OrderColors.muted),
               SizedBox(height: 10),
               OrderButton(
-                'Upload Bukti Pembayaran',
+                'Upload payment proof',
                 onPressed: null,
                 minHeight: 40,
                 fontSize: 13.5,
@@ -66,7 +62,7 @@ class SimulatorBayarPage extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           OrderPanel(
-            title: 'Rincian Pesanan',
+            title: 'Order details',
             titleSpacing: 8,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
             children: [
@@ -77,7 +73,7 @@ class SimulatorBayarPage extends StatelessWidget {
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
-                'Produk',
+                'Product',
                 displayedItems.isEmpty
                     ? '—'
                     : displayedItems
@@ -87,7 +83,7 @@ class SimulatorBayarPage extends StatelessWidget {
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
-                'Jumlah',
+                'Quantity',
                 displayedItems.isEmpty ? '—' : '$quantity',
                 size: 12.5,
               ),
@@ -101,30 +97,28 @@ class SimulatorBayarPage extends StatelessWidget {
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Status',
-                preview ? 'Menunggu pembayaran' : 'Belum ada pesanan',
+                preview ? 'Awaiting payment' : 'No order yet',
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
-              const OrderDetailRow('Bukti', 'Belum diunggah', size: 12.5),
+              const OrderDetailRow('Proof', 'Not uploaded', size: 12.5),
               const OrderDivider(height: 16),
             ],
           ),
           const SizedBox(height: 14),
-          const OrderNotice(
-            'Upload bukti pembayaran agar tombol konfirmasi tersedia.',
-          ),
+          const OrderNotice('Upload payment proof to enable confirmation.'),
           const SizedBox(height: 10),
           OrderText(
             preview
-                ? 'Pratinjau desain · unggah dan konfirmasi belum terhubung.'
-                : 'Unggah, pemeriksaan QR, dan konfirmasi pembayaran belum tersedia pada tahap ini.',
+                ? 'Design preview · upload and confirmation are not connected.'
+                : 'Upload, QR checks, and payment confirmation are not available yet.',
             size: 11.5,
             color: OrderColors.muted,
             align: TextAlign.center,
           ),
           if (!preview) ...[
             const SizedBox(height: 12),
-            const OrderButton('Konfirmasi Pembayaran', onPressed: null),
+            const OrderButton('Confirm payment', onPressed: null),
           ],
         ],
       ),
@@ -138,7 +132,7 @@ class SimulatorBayarPage extends StatelessWidget {
                     context,
                     MaterialPageRoute(
                       builder: (_) =>
-                          const GenericProfilePage(title: 'Profil Admin'),
+                          const GenericProfilePage(title: 'Admin Profile'),
                     ),
                   );
                 }
@@ -155,7 +149,7 @@ class _UploadArea extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     enabled: false,
-    label: 'Pilih foto bukti pembayaran. Unggah belum terhubung.',
+    label: 'Choose a payment proof photo. Upload is not connected yet.',
     child: CustomPaint(
       foregroundPainter: const _DashedOutlinePainter(),
       child: Container(
@@ -171,14 +165,14 @@ class _UploadArea extends StatelessWidget {
             OrderRoundIcon(Icons.file_upload_outlined, size: 34),
             SizedBox(height: 8),
             OrderText(
-              'Pilih foto bukti pembayaran',
+              'Choose a payment proof photo',
               size: 13.5,
               bold: true,
               align: TextAlign.center,
             ),
             SizedBox(height: 3),
             OrderText(
-              'PNG, JPG, atau WebP · maksimal 5 MB',
+              'PNG, JPG, or WebP · max 5 MB',
               size: 11,
               color: OrderColors.muted,
               align: TextAlign.center,

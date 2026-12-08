@@ -8,6 +8,7 @@ import 'package:sisabijak_mobile/modules/order/screens/my_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/payment_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/qr_validator_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/simulator_bayar_page.dart';
+import 'package:sisabijak_mobile/common/widgets/consumer_bottom_nav.dart';
 
 void main() {
   testWidgets(
@@ -23,25 +24,28 @@ void main() {
       );
       expect(find.text('Mystery Bread Box'), findsOneWidget);
       expect(find.text('Rp15.000'), findsWidgets);
-      await tester.tap(find.byTooltip('Tambah Mystery Bread Box'));
+      await tester.tap(find.byTooltip('Increase Mystery Bread Box'));
       await tester.pumpAndSettle();
       expect(find.text('Rp30.000'), findsWidgets);
-      await tester.ensureVisible(find.text('Bayar Sekarang'));
-      await tester.tap(find.text('Bayar Sekarang'));
+      await tester.ensureVisible(find.text('Pay now'));
+      await tester.tap(find.text('Pay now'));
       await tester.pumpAndSettle();
-      expect(find.text('QR contoh · tidak untuk pembayaran'), findsOneWidget);
+      expect(find.text('Sample QR · not for payment'), findsOneWidget);
       expect(find.text('Rp30.000'), findsOneWidget);
-      final download = find.widgetWithText(OutlinedButton, 'Unduh SisaBayarQR');
+      final download = find.widgetWithText(
+        OutlinedButton,
+        'Download SisaBayarQR',
+      );
       expect(tester.widget<OutlinedButton>(download).onPressed, isNull);
-      await tester.ensureVisible(find.text('Upload bukti pembayaran'));
-      await tester.tap(find.text('Upload bukti pembayaran'));
+      await tester.ensureVisible(find.text('Upload payment proof'));
+      await tester.tap(find.text('Upload payment proof'));
       await tester.pumpAndSettle();
-      expect(find.text('Simulator Pembayaran'), findsOneWidget);
+      expect(find.text('Payment Simulator'), findsOneWidget);
       expect(find.text('Rp30.000'), findsOneWidget);
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Upload Bukti Pembayaran'),
+              find.widgetWithText(FilledButton, 'Upload payment proof'),
             )
             .onPressed,
         isNull,
@@ -61,33 +65,37 @@ void main() {
         const MaterialApp(home: MyOrdersPage(preview: true)),
       );
       expect(find.text(OrderPreview.consumerId), findsOneWidget);
-      expect(find.text('Aktif (1)'), findsOneWidget);
-      await tester.tap(find.text('Riwayat'));
+      expect(find.text('Active (1)'), findsOneWidget);
+      expect(find.text('My Orders'), findsOneWidget);
+      expect(find.byType(ConsumerBottomNav), findsOneWidget);
+      await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
-      expect(find.text('Belum ada riwayat pesanan'), findsOneWidget);
+      expect(find.text('Order History'), findsOneWidget);
+      expect(find.text('No orders yet'), findsOneWidget);
+      expect(find.text('Start shopping'), findsOneWidget);
       await tester.pumpWidget(
         const MaterialApp(home: MerchantOrdersPage(preview: true)),
       );
       await tester.pumpAndSettle();
       expect(find.text(OrderPreview.merchantId), findsNWidgets(2));
-      expect(find.text('Siap diklaim'), findsNWidgets(2));
+      expect(find.text('Ready for pickup'), findsNWidgets(2));
       expect(
         tester
-            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Cairkan'))
+            .widget<FilledButton>(find.widgetWithText(FilledButton, 'Withdraw'))
             .onPressed,
         isNull,
       );
-      await tester.tap(find.text('Input kode klaim'));
+      await tester.tap(find.text('Enter claim code'));
       await tester.pumpAndSettle();
-      expect(find.text('Menunggu kode klaim'), findsOneWidget);
+      expect(find.text('Awaiting claim code'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), 'SBQR-EXAMPLE');
-      await tester.tap(find.text('Periksa Kode'));
+      await tester.tap(find.text('Check code'));
       await tester.pumpAndSettle();
       expect(find.text('SBQR-EXAMPLE'), findsWidgets);
       expect(
         tester
             .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Konfirmasi Klaim'),
+              find.widgetWithText(FilledButton, 'Confirm claim'),
             )
             .onPressed,
         isNull,
