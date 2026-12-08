@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
+import '../../order/screens/simulator_bayar_page.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_ui_components.dart';
 import 'register_page.dart';
@@ -55,7 +56,7 @@ class _LoginPageState extends State<LoginPage> {
         final role = res.role ?? AuthService.instance.role;
         final Widget destination = switch (role) {
           'merchant' => const HomeMerchantPage(),
-          'admin' => const Scaffold(),
+          'admin' => const SimulatorBayarPage(preview: false),
           _ => const HomeConsumerPage(),
         };
         Navigator.pushAndRemoveUntil(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../authentication/services/auth_service.dart';
 import '../../../common/constants/api_endpoints.dart';
+import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -12,12 +13,18 @@ import '../../landing/screens/home_merchant_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
+import '../../order/screens/simulator_bayar_page.dart';
 import '../widgets/consumer_profile_header.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
+  final bool isAdmin;
 
-  const EditProfilePage({super.key, this.isMerchant = false});
+  const EditProfilePage({
+    super.key,
+    this.isMerchant = false,
+    this.isAdmin = false,
+  });
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -131,7 +138,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> loadProfile() async {
     try {
-      final endpoint = widget.isMerchant
+      final endpoint = (widget.isMerchant || widget.isAdmin)
           ? ApiEndpoints.accountProfile
           : ApiEndpoints.profile;
       final response = await AuthService.instance.get(endpoint);
@@ -230,6 +237,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   void openConsumerTab(int index) {
+    if (widget.isAdmin) {
+      if (index == 0) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SimulatorBayarPage(preview: false),
+          ),
+        );
+      } else {
+        Navigator.pop(context);
+      }
+      return;
+    }
     if (index == 3) {
       Navigator.pop(context);
       return;
@@ -262,7 +282,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
       body: SafeArea(
         child: Column(
           children: [
-            ConsumerProfileHeader(showLogout: widget.isMerchant),
+            ConsumerProfileHeader(
+              showLogout: widget.isMerchant || widget.isAdmin,
+            ),
             Expanded(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -321,7 +343,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isMerchant
+      bottomNavigationBar: widget.isAdmin
+          ? AdminBottomNav(currentIndex: 1, onTap: openConsumerTab)
+          : widget.isMerchant
           ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
           : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );

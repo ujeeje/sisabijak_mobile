@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../authentication/screens/logout_page.dart';
+import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -13,13 +14,19 @@ import '../../landing/screens/home_merchant_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
+import '../../order/screens/simulator_bayar_page.dart';
 import '../widgets/consumer_profile_header.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatefulWidget {
   final bool isMerchant;
+  final bool isAdmin;
 
-  const ConsumerProfilePage({super.key, this.isMerchant = false});
+  const ConsumerProfilePage({
+    super.key,
+    this.isMerchant = false,
+    this.isAdmin = false,
+  });
 
   @override
   State<ConsumerProfilePage> createState() => _ConsumerProfilePageState();
@@ -62,7 +69,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     });
 
     try {
-      final endpoint = widget.isMerchant
+      final endpoint = (widget.isMerchant || widget.isAdmin)
           ? ApiEndpoints.accountProfile
           : ApiEndpoints.profile;
       final response = await AuthService.instance.get(endpoint);
@@ -181,6 +188,17 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
   }
 
   void openConsumerTab(int index) {
+    if (widget.isAdmin) {
+      if (index == 0) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const SimulatorBayarPage(preview: false),
+          ),
+        );
+      }
+      return;
+    }
     if (index == 3) return;
     final page = widget.isMerchant
         ? switch (index) {
@@ -210,7 +228,9 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
       body: SafeArea(
         child: Column(
           children: [
-            ConsumerProfileHeader(showLogout: widget.isMerchant),
+            ConsumerProfileHeader(
+              showLogout: widget.isMerchant || widget.isAdmin,
+            ),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: fetchProfile,
@@ -352,6 +372,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                                 MaterialPageRoute(
                                   builder: (_) => EditProfilePage(
                                     isMerchant: widget.isMerchant,
+                                    isAdmin: widget.isAdmin,
                                   ),
                                 ),
                               );
@@ -405,7 +426,9 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isMerchant
+      bottomNavigationBar: widget.isAdmin
+          ? AdminBottomNav(currentIndex: 1, onTap: openConsumerTab)
+          : widget.isMerchant
           ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
           : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );
