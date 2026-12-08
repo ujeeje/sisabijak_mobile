@@ -155,7 +155,9 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
             ? const Color(0xFF11653E)
             : const Color(0xFFB71C1C),
         content: Text(
-          added ? '${item.name} ditambahkan ke keranjang.' : 'Stok batas keranjang tercapai atau waktu pickup sudah berakhir.',
+          added
+              ? '${item.name} added to cart.'
+              : 'Cart limit reached or pickup window has already ended.',
         ),
       ),
     );
@@ -246,7 +248,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                     CircularProgressIndicator(color: AppColors.primary),
                     SizedBox(height: 12),
                     Text(
-                      'Memuat peta & penawaran terdekat...',
+                      'Loading map & nearby deals...',
                       style: TextStyle(fontSize: 13, color: Color(0xFF6B7770)),
                     ),
                   ],

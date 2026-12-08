@@ -105,7 +105,7 @@ class MerchantNavigationDrawer extends StatelessWidget {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            email.isNotEmpty ? email : 'Lihat profil saya',
+                            email.isNotEmpty ? email : 'View my profile',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(

@@ -50,7 +50,7 @@ class MerchantMenuDetailSheet extends StatelessWidget {
         SnackBar(
           behavior: SnackBarBehavior.floating,
           backgroundColor: const Color(0xFF11653E),
-          content: Text('${item.name} berhasil ditambahkan ke keranjang.'),
+          content: Text('${item.name} added to cart.'),
         ),
       );
     } else {
@@ -59,7 +59,7 @@ class MerchantMenuDetailSheet extends StatelessWidget {
           behavior: SnackBarBehavior.floating,
           backgroundColor: Color(0xFFB71C1C),
           content: Text(
-            'Stok batas keranjang tercapai atau waktu pickup sudah berakhir.',
+            'Cart limit reached or pickup window has already ended.',
           ),
         ),
       );

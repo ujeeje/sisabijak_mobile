@@ -58,7 +58,7 @@ class MerchantLocationHeader extends StatelessWidget {
           children: [
             _TopSquareButton(
               icon: Icons.menu_rounded,
-              tooltip: 'Buka menu navigasi',
+              tooltip: 'Open navigation menu',
               onTap: onMenuTap,
             ),
             const SizedBox(width: 10),
@@ -119,7 +119,7 @@ class MerchantLocationHeader extends StatelessWidget {
                   children: [
                     _TopSquareButton(
                       icon: Icons.shopping_bag_outlined,
-                      tooltip: 'Buka Keranjang',
+                      tooltip: 'Open Cart',
                       onTap: onCartTap,
                     ),
                     if (totalQty > 0)

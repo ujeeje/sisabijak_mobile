@@ -27,7 +27,7 @@ class MerchantMenuCarousel extends StatefulWidget {
     this.isDailyDealStyle = false,
     this.highlightedMerchantId,
     this.trailingAction,
-    this.emptyMessage = 'Belum ada menu yang tersedia pada radius ini.',
+    this.emptyMessage = 'No deals available within this radius.',
   });
 
   @override
