@@ -5,7 +5,7 @@ import '../models/user_area.dart';
 
 /// Bottom sheet pemilih area lokasi user ketika dropdown
 /// "Depok, Jawa Barat v" pada header diklik.
-/// Mendukung pencarian alamat via Google Maps Geocoding API serta area preset.
+/// Mendukung pencarian alamat via OpenStreetMap Nominatim serta area preset.
 class LocationPickerSheet extends StatefulWidget {
   final UserArea currentArea;
   final List<UserArea> presetAreas;
@@ -95,7 +95,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               ),
             ),
             const Text(
-              'Pilih Lokasi Pencarian',
+              'Select Search Location',
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
@@ -104,12 +104,12 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
             ),
             const SizedBox(height: 4),
             const Text(
-              'Jarak dan peta merchant akan menyesuaikan area yang kamu pilih.',
+              'Merchant distances and map focus will adjust to your selected area.',
               style: TextStyle(fontSize: 12.5, color: Color(0xFF6B7770)),
             ),
             const SizedBox(height: 14),
 
-            // Input cari alamat (terhubung Google Geocoding API)
+            // Input cari alamat (terhubung OpenStreetMap Nominatim)
             TextField(
               controller: _searchController,
               textInputAction: TextInputAction.search,
@@ -120,11 +120,11 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                 }
               },
               decoration: InputDecoration(
-                hintText: 'Cari kecamatan, jalan, atau kampus...',
+                hintText: 'Search district, street, or campus...',
                 hintStyle: const TextStyle(fontSize: 13),
                 prefixIcon: const Icon(Icons.search_rounded, size: 20),
                 suffixIcon: IconButton(
-                  tooltip: 'Cari alamat',
+                  tooltip: 'Search address',
                   icon: _isSearching
                       ? const SizedBox(
                           width: 16,
@@ -159,7 +159,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
                       padding: EdgeInsets.symmetric(vertical: 20),
                       child: Center(
                         child: Text(
-                          'Area tidak ditemukan. Coba kata kunci lain.',
+                          'Area not found. Try another keyword.',
                           style: TextStyle(
                             fontSize: 13,
                             color: Color(0xFF6B7770),

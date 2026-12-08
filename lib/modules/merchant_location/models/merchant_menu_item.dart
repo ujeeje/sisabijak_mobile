@@ -128,10 +128,9 @@ class MerchantMenuItem {
       name: product.productName,
       description:
           fallbackDescription ??
-          'Menu pilihan dari ${product.merchantName} yang disiapkan segar '
-              'untuk diambil pada pukul '
-              '${LocationUtils.formatPickupWindow(product.startPickup, product.endPickup)}. '
-              'Dengan membeli menu surplus ini, kamu ikut mengurangi potensi food waste.',
+          'Fresh surplus selection from ${product.merchantName}, ready for pickup '
+              'between ${LocationUtils.formatPickupWindow(product.startPickup, product.endPickup)}. '
+              'Reserve this daily deal to save great food and reduce waste.',
       imageUrl: product.photoUrl,
       price: product.discountPrice,
       originalPrice: product.realPrice.round(),
@@ -182,7 +181,7 @@ class MerchantMenuItem {
       name: (json['product_name'] ?? json['name'] ?? '').toString(),
       description: (json['description'] ?? '').toString().isNotEmpty
           ? json['description'].toString()
-          : 'Penawaran harian surplus dari ${json['merchant_name'] ?? 'Mitra SisaBijak'}.',
+          : 'Daily surplus deal from ${json['merchant_name'] ?? 'SisaBijak Partner'}.',
       imageUrl: (json['photo_url'] ?? json['image_url'] ?? '').toString(),
       price: discounted,
       originalPrice: original > 0 ? original : discounted,
