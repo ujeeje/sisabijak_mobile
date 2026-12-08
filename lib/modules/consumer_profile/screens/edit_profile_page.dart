@@ -74,19 +74,53 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     for (final key in ['message', 'detail', 'error']) {
       final value = decoded[key];
-      if (value != null && value.toString().isNotEmpty) {
-        return value.toString();
+      if (value != null && value.toString().trim().isNotEmpty) {
+        return _englishErrorMessage(value.toString(), fallback);
       }
     }
 
     final errors = decoded['errors'];
     if (errors is Map) {
       for (final error in errors.values) {
-        if (error is List && error.isNotEmpty) return error.first.toString();
-        if (error != null) return error.toString();
+        if (error is List && error.isNotEmpty) {
+          return _englishErrorMessage(error.first.toString(), fallback);
+        }
+        if (error != null) {
+          return _englishErrorMessage(error.toString(), fallback);
+        }
       }
     }
     return fallback;
+  }
+
+  String _englishErrorMessage(String message, String fallback) {
+    const indonesianMarkers = [
+      'gagal',
+      'tidak',
+      'belum',
+      'harus',
+      'wajib',
+      'salah',
+      'silakan',
+      'masukkan',
+      'kosong',
+      'minimal',
+      'kurang',
+      'cocok',
+      'sesuai',
+      'terdaftar',
+      'kata sandi',
+      'nomor telepon',
+    ];
+    final normalizedMessage = message.trim();
+    final lowercaseMessage = normalizedMessage.toLowerCase();
+
+    if (normalizedMessage.isEmpty ||
+        indonesianMarkers.any(lowercaseMessage.contains)) {
+      return fallback;
+    }
+
+    return normalizedMessage;
   }
 
   Future<void> loadProfile() async {
