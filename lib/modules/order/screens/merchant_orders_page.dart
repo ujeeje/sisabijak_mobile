@@ -22,8 +22,8 @@ class MerchantOrdersPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const heading = OrderPageHeading(
-      'Pesanan Masuk',
-      'Kelola pesanan dan validasi QR saat pengambilan.',
+      'Incoming Orders',
+      'Manage orders and validate QR codes at pickup.',
     );
     return DefaultTabController(
       length: 2,
@@ -45,7 +45,7 @@ class MerchantOrdersPage extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   const OrderText(
-                    'Pratinjau desain · data pesanan contoh.',
+                    'Design preview · sample order data.',
                     align: TextAlign.center,
                     size: 11,
                     color: OrderColors.muted,
@@ -84,7 +84,7 @@ class MerchantOrdersPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 8),
                             const OrderNotice(
-                              'Daftar pesanan akan tampil setelah akun merchant dan layanan pesanan terhubung.',
+                              'Orders will appear once the merchant account and order service are connected.',
                             ),
                             const SizedBox(height: 12),
                             OrderPanel(
@@ -93,10 +93,10 @@ class MerchantOrdersPage extends StatelessWidget {
                               children: [
                                 OrderEmptyState(
                                   icon: Icons.inbox_outlined,
-                                  title: 'Belum ada pesanan masuk',
-                                  message: 'Pesanan yang sudah dibayar dan menunggu pengambilan akan tampil di sini.',
+                                  title: 'No incoming orders yet',
+                                  message: 'Paid orders awaiting pickup will appear here.',
                                   action: OrderButton(
-                                    'Validasi QR Klaim',
+                                    'Validate Claim QR',
                                     icon: Icons.qr_code_scanner,
                                     onPressed: () => _openValidator(context),
                                   ),
@@ -108,23 +108,23 @@ class MerchantOrdersPage extends StatelessWidget {
                         OrderBody(
                           children: [
                             const OrderPanel(
-                              title: 'Saldo penjualan',
+                              title: 'Sales balance',
                               children: [
                                 OrderText(
-                                  'Saldo belum tersedia',
+                                  'Balance unavailable',
                                   size: 22,
                                   bold: true,
                                   color: OrderColors.dark,
                                 ),
                                 SizedBox(height: 12),
                                 OrderButton(
-                                  'Cairkan Saldo',
+                                  'Withdraw balance',
                                   onPressed: null,
                                   outline: true,
                                 ),
                                 SizedBox(height: 8),
                                 OrderText(
-                                  'Saldo dan pencairan tersedia setelah layanan dompet terhubung.',
+                                  'Balance and withdrawals are available once the wallet service is connected.',
                                   size: 12,
                                   color: OrderColors.muted,
                                 ),
@@ -132,7 +132,7 @@ class MerchantOrdersPage extends StatelessWidget {
                             ),
                             const SizedBox(height: 14),
                             OrderButton(
-                              'Validasi QR Klaim',
+                              'Validate Claim QR',
                               icon: Icons.qr_code_scanner,
                               onPressed: () => _openValidator(context),
                             ),
@@ -143,8 +143,8 @@ class MerchantOrdersPage extends StatelessWidget {
                               children: [
                                 OrderEmptyState(
                                   icon: Icons.task_alt,
-                                  title: 'Belum ada riwayat redeem',
-                                  message: 'Pesanan yang berhasil diklaim konsumen akan tampil di sini.',
+                                  title: 'No claim history yet',
+                                  message: 'Orders successfully claimed by customers will appear here.',
                                 ),
                               ],
                             ),
@@ -162,7 +162,7 @@ class MerchantOrdersPage extends StatelessWidget {
                 onTap: (index) {
                   final Widget? page = switch (index) {
                     0 || 1 => const MyProductsPage(),
-                    3 => const GenericProfilePage(title: 'Profil Merchant'),
+                    3 => const GenericProfilePage(title: 'Merchant Profile'),
                     _ => null,
                   };
                   if (page != null) {
@@ -200,13 +200,13 @@ class _BalanceCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const OrderText(
-                  'Saldo Tersedia',
+                  'Available balance',
                   size: 12,
                   color: OrderColors.dark,
                 ),
                 const SizedBox(height: 2),
                 OrderText(
-                  preview ? 'Rp0' : 'Saldo belum tersedia',
+                  preview ? 'Rp0' : 'Balance unavailable',
                   size: preview ? 24 : 14,
                   bold: true,
                   color: OrderColors.dark,
@@ -218,7 +218,7 @@ class _BalanceCard extends StatelessWidget {
           const SizedBox(
             width: 83,
             child: OrderButton(
-              'Cairkan',
+              'Withdraw',
               onPressed: null,
               minHeight: 34,
               fontSize: 12.5,
@@ -239,7 +239,7 @@ class _OrderListHeading extends StatelessWidget {
     children: [
       const Expanded(
         child: OrderText(
-          'Daftar Pesanan',
+          'Order list',
           size: 17,
           bold: true,
           color: OrderColors.dark,
@@ -258,7 +258,7 @@ class _OrderListHeading extends StatelessWidget {
               foregroundColor: OrderColors.primary,
             ),
             child: const OrderText(
-              'Input kode klaim',
+              'Enter claim code',
               size: 12.5,
               bold: true,
               color: OrderColors.primary,
@@ -301,7 +301,7 @@ class _PreviewIncomingOrder extends StatelessWidget {
                       bold: true,
                     ),
                   ),
-                  OrderBadge('Siap diklaim'),
+                  OrderBadge('Ready for pickup'),
                 ],
               ),
               const SizedBox(height: 3),
@@ -366,37 +366,33 @@ class _PreviewOrderDetail extends StatelessWidget {
   Widget build(BuildContext context) {
     final item = OrderPreview.items().single;
     return OrderPanel(
-      title: 'Detail Pesanan',
+      title: 'Order details',
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
-      trailing: const OrderBadge('Siap diklaim'),
+      trailing: const OrderBadge('Ready for pickup'),
       titleSpacing: 4,
       children: [
         const OrderText(OrderPreview.merchantId, size: 12.5, bold: true),
         const SizedBox(height: 12),
         const OrderDetailRow(
-          'Nama Pembeli',
+          'Customer name',
           OrderPreview.buyerName,
           size: 12.5,
         ),
         const SizedBox(height: 8),
         OrderDetailRow('Item', item.product.productName, size: 12.5),
         const SizedBox(height: 8),
-        OrderDetailRow('Jumlah', '${item.quantity}', size: 12.5),
+        OrderDetailRow('Quantity', '${item.quantity}', size: 12.5),
         const SizedBox(height: 8),
-        OrderDetailRow(
-          'Total Pembayaran',
-          formatRupiah(item.total),
-          size: 12.5,
-        ),
+        OrderDetailRow('Total payment', formatRupiah(item.total), size: 12.5),
         const SizedBox(height: 8),
         const OrderDetailRow(
-          'Batas Pengambilan',
+          'Pickup deadline',
           OrderPreview.merchantDeadline,
           size: 12.5,
         ),
         const OrderDivider(height: 24),
         const OrderText(
-          'Validasi QR Klaim',
+          'Validate Claim QR',
           size: 15,
           bold: true,
           color: OrderColors.dark,
@@ -416,8 +412,7 @@ class _PreviewOrderDetail extends StatelessWidget {
                   width: 100,
                   height: 100,
                   filterQuality: FilterQuality.none,
-                  semanticLabel:
-                      'QR klaim contoh, buka halaman pemeriksaan kode',
+                  semanticLabel: 'Sample claim QR, open code verification',
                 ),
               ),
             ),
@@ -425,7 +420,7 @@ class _PreviewOrderDetail extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         const OrderText(
-          'Klik QR contoh untuk membuka validasi klaim.',
+          'Tap the sample QR to validate the claim.',
           align: TextAlign.center,
           size: 11.7,
           color: OrderColors.muted,

@@ -32,14 +32,14 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
 
   @override
   Widget build(BuildContext context) => OrderScaffold(
-    backLabel: 'Kembali ke Pesanan Masuk',
+    backLabel: 'Back to Incoming Orders',
     onBack: () =>
         orderGoBack(context, MerchantOrdersPage(preview: widget.preview)),
     body: OrderBody(
       children: [
         const OrderPageHeading(
-          'Validasi QR Klaim',
-          'Masukkan kode dari QR klaim milik konsumen.',
+          'Validate Claim QR',
+          'Enter the customer claim QR code.',
         ),
         const SizedBox(height: 17),
         Form(
@@ -47,7 +47,7 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
           child: OrderPanel(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
             children: [
-              const OrderText('Kode klaim', size: 14.5, bold: true),
+              const OrderText('Claim code', size: 14.5, bold: true),
               const SizedBox(height: 9),
               TextFormField(
                 controller: _code,
@@ -91,15 +91,15 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
                 onChanged: (_) => setState(() => _previewCode = null),
                 validator: (value) {
                   final code = (value ?? '').trim().toUpperCase();
-                  if (code.isEmpty) return 'Masukkan kode klaim konsumen.';
+                  if (code.isEmpty) return 'Enter a customer claim code.';
                   if (!RegExp(r'^SBQR-[A-Z0-9-]+$').hasMatch(code)) {
-                    return 'Kode klaim harus diawali SBQR-.';
+                    return 'Claim codes must start with SBQR-.';
                   }
                   return null;
                 },
               ),
               const SizedBox(height: 16),
-              OrderButton('Periksa Kode', onPressed: _checkCode),
+              OrderButton('Check code', onPressed: _checkCode),
             ],
           ),
         ),
@@ -111,15 +111,15 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
             children: [
               OrderEmptyState(
                 icon: Icons.qr_code_2,
-                title: 'Menunggu kode klaim',
-                message: 'Detail pembeli dan pesanan akan muncul setelah kode valid ditemukan.',
+                title: 'Awaiting claim code',
+                message: 'Customer and order details will appear once a valid code is found.',
                 minHeight: 272,
               ),
             ],
           )
         else ...[
           OrderPanel(
-            title: 'Kode yang akan diperiksa',
+            title: 'Code to verify',
             children: [
               SelectableText(
                 _previewCode!,
@@ -127,12 +127,12 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
               ),
               const SizedBox(height: 10),
               const OrderText(
-                'Format kode sesuai. Kecocokan pesanan, status pembayaran, dan toko belum diperiksa.',
+                'Valid format. The order, payment status, and store have not been verified.',
                 size: 13,
                 color: OrderColors.muted,
               ),
               const SizedBox(height: 16),
-              const OrderButton('Konfirmasi Klaim', onPressed: null),
+              const OrderButton('Confirm claim', onPressed: null),
             ],
           ),
           const SizedBox(height: 12),
@@ -140,14 +140,10 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
         if (!widget.preview || _previewCode != null) ...[
           const SizedBox(height: 12),
           const OrderNotice(
-            'Pemeriksaan pesanan dan pemindaian kamera belum tersedia pada tahap ini. Kode tidak akan menyelesaikan pesanan.',
+            'Order checks and camera scanning are not available yet. This code will not complete an order.',
           ),
           const SizedBox(height: 10),
-          const OrderButton(
-            'Buka Kamera Scanner',
-            outline: true,
-            onPressed: null,
-          ),
+          const OrderButton('Open QR scanner', outline: true, onPressed: null),
         ],
       ],
     ),

@@ -60,7 +60,7 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
     headerAction: widget.preview
         ? null
         : IconButton(
-            tooltip: 'Pesanan Saya',
+            tooltip: 'My Orders',
             icon: const Icon(
               Icons.receipt_long_outlined,
               color: OrderColors.dark,
@@ -74,11 +74,11 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
         children: [
           const OrderPageHeading(
             'Checkout',
-            'Periksa pesananmu sebelum melanjutkan\npembayaran.',
+            'Review your order before continuing\nto payment.',
           ),
           if (!couldAdd) ...[
             const OrderNotice(
-              'Produk tidak ditambahkan: stok, batas jumlah, atau waktu pengambilannya sudah tidak tersedia.',
+              'Item not added: stock, quantity limit, or pickup time is unavailable.',
             ),
             const SizedBox(height: 12),
           ],
@@ -89,10 +89,10 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
               children: [
                 OrderEmptyState(
                   icon: Icons.shopping_bag_outlined,
-                  title: 'Keranjang masih kosong',
-                  message: 'Pilih makanan dari katalog untuk mulai menyelamatkan makanan.',
+                  title: 'Your cart is empty',
+                  message: 'Choose food from the catalog to start saving surplus food.',
                   action: OrderButton(
-                    'Lihat Katalog',
+                    'Browse catalog',
                     icon: Icons.storefront_outlined,
                     onPressed: () => Navigator.push(
                       context,
@@ -124,7 +124,7 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
             _CheckoutSummary(cart: cart),
             const SizedBox(height: 14),
             OrderButton(
-              'Bayar Sekarang',
+              'Pay now',
               fontSize: 15,
               onPressed: () => Navigator.push(
                 context,
@@ -136,7 +136,7 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
             ),
             const SizedBox(height: 10),
             OrderText(
-              widget.preview ? 'Pratinjau desain · data contoh.' : 'Keranjang disimpan sementara. Pesanan belum dikirim ke toko.',
+              widget.preview ? 'Design preview · sample data.' : 'Cart saved temporarily. Your order has not been sent to the store.',
               align: TextAlign.center,
               size: 11,
               color: OrderColors.muted,
@@ -167,7 +167,7 @@ class _CartItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final product = item.product;
     return OrderPanel(
-      title: 'Item Pesanan',
+      title: 'Order items',
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 11),
       titleSpacing: 8,
       children: [
@@ -195,7 +195,7 @@ class _CartItemCard extends StatelessWidget {
                   ),
                   if (product.discountRate > 0) ...[
                     const SizedBox(height: 4),
-                    OrderBadge('Hemat ${product.discountRate.round()}%'),
+                    OrderBadge('Save ${product.discountRate.round()}%'),
                   ],
                   const SizedBox(height: 3),
                   Wrap(
@@ -228,14 +228,14 @@ class _CartItemCard extends StatelessWidget {
           children: [
             const Expanded(
               child: OrderText(
-                'Jumlah',
+                'Quantity',
                 size: 13,
                 bold: true,
                 color: OrderColors.dark,
               ),
             ),
             IconButton(
-              tooltip: 'Hapus',
+              tooltip: 'Remove',
               onPressed: onRemove,
               icon: const Icon(
                 Icons.delete_outline,
@@ -283,7 +283,7 @@ class _QuantityControl extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          tooltip: 'Kurangi $name',
+          tooltip: 'Decrease $name',
           icon: const Icon(Icons.remove, size: 18),
           onPressed: onDecrease,
           color: OrderColors.dark,
@@ -302,7 +302,7 @@ class _QuantityControl extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: 'Tambah $name',
+          tooltip: 'Increase $name',
           icon: const Icon(Icons.add, size: 18),
           onPressed: onIncrease,
           color: OrderColors.dark,
@@ -332,18 +332,18 @@ class _PickupCard extends StatelessWidget {
       children: [
         OrderMeta(
           icon: Icons.schedule,
-          label: 'Estimasi Pengambilan',
+          label: 'Estimated pickup',
           value: '${formatJam(start)} – ${formatJam(end)}',
           note: preview
-              ? 'Tentatif, dihitung dari waktu checkout'
-              : '${start.day}/${start.month} · Jadwal pengambilan produk',
+              ? 'Estimated from checkout time'
+              : '${start.day}/${start.month} · Product pickup schedule',
         ),
         const OrderDivider(height: 16),
         OrderMeta(
           icon: Icons.location_on_outlined,
-          label: 'Lokasi Toko',
+          label: 'Store location',
           value: item.product.address.isEmpty
-              ? 'Alamat belum tersedia'
+              ? 'Address unavailable'
               : item.product.address,
         ),
       ],
@@ -359,19 +359,19 @@ class _CheckoutSummary extends StatelessWidget {
   Widget build(BuildContext context) {
     final savings = (cart.originalTotal - cart.total).clamp(0, double.infinity);
     return OrderPanel(
-      title: 'Ringkasan Pesanan',
+      title: 'Order summary',
       titleSpacing: 8,
       padding: const EdgeInsets.fromLTRB(16, 13, 16, 14),
       children: [
         OrderDetailRow('Subtotal', formatRupiah(cart.total)),
         const SizedBox(height: 6),
-        const OrderDetailRow('Biaya Layanan', 'Rp0'),
+        const OrderDetailRow('Service fee', 'Rp0'),
         const OrderDivider(height: 16),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             const Expanded(
-              child: OrderText('Total Pembayaran', size: 13.5, bold: true),
+              child: OrderText('Total payment', size: 13.5, bold: true),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -402,14 +402,14 @@ class _CheckoutSummary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     OrderText(
-                      'Anda hemat ${formatRupiah(savings)}',
+                      'You save ${formatRupiah(savings)}',
                       size: 12.5,
                       bold: true,
                       color: OrderColors.dark,
                       height: 1.16,
                     ),
                     OrderText(
-                      'dari harga normal ${formatRupiah(cart.originalTotal)}',
+                      'from the regular price of ${formatRupiah(cart.originalTotal)}',
                       size: 11,
                       color: OrderColors.primary,
                       height: 1.2,

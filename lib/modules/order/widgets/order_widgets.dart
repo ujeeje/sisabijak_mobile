@@ -99,6 +99,7 @@ class OrderScaffold extends StatelessWidget {
   final VoidCallback onBack;
   final Widget body;
   final Widget? headerAction;
+  final Widget? topBar;
   final Widget? bottomNavigationBar;
 
   const OrderScaffold({
@@ -107,6 +108,7 @@ class OrderScaffold extends StatelessWidget {
     required this.onBack,
     required this.body,
     this.headerAction,
+    this.topBar,
     this.bottomNavigationBar,
   });
 
@@ -148,11 +150,12 @@ class OrderScaffold extends StatelessWidget {
             bottom: bottomNavigationBar == null,
             child: Column(
               children: [
-                _OrderTopBar(
-                  backLabel: backLabel,
-                  onBack: onBack,
-                  action: headerAction,
-                ),
+                topBar ??
+                    _OrderTopBar(
+                      backLabel: backLabel,
+                      onBack: onBack,
+                      action: headerAction,
+                    ),
                 Expanded(child: body),
               ],
             ),
@@ -610,16 +613,22 @@ class OrderMeta extends StatelessWidget {
 class OrderProductPhoto extends StatelessWidget {
   final String url;
   final double size;
-  const OrderProductPhoto({super.key, required this.url, this.size = 84});
+  final String placeholderLabel;
+  const OrderProductPhoto({
+    super.key,
+    required this.url,
+    this.size = 84,
+    this.placeholderLabel = 'Package photo',
+  });
 
   Widget _placeholder() => ColoredBox(
     color: OrderColors.photo,
-    child: const Column(
+    child: Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.image_outlined, size: 24, color: OrderColors.faint),
-        SizedBox(height: 6),
-        OrderText('Foto Paket', size: 10.5, color: OrderColors.muted),
+        const Icon(Icons.image_outlined, size: 24, color: OrderColors.faint),
+        const SizedBox(height: 6),
+        OrderText(placeholderLabel, size: 10.5, color: OrderColors.muted),
       ],
     ),
   );
@@ -712,7 +721,8 @@ class OrderNotice extends StatelessWidget {
 
 class OrderTabs extends StatelessWidget {
   final List<Tab> tabs;
-  const OrderTabs({super.key, required this.tabs});
+  final TabController? controller;
+  const OrderTabs({super.key, required this.tabs, this.controller});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -722,6 +732,7 @@ class OrderTabs extends StatelessWidget {
     ),
     padding: const EdgeInsets.all(4),
     child: TabBar(
+      controller: controller,
       tabs: tabs,
       labelStyle: OrderTypography.style(size: 14, weight: FontWeight.w700),
       unselectedLabelStyle: OrderTypography.style(

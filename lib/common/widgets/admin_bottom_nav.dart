@@ -23,9 +23,9 @@ class AdminBottomNav extends StatelessWidget {
       items: const [
         BottomNavigationBarItem(
           icon: Icon(Icons.qr_code_scanner),
-          label: 'Simulator Bayar',
+          label: 'Payment Simulator',
         ),
-        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profil'),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
       ],
     );
   }
