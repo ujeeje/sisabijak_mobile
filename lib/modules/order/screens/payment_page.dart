@@ -25,15 +25,15 @@ class PaymentPage extends StatelessWidget {
         : items;
     final total = displayItems.fold<int>(0, (sum, item) => sum + item.total);
     return OrderScaffold(
-      backLabel: 'Kembali',
+      backLabel: 'Back',
       onBack: () => orderGoBack(context, CartCheckoutPage(preview: preview)),
       body: OrderBody(
         children: [
           OrderPageHeading(
-            'Pembayaran',
+            'Payment',
             preview
-                ? 'Lakukan pembayaran dalam 15 menit untuk\nmengamankan pesanan Anda.'
-                : 'Satu pembayaran untuk semua produk dalam satu checkout.',
+                ? 'Pay within 15 minutes to\nsecure your order.'
+                : 'One payment for all items in a single checkout.',
           ),
           if (preview) ...[
             const _PaymentStatus(),
@@ -43,7 +43,7 @@ class PaymentPage extends StatelessWidget {
             const _PaymentInstructions(),
             const SizedBox(height: 14),
             OrderButton(
-              'Upload bukti pembayaran',
+              'Upload payment proof',
               onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -55,15 +55,15 @@ class PaymentPage extends StatelessWidget {
             ),
           ] else ...[
             const OrderNotice(
-              'Ini ringkasan sebelum checkout. Belum ada transaksi atau QR pembayaran yang diterbitkan.',
+              'This is a pre-checkout summary. No transaction or payment QR has been created.',
             ),
             const SizedBox(height: 12),
             OrderPanel(
-              title: 'Rincian Pesanan',
+              title: 'Order details',
               children: [
                 if (displayItems.isEmpty)
                   const OrderText(
-                    'Belum ada produk yang dipilih.',
+                    'No items selected yet.',
                     color: OrderColors.muted,
                   ),
                 for (final item in displayItems) ...[
@@ -92,14 +92,14 @@ class PaymentPage extends StatelessWidget {
               children: [
                 OrderEmptyState(
                   icon: Icons.qr_code_2,
-                  title: 'Belum ada QR pembayaran',
-                  message: 'QR dan batas waktu pembayaran akan tampil setelah pesanan berhasil dibuat.',
+                  title: 'No payment QR yet',
+                  message: 'The QR and payment deadline will appear once the order is created.',
                   minHeight: 180,
                 ),
-                OrderButton('Buat Pesanan', onPressed: null),
+                OrderButton('Place order', onPressed: null),
                 SizedBox(height: 10),
                 OrderText(
-                  'Checkout dan pembayaran belum tersedia pada tahap ini.',
+                  'Checkout and payment are not available yet.',
                   align: TextAlign.center,
                   color: OrderColors.muted,
                   size: 12,
@@ -110,7 +110,7 @@ class PaymentPage extends StatelessWidget {
             const _PaymentInstructions(),
             const SizedBox(height: 14),
             OrderButton(
-              'Kembali ke Keranjang',
+              'Back to cart',
               outline: true,
               onPressed: () =>
                   orderGoBack(context, CartCheckoutPage(preview: preview)),
@@ -122,7 +122,7 @@ class PaymentPage extends StatelessWidget {
                   builder: (_) => MyOrdersPage(preview: preview),
                 ),
               ),
-              child: const Text('Lihat Pesanan Saya'),
+              child: const Text('View my orders'),
             ),
           ],
         ],
@@ -148,7 +148,7 @@ class _PaymentStatus extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 OrderText(
-                  'Menunggu pembayaran',
+                  'Awaiting payment',
                   size: 13,
                   bold: true,
                   color: OrderColors.dark,
@@ -156,7 +156,7 @@ class _PaymentStatus extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 OrderText(
-                  'Selesaikan sebelum waktu habis.',
+                  'Pay before the time runs out.',
                   size: 10.5,
                   color: OrderColors.primary,
                 ),
@@ -175,7 +175,7 @@ class _PaymentStatus extends StatelessWidget {
                 height: 1.15,
               ),
               OrderText(
-                'Waktu contoh',
+                'Sample time',
                 size: 10.5,
                 color: OrderColors.primary,
                 height: 1.2,
@@ -213,7 +213,7 @@ class _PaymentQrCard extends StatelessWidget {
             width: 170,
             height: 170,
             filterQuality: FilterQuality.none,
-            semanticLabel: 'QR ilustrasi untuk pratinjau desain',
+            semanticLabel: 'Sample QR for design preview',
           ),
         ),
       ),
@@ -229,7 +229,7 @@ class _PaymentQrCard extends StatelessWidget {
             height: 1.2,
           ),
           OrderText(
-            'QR contoh · tidak untuk pembayaran',
+            'Sample QR · not for payment',
             size: 10,
             color: OrderColors.muted,
             height: 1.2,
@@ -248,7 +248,7 @@ class _PaymentQrCard extends StatelessWidget {
       Row(
         children: [
           const Expanded(
-            child: OrderText('Total Pembayaran', size: 13.5, bold: true),
+            child: OrderText('Total payment', size: 13.5, bold: true),
           ),
           Expanded(
             child: OrderText(
@@ -264,7 +264,7 @@ class _PaymentQrCard extends StatelessWidget {
       ),
       const SizedBox(height: 6),
       const OrderButton(
-        'Unduh SisaBayarQR',
+        'Download SisaBayarQR',
         outline: true,
         onPressed: null,
         minHeight: 34,
@@ -280,12 +280,12 @@ class _PaymentInstructions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const steps = [
-      'Selesaikan pembayaran melalui SisaBayarQR.',
-      'Siapkan foto bukti pembayaran.',
-      'Unggah bukti ke simulator, lalu konfirmasi.',
+      'Pay using SisaBayarQR.',
+      'Prepare a photo of your payment proof.',
+      'Upload proof to the simulator, then confirm.',
     ];
     return OrderPanel(
-      title: 'Cara Pembayaran',
+      title: 'How to pay',
       color: OrderColors.soft,
       outlined: true,
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),

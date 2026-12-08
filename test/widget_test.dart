@@ -9,6 +9,7 @@ import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
 import 'package:sisabijak_mobile/main.dart';
 import 'package:sisabijak_mobile/modules/authentication/services/auth_service.dart';
 import 'package:sisabijak_mobile/modules/catalog/models/product.dart';
+import 'package:sisabijak_mobile/modules/catalog/widgets/catalog_ui.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart';
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
@@ -19,6 +20,7 @@ import 'package:sisabijak_mobile/modules/order/screens/my_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/payment_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/qr_validator_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/simulator_bayar_page.dart';
+import 'package:sisabijak_mobile/modules/order/widgets/consumer_order_card.dart';
 
 Product product({String id = 'P1', int stock = 2, DateTime? endPickup}) =>
     Product(
@@ -147,16 +149,18 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: HomeConsumerPage()));
     await tester.tap(find.text('Orders'));
     await tester.pumpAndSettle();
-    expect(find.text('Belum ada pesanan aktif'), findsOneWidget);
-    await tester.tap(find.text('Riwayat'));
+    expect(find.text('My Orders'), findsOneWidget);
+    expect(find.text('No orders yet'), findsOneWidget);
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Belum ada riwayat pesanan'), findsOneWidget);
-    await tester.tap(find.byTooltip('Buka Keranjang'));
+    expect(find.text('Order History'), findsOneWidget);
+    expect(find.text('Your order history will appear\nhere.'), findsOneWidget);
+    await tester.tap(find.byType(CatalogTopBarButton));
     await tester.pumpAndSettle();
-    expect(find.text('Keranjang masih kosong'), findsOneWidget);
+    expect(find.text('Your cart is empty'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Belum ada riwayat pesanan'), findsOneWidget);
+    expect(find.text('Order History'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('My profile'), findsOneWidget);
@@ -169,39 +173,39 @@ void main() {
     addTearDown(cart.dispose);
     cart.add(product());
     await tester.pumpWidget(MaterialApp(home: CartCheckoutPage(cart: cart)));
-    await tester.ensureVisible(find.byTooltip('Tambah Roti P1'));
-    await tester.tap(find.byTooltip('Tambah Roti P1'));
+    await tester.ensureVisible(find.byTooltip('Increase Roti P1'));
+    await tester.tap(find.byTooltip('Increase Roti P1'));
     await tester.pumpAndSettle();
     expect(cart.total, 30000);
-    await tester.ensureVisible(find.text('Bayar Sekarang'));
-    await tester.tap(find.text('Bayar Sekarang'));
+    await tester.ensureVisible(find.text('Pay now'));
+    await tester.tap(find.text('Pay now'));
     await tester.pumpAndSettle();
     expect(find.text('Total Rp30.000'), findsOneWidget);
-    expect(find.text('Belum ada QR pembayaran'), findsOneWidget);
+    expect(find.text('No payment QR yet'), findsOneWidget);
     expect(
       tester
           .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Buat Pesanan'),
+            find.widgetWithText(FilledButton, 'Place order'),
           )
           .onPressed,
       isNull,
     );
     await tester.scrollUntilVisible(
-      find.text('Kembali ke Keranjang'),
+      find.text('Back to cart'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Kembali ke Keranjang'));
+    await tester.tap(find.text('Back to cart'));
     await tester.pumpAndSettle();
     expect(cart.items.single.quantity, 2);
     await tester.scrollUntilVisible(
-      find.byTooltip('Hapus'),
+      find.byTooltip('Remove'),
       -200,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.byTooltip('Hapus'));
+    await tester.tap(find.byTooltip('Remove'));
     await tester.pumpAndSettle();
-    expect(find.text('Keranjang masih kosong'), findsOneWidget);
+    expect(find.text('Your cart is empty'), findsOneWidget);
   });
 
   testWidgets('Catalog Add to Cart opens cart using the same product', (
@@ -241,23 +245,38 @@ void main() {
           'quantity': 1,
           'total_price': '15000.00',
           'created_at': '2099-01-01T18:00:00+07:00',
+          'address': 'Jl. Melati No. 12, Bandung',
+          'pickup_deadline': '2099-01-01T21:00:00+07:00',
         },
     ];
     await tester.pumpWidget(const MaterialApp(home: MyOrdersPage()));
     await tester.pumpAndSettle();
     expect(orderRequests, 1);
-    expect(find.text('Aktif (2)'), findsOneWidget);
+    expect(find.text('Active (2)'), findsOneWidget);
     expect(find.text('Roti menunggu'), findsOneWidget);
-    expect(find.text('Roti siap klaim'), findsOneWidget);
     expect(find.text('Roti selesai'), findsNothing);
-    await tester.tap(find.text('Riwayat'));
+    expect(find.byType(ConsumerOrderCard), findsWidgets);
+    expect(find.text('Awaiting payment'), findsOneWidget);
+    expect(find.text('Jl. Melati No. 12, Bandung'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Roti siap klaim'),
+      250,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('orders-active')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Ready for pickup'), findsOneWidget);
+    await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Filter status pesanan:'), findsOneWidget);
+    expect(find.text('Order History'), findsOneWidget);
+    await tester.tap(find.byTooltip('Filter order status'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<String>));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Selesai').last);
+    await tester.tap(find.text('Completed').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Filter'));
+    await tester.tap(find.text('Apply filter'));
     await tester.pumpAndSettle();
     expect(find.text('Roti selesai'), findsOneWidget);
     expect(find.text('Roti menunggu'), findsNothing);
@@ -279,12 +298,50 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(orderRequests, 1);
-    expect(find.text('Gagal memuat pesanan'), findsOneWidget);
+    expect(find.text('Unable to load orders'), findsOneWidget);
     orderStatusCode = 200;
-    await tester.tap(find.text('Coba lagi'));
+    await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
     expect(orderRequests, 2);
-    expect(find.text('Belum ada pesanan aktif'), findsOneWidget);
+    expect(find.text('No orders yet'), findsOneWidget);
+  });
+
+  testWidgets('Order search filters server data and can be cleared', (
+    tester,
+  ) async {
+    orderPayload = [
+      for (final name in ['Roti cokelat', 'Donat gula'])
+        {
+          'order_number': 'SB-$name',
+          'payment_status': 'pending',
+          'product_name': name,
+          'merchant_name': 'Toko Katalog',
+          'quantity': 1,
+          'total_price': '15000.00',
+        },
+    ];
+    await tester.pumpWidget(const MaterialApp(home: MyOrdersPage()));
+    await tester.pumpAndSettle();
+    expect(find.byType(CatalogTopBar), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'cokelat');
+    await tester.pumpAndSettle();
+    expect(find.text('Roti cokelat'), findsOneWidget);
+    expect(find.text('Donat gula'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'tidak ditemukan');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching orders'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Donat gula'),
+      250,
+      scrollable: find.descendant(
+        of: find.byKey(const PageStorageKey('orders-active')),
+        matching: find.byType(Scrollable),
+      ),
+    );
+    expect(find.text('Donat gula'), findsOneWidget);
+    expect(orderRequests, 1);
   });
 
   testWidgets('Merchant Orders uses the updated four-tab navigation', (
@@ -300,66 +357,66 @@ void main() {
     expect(find.text('Products'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profil Merchant'), findsOneWidget);
+    expect(find.text('Merchant Profile'), findsOneWidget);
   });
 
   testWidgets('Merchant tabs and claim page are connected', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MerchantOrdersPage()));
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Saldo belum tersedia'), findsOneWidget);
+    expect(find.text('Balance unavailable'), findsOneWidget);
     expect(
       tester
           .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Cairkan Saldo'),
+            find.widgetWithText(OutlinedButton, 'Withdraw balance'),
           )
           .onPressed,
       isNull,
     );
-    await tester.ensureVisible(find.text('Validasi QR Klaim'));
-    await tester.tap(find.text('Validasi QR Klaim'));
+    await tester.ensureVisible(find.text('Validate Claim QR'));
+    await tester.tap(find.text('Validate Claim QR'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Periksa Kode'));
+    await tester.tap(find.text('Check code'));
     await tester.pumpAndSettle();
-    expect(find.text('Masukkan kode klaim konsumen.'), findsOneWidget);
+    expect(find.text('Enter a customer claim code.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'SBPAY-ABC');
-    await tester.tap(find.text('Periksa Kode'));
+    await tester.tap(find.text('Check code'));
     await tester.pumpAndSettle();
-    expect(find.text('Kode klaim harus diawali SBQR-.'), findsOneWidget);
+    expect(find.text('Claim codes must start with SBQR-.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField), 'sbqr-1234abcd');
-    await tester.tap(find.text('Periksa Kode'));
+    await tester.tap(find.text('Check code'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.text('SBQR-1234ABCD'));
     expect(find.text('SBQR-1234ABCD'), findsOneWidget);
     await tester.scrollUntilVisible(
-      find.text('Konfirmasi Klaim'),
+      find.text('Confirm claim'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     expect(
       tester
           .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Konfirmasi Klaim'),
+            find.widgetWithText(FilledButton, 'Confirm claim'),
           )
           .onPressed,
       isNull,
     );
-    await tester.tap(find.text('Kembali ke Pesanan Masuk'));
+    await tester.tap(find.text('Back to Incoming Orders'));
     await tester.pumpAndSettle();
-    expect(find.text('Pesanan Masuk'), findsWidgets);
+    expect(find.text('Incoming Orders'), findsWidgets);
   });
 
   testWidgets('Admin can navigate between simulator and own profile', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SimulatorBayarPage()));
-    expect(find.text('Simulator Pembayaran'), findsOneWidget);
-    await tester.tap(find.text('Profil'));
+    expect(find.text('Payment Simulator'), findsWidgets);
+    await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Profil Admin'), findsOneWidget);
+    expect(find.text('Admin Profile'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Simulator Pembayaran'), findsOneWidget);
+    expect(find.text('Payment Simulator'), findsWidgets);
   });
 
   testWidgets('All order screens fit a narrow mobile viewport', (tester) async {
