@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../consumer_profile/screens/generic_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
-import '../../merchant_product/screens/my_products_page.dart';
+import '../../landing/screens/home_merchant_page.dart';
 import '../services/auth_service.dart';
 import '../widgets/auth_ui_components.dart';
 import 'register_page.dart';
@@ -55,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
         _showSnackBar(res.message.isNotEmpty ? res.message : 'Login berhasil!');
         final role = res.role ?? AuthService.instance.role;
         final Widget destination = switch (role) {
-          'merchant' => const MyProductsPage(),
+          'merchant' => const HomeMerchantPage(),
           'admin' => const GenericProfilePage(title: 'Profil Admin'),
           _ => const HomeConsumerPage(),
         };

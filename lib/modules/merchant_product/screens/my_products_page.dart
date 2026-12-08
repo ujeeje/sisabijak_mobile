@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../landing/screens/home_merchant_page.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -25,16 +26,10 @@ void navigateMerchantBottomTab(
 }) {
   switch (index) {
     case 0:
-      if (isProductSubPage) {
-        Navigator.pop(context);
-      } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Menampilkan dashboard produk merchant.'),
-            backgroundColor: AppColors.figmaPinePrimary,
-          ),
-        );
-      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (_) => const HomeMerchantPage()),
+      );
       break;
     case 1:
       if (isProductSubPage) {
