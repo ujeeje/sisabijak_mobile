@@ -14,6 +14,7 @@ class MerchantLocationHeader extends StatelessWidget {
   final VoidCallback onLocationTap;
   final VoidCallback onCartTap;
   final VoidCallback? onAvatarTap;
+  final bool showCart;
 
   const MerchantLocationHeader({
     super.key,
@@ -21,6 +22,7 @@ class MerchantLocationHeader extends StatelessWidget {
     required this.onLocationTap,
     required this.onCartTap,
     this.onAvatarTap,
+    this.showCart = true,
   });
 
   String _resolveDisplayName() {
@@ -143,73 +145,75 @@ class MerchantLocationHeader extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(width: 10),
+        if (showCart) ...[
+          const SizedBox(width: 10),
 
-        // Tombol Keranjang + Badge jumlah item live dari CartDraft
-        ListenableBuilder(
-          listenable: CartDraft.instance,
-          builder: (context, _) {
-            final int totalQty = CartDraft.instance.items.fold(
-              0,
-              (sum, item) => sum + item.quantity,
-            );
+          // Cart button with a live item-count badge.
+          ListenableBuilder(
+            listenable: CartDraft.instance,
+            builder: (context, _) {
+              final int totalQty = CartDraft.instance.items.fold(
+                0,
+                (sum, item) => sum + item.quantity,
+              );
 
-            return Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  elevation: 2,
-                  shadowColor: Colors.black.withValues(alpha: 0.12),
-                  child: InkWell(
-                    onTap: onCartTap,
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Material(
+                    color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    child: Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: const Color(0xFFE7ECE9)),
-                      ),
-                      child: const Icon(
-                        Icons.shopping_bag_outlined,
-                        color: Color(0xFF1D2620),
-                        size: 21,
-                      ),
-                    ),
-                  ),
-                ),
-                if (totalQty > 0)
-                  Positioned(
-                    top: -5,
-                    right: -5,
-                    child: Container(
-                      constraints: const BoxConstraints(
-                        minWidth: 20,
-                        minHeight: 20,
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 5),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF1F6E43),
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 1.5),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        totalQty > 99 ? '99+' : '$totalQty',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
+                    elevation: 2,
+                    shadowColor: Colors.black.withValues(alpha: 0.12),
+                    child: InkWell(
+                      onTap: onCartTap,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: const Color(0xFFE7ECE9)),
+                        ),
+                        child: const Icon(
+                          Icons.shopping_bag_outlined,
+                          color: Color(0xFF1D2620),
+                          size: 21,
                         ),
                       ),
                     ),
                   ),
-              ],
-            );
-          },
-        ),
+                  if (totalQty > 0)
+                    Positioned(
+                      top: -5,
+                      right: -5,
+                      child: Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 20,
+                          minHeight: 20,
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF1F6E43),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          totalQty > 99 ? '99+' : '$totalQty',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ],
     );
   }

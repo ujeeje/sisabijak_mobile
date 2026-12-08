@@ -239,75 +239,66 @@ class _EditProfilePageState extends State<EditProfilePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.white,
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ConsumerProfileHeader(),
-                  const SizedBox(height: 20),
-                  const Text(
-                    'Edit profile',
-                    style: TextStyle(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                      color: darkGreen,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'Update your phone number or password.',
-                    style: TextStyle(fontSize: 12),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFECEDEF),
-                      borderRadius: BorderRadius.circular(25),
-                    ),
-                    child: Row(
-                      children: [
-                        tabButton(
-                          'Profile information',
-                          !passwordTab,
-                          () => setState(() => passwordTab = false),
-                        ),
-                        tabButton(
-                          'Password',
-                          passwordTab,
-                          () => setState(() => passwordTab = true),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 15),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: paleGreen,
-                      borderRadius: BorderRadius.circular(18),
-                    ),
-                    child: passwordTab ? passwordForm() : profileForm(),
-                  ),
-                ],
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const ConsumerProfileHeader(),
+              const SizedBox(height: 20),
+              const Text(
+                'Edit profile',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: darkGreen,
+                ),
               ),
-            ),
+              const SizedBox(height: 6),
+              const Text(
+                'Update your phone number or password.',
+                style: TextStyle(fontSize: 12),
+              ),
+              const SizedBox(height: 18),
+              Container(
+                height: 44,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECEDEF),
+                  borderRadius: BorderRadius.circular(25),
+                ),
+                child: Row(
+                  children: [
+                    tabButton(
+                      'Profile information',
+                      !passwordTab,
+                      () => setState(() => passwordTab = false),
+                    ),
+                    tabButton(
+                      'Password',
+                      passwordTab,
+                      () => setState(() => passwordTab = true),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 15),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: paleGreen,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: passwordTab ? passwordForm() : profileForm(),
+              ),
+            ],
           ),
         ),
       ),
-      bottomNavigationBar: Center(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 430),
-          child: ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
-        ),
+      bottomNavigationBar: ConsumerBottomNav(
+        currentIndex: 3,
+        onTap: openConsumerTab,
       ),
     );
   }

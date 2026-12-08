@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../common/constants/colors.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
+import '../../consumer_profile/widgets/consumer_profile_header.dart';
 import '../../order/screens/cart_checkout_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../config/maps_config.dart';
@@ -23,8 +24,8 @@ import '../widgets/nearby_merchants_carousel.dart';
 import 'merchant_fullscreen_map_page.dart';
 
 /// Halaman utama fitur **Merchant Location** sesuai desain Figma:
-/// 1. Header profil user, dropdown lokasi ("Depok, Jawa Barat"), & tombol keranjang
-/// 2. Banner statistik "Merchant Bergabung" & "Karbon Dicegah (kg CO₂e)"
+/// 1. Consumer navbar, profil user, dan dropdown lokasi
+/// 2. Banner statistik jumlah merchant bergabung
 /// 3. Section "Peta Merchant" berbasis OpenStreetMap (`flutter_map`) + search & filter
 /// 4. Carousel "Diskon 12.12" (Surplus hari ini)
 /// 5. Carousel "Mitra Merchant Terdekat" (terhubung langsung ke pin peta)
@@ -230,16 +231,21 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // 1. Header User + Dropdown Lokasi + Keranjang
+                    // Shared consumer navbar: logo, search, and cart.
+                    const ConsumerProfileHeader(),
+                    const SizedBox(height: 14),
+
+                    // User greeting and interactive location picker.
                     MerchantLocationHeader(
                       locationLabel: _controller.selectedArea.label,
                       onLocationTap: _openLocationPicker,
                       onCartTap: _openCart,
                       onAvatarTap: () => _handleBottomNavTap(3),
+                      showCart: false,
                     ),
                     const SizedBox(height: 16),
 
-                    // 2. Banner Statistik Dampak (Merchant Bergabung & Karbon Dicegah)
+                    // 2. Merchant count only; carbon estimates are not shown.
                     MerchantStatsBanner(stats: _controller.stats),
                     const SizedBox(height: 22),
 
