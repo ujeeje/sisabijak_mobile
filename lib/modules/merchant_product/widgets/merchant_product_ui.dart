@@ -99,13 +99,16 @@ class SisaBijakBrandMark extends StatelessWidget {
   }
 }
 
-/// Top navbar pada halaman list produk merchant (logo, search bar, tombol logout).
+/// Top navbar barebone yang fleksibel (logo, search bar, tombol aksi kanan).
 class MerchantSearchTopBar extends StatelessWidget {
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
   final ValueChanged<String>? onSearchSubmitted;
   final VoidCallback? onLogoTap;
   final VoidCallback? onLogoutTap;
+  final VoidCallback? onActionTap;
+  final IconData actionIcon;
+  final String? actionTooltip;
   final String searchHint;
 
   const MerchantSearchTopBar({
@@ -115,6 +118,9 @@ class MerchantSearchTopBar extends StatelessWidget {
     this.onSearchSubmitted,
     this.onLogoTap,
     this.onLogoutTap,
+    this.onActionTap,
+    this.actionIcon = Icons.logout_rounded,
+    this.actionTooltip,
     this.searchHint = 'Search here',
   });
 
@@ -175,19 +181,22 @@ class MerchantSearchTopBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-          Material(
-            color: AppColors.figmaPinePrimary,
-            borderRadius: BorderRadius.circular(12),
-            child: InkWell(
-              onTap: onLogoutTap,
+          Tooltip(
+            message: actionTooltip ?? 'Logout',
+            child: Material(
+              color: AppColors.figmaPinePrimary,
               borderRadius: BorderRadius.circular(12),
-              child: const SizedBox(
-                width: 38,
-                height: 36,
-                child: Icon(
-                  Icons.logout_rounded,
-                  size: 18,
-                  color: AppColors.figmaWhite,
+              child: InkWell(
+                onTap: onActionTap ?? onLogoutTap,
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  width: 38,
+                  height: 36,
+                  child: Icon(
+                    actionIcon,
+                    size: 18,
+                    color: AppColors.figmaWhite,
+                  ),
                 ),
               ),
             ),

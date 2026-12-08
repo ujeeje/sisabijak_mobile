@@ -260,13 +260,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ConsumerProfileHeader(showLogout: widget.isMerchant),
-              const SizedBox(height: 20),
+        child: Column(
+          children: [
+            ConsumerProfileHeader(showLogout: widget.isMerchant),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
               const Text(
                 'Edit profile',
                 style: TextStyle(
@@ -314,6 +316,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
               ),
             ],
           ),
+        ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: widget.isMerchant

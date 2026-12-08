@@ -208,16 +208,18 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: RefreshIndicator(
-          onRefresh: fetchProfile,
-          child: SingleChildScrollView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ConsumerProfileHeader(showLogout: widget.isMerchant),
-                const SizedBox(height: 20),
+        child: Column(
+          children: [
+            ConsumerProfileHeader(showLogout: widget.isMerchant),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: fetchProfile,
+                child: SingleChildScrollView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
                 const Text(
                   'My profile',
                   style: TextStyle(
@@ -398,6 +400,9 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
               ],
             ),
           ),
+        ),
+            ),
+          ],
         ),
       ),
       bottomNavigationBar: widget.isMerchant

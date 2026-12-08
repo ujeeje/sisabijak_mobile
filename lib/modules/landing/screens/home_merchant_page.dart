@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_location/config/maps_config.dart';
@@ -13,6 +14,7 @@ import '../../merchant_location/widgets/location_picker_sheet.dart';
 import '../../merchant_location/widgets/merchant_google_map_card.dart';
 import '../../merchant_location/widgets/merchant_stats_banner.dart';
 import '../../merchant_product/screens/my_products_page.dart';
+import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/qr_validator_page.dart';
 
@@ -157,99 +159,27 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                 ? null
                 : _controller.topDealForMerchant(selectedMerchant.id);
 
-            return RefreshIndicator(
-              color: const Color(0xFF11653E),
-              onRefresh: _controller.refresh,
-              child: SingleChildScrollView(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Top Bar: Search + Validate QR Shortcut
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Container(
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF3F6F4),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFFE6ECE8),
-                              ),
-                            ),
-                            child: TextField(
-                              controller: _searchController,
-                              onChanged: _controller.setSearchQuery,
-                              textInputAction: TextInputAction.search,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF18201B),
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Search partner outlets or surplus deals...',
-                                hintStyle: const TextStyle(
-                                  fontSize: 12.5,
-                                  color: Color(0xFF8C9991),
-                                ),
-                                prefixIcon: const Icon(
-                                  Icons.search_rounded,
-                                  size: 19,
-                                  color: Color(0xFF6B7770),
-                                ),
-                                suffixIcon: _searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 17,
-                                        ),
-                                        onPressed: () {
-                                          _searchController.clear();
-                                          _controller.setSearchQuery('');
-                                        },
-                                      )
-                                    : null,
-                                border: InputBorder.none,
-                                contentPadding: const EdgeInsets.symmetric(
-                                  vertical: 10,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Tooltip(
-                          message: 'Validate Claim QR',
-                          child: Material(
-                            color: const Color(0xFF11653E),
-                            borderRadius: BorderRadius.circular(12),
-                            child: InkWell(
-                              onTap: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const QrValidatorPage(),
-                                ),
-                              ),
-                              borderRadius: BorderRadius.circular(12),
-                              child: const SizedBox(
-                                width: 42,
-                                height: 42,
-                                child: Icon(
-                                  Icons.qr_code_scanner_rounded,
-                                  color: Colors.white,
-                                  size: 20,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    const Divider(height: 1, color: Color(0xFFEDF1EE)),
-                    const SizedBox(height: 12),
+            return Column(
+              children: [
+                MerchantSearchTopBar(
+                  searchController: _searchController,
+                  onSearchChanged: _controller.setSearchQuery,
+                  onLogoutTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LogoutPage()),
+                  ),
+                ),
+                Expanded(
+                  child: RefreshIndicator(
+                    color: const Color(0xFF11653E),
+                    onRefresh: _controller.refresh,
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
 
                     // Merchant Greeting & Store Area
                     Row(
@@ -469,7 +399,10 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                   ],
                 ),
               ),
-            );
+            ),
+          ),
+        ],
+      );
           },
         ),
       ),

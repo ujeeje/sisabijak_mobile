@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../authentication/screens/logout_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
+import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
 import '../widgets/order_widgets.dart';
 import 'qr_validator_page.dart';
@@ -30,6 +32,14 @@ class MerchantOrdersPage extends StatelessWidget {
       length: 2,
       child: OrderScaffold(
         onBack: () => orderGoBack(context, const MyProductsPage()),
+        topBar: preview
+            ? null
+            : MerchantSearchTopBar(
+                onLogoutTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LogoutPage()),
+                ),
+              ),
         body: preview
             ? OrderBody(
                 children: [
