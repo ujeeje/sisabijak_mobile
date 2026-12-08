@@ -37,6 +37,18 @@ class ApiEndpoints {
   // Orders
   static const String myOrders = "$baseUrl/orders/my-orders/";
   static const String merchantOrders = "$baseUrl/orders/merchant/";
+  static const String orderCheckout = "$baseUrl/api/v1/orders/checkout/";
+  static String orderPayment(int orderId) =>
+      "$baseUrl/api/v1/orders/payment/$orderId/";
+  static String orderPaymentStatus(int orderId) =>
+      "$baseUrl/api/v1/orders/payment/$orderId/status/";
+  static const String orderSimulatorBayar =
+      "$baseUrl/api/v1/orders/simulator-bayar/";
+  static const String orderMerchant = "$baseUrl/api/v1/orders/merchant/";
+  static const String orderMerchantValidate =
+      "$baseUrl/api/v1/orders/merchant/validate/";
+  static const String orderMerchantWithdraw =
+      "$baseUrl/api/v1/orders/merchant/withdraw/";
 
   // Profile
   static const String profile = "$baseUrl/profile/";

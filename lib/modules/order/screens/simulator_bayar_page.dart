@@ -2,15 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
+import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'payment_page.dart';
 
-class SimulatorBayarPage extends StatelessWidget {
+class SimulatorBayarPage extends StatefulWidget {
   final bool preview;
   final List<CartItem> items;
   const SimulatorBayarPage({
@@ -20,10 +22,48 @@ class SimulatorBayarPage extends StatelessWidget {
   });
 
   @override
+  State<SimulatorBayarPage> createState() => _SimulatorBayarPageState();
+}
+
+class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
+  final _tokenController = TextEditingController();
+  bool _isSubmitting = false;
+
+  @override
+  void dispose() {
+    _tokenController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirmPayment() async {
+    final token = _tokenController.text.trim();
+    if (token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Masukkan token pembayaran terlebih dahulu.')),
+      );
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      final res = await OrderService.instance.confirmSimulatorPayment(token);
+      if (!mounted) return;
+      _tokenController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((res['message'] ?? 'Pembayaran berhasil.').toString())),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final displayedItems = preview && items.isEmpty
+    final displayedItems = widget.preview && widget.items.isEmpty
         ? OrderPreview.items()
-        : items;
+        : widget.items;
     final total = displayedItems.fold<int>(0, (sum, item) => sum + item.total);
     final quantity = displayedItems.fold<int>(
       0,
@@ -32,7 +72,7 @@ class SimulatorBayarPage extends StatelessWidget {
 
     return OrderScaffold(
       backLabel: 'Back',
-      topBar: preview
+      topBar: widget.preview
           ? null
           : MerchantSearchTopBar(
               onLogoutTap: () => Navigator.push(
@@ -42,7 +82,7 @@ class SimulatorBayarPage extends StatelessWidget {
             ),
       onBack: () => orderGoBack(
         context,
-        preview
+        widget.preview
             ? const PaymentPage(preview: true)
             : const ConsumerProfilePage(isAdmin: true),
       ),
@@ -78,7 +118,7 @@ class SimulatorBayarPage extends StatelessWidget {
             children: [
               OrderDetailRow(
                 'Order ID',
-                preview ? OrderPreview.consumerId : '—',
+                widget.preview ? OrderPreview.consumerId : '—',
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
@@ -107,7 +147,7 @@ class SimulatorBayarPage extends StatelessWidget {
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Status',
-                preview ? 'Awaiting payment' : 'No order yet',
+                widget.preview ? 'Awaiting payment' : 'Ready to confirm',
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
@@ -119,20 +159,35 @@ class SimulatorBayarPage extends StatelessWidget {
           const OrderNotice('Upload payment proof to enable confirmation.'),
           const SizedBox(height: 10),
           OrderText(
-            preview
+            widget.preview
                 ? 'Design preview · upload and confirmation are not connected.'
-                : 'Upload, QR checks, and payment confirmation are not available yet.',
+                : 'Paste the SisaBayarQR payment token below to confirm payment.',
             size: 11.5,
             color: OrderColors.muted,
             align: TextAlign.center,
           ),
-          if (!preview) ...[
+          if (!widget.preview) ...[
             const SizedBox(height: 12),
-            const OrderButton('Confirm payment', onPressed: null),
+            TextField(
+              controller: _tokenController,
+              decoration: InputDecoration(
+                hintText: 'Paste SisaBayarQR payment token',
+                filled: true,
+                fillColor: OrderColors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            OrderButton(
+              _isSubmitting ? 'Confirming...' : 'Confirm payment',
+              onPressed: _isSubmitting ? null : _confirmPayment,
+            ),
           ],
         ],
       ),
-      bottomNavigationBar: preview
+      bottomNavigationBar: widget.preview
           ? null
           : AdminBottomNav(
               currentIndex: 0,

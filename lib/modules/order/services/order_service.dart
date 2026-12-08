@@ -1,0 +1,154 @@
+import 'dart:convert';
+
+import '../../../common/constants/api_endpoints.dart';
+import '../../authentication/services/auth_service.dart';
+import '../models/cart_draft.dart';
+
+class OrderService {
+  static final OrderService instance = OrderService();
+  final AuthService _auth = AuthService.instance;
+
+  Map<String, dynamic> _decode(String body) {
+    if (body.trim().isEmpty) return {};
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  Future<Map<String, dynamic>> checkout(List<CartItem> items) async {
+    final response = await _auth.post(
+      ApiEndpoints.orderCheckout,
+      body: {
+        'items': items
+            .map(
+              (item) => {
+                'product_id': item.product.productId,
+                'quantity': item.quantity,
+              },
+            )
+            .toList(),
+      },
+    );
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Checkout gagal.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchPayment(int orderId) async {
+    final response = await _auth.get(ApiEndpoints.orderPayment(orderId));
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal memuat detail pembayaran.').toString(),
+    );
+  }
+
+  Future<String> fetchPaymentStatus(int orderId) async {
+    final response = await _auth.get(ApiEndpoints.orderPaymentStatus(orderId));
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return (data['status'] ?? 'pending').toString();
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal memeriksa status pembayaran.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> confirmSimulatorPayment(String token) async {
+    final response = await _auth.post(
+      ApiEndpoints.orderSimulatorBayar,
+      body: {'action': 'confirm', 'payment_token': token.trim()},
+    );
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Konfirmasi pembayaran gagal.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> fetchMerchantOrders() async {
+    final response = await _auth.get(ApiEndpoints.orderMerchant);
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal memuat pesanan merchant.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> checkClaimCode(String code) async {
+    final uri = Uri.parse(
+      ApiEndpoints.orderMerchantValidate,
+    ).replace(queryParameters: {'code': code.trim().toUpperCase()});
+    final response = await _auth.get(uri.toString());
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Kode klaim tidak ditemukan.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> confirmClaimCode(String code) async {
+    final response = await _auth.post(
+      ApiEndpoints.orderMerchantValidate,
+      body: {
+        'action': 'confirm',
+        'claim_qr_code': code.trim().toUpperCase(),
+      },
+    );
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal mengonfirmasi klaim.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> withdraw() async {
+    final response = await _auth.post(ApiEndpoints.orderMerchantWithdraw);
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal mencairkan saldo.').toString(),
+    );
+  }
+}

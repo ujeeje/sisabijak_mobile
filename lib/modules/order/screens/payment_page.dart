@@ -1,128 +1,183 @@
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 
 import '../../catalog/widgets/product_card.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
+import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'cart_checkout_page.dart';
 import 'my_orders_page.dart';
 import 'simulator_bayar_page.dart';
 
-class PaymentPage extends StatelessWidget {
+class PaymentPage extends StatefulWidget {
   final List<CartItem> items;
+  final int? orderId;
+  final Map<String, dynamic>? paymentData;
   final bool preview;
 
   const PaymentPage({
     super.key,
     this.items = const [],
+    this.orderId,
+    this.paymentData,
     this.preview = OrderPreview.enabled,
   });
 
   @override
+  State<PaymentPage> createState() => _PaymentPageState();
+}
+
+class _PaymentPageState extends State<PaymentPage> {
+  Map<String, dynamic>? _paymentData;
+  bool _isLoading = false;
+  String? _errorMessage;
+  Timer? _pollTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _paymentData = widget.paymentData;
+    if (!widget.preview && widget.orderId != null) {
+      if (_paymentData == null) {
+        _loadPayment();
+      } else {
+        _startPolling();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _pollTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _loadPayment() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final data = await OrderService.instance.fetchPayment(widget.orderId!);
+      if (!mounted) return;
+      setState(() {
+        _paymentData = data;
+        _isLoading = false;
+      });
+      _startPolling();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.toString();
+        _isLoading = false;
+      });
+    }
+  }
+
+  void _startPolling() {
+    _pollTimer?.cancel();
+    if (widget.orderId == null) return;
+    _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+      try {
+        final status = await OrderService.instance.fetchPaymentStatus(
+          widget.orderId!,
+        );
+        if (!mounted) return;
+        if (status == 'paid' || status == 'completed') {
+          _pollTimer?.cancel();
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const MyOrdersPage(preview: false),
+            ),
+          );
+        } else if (status == 'expired') {
+          _pollTimer?.cancel();
+          setState(() => _errorMessage = 'Waktu pembayaran sudah habis.');
+        }
+      } catch (_) {}
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final displayItems = preview && items.isEmpty
+    final displayItems = widget.preview && widget.items.isEmpty
         ? OrderPreview.items()
-        : items;
-    final total = displayItems.fold<int>(0, (sum, item) => sum + item.total);
+        : widget.items;
+    final total =
+        (_paymentData?['total'] as num?)?.toInt() ??
+        displayItems.fold<int>(0, (sum, item) => sum + item.total);
+    final qrDataUri = _paymentData?['payment_qr_image']?.toString();
+    final paymentRef =
+        _paymentData?['payment_reference']?.toString() ??
+        OrderPreview.paymentReference;
+
     return OrderScaffold(
       backLabel: 'Back',
-      onBack: () => orderGoBack(context, CartCheckoutPage(preview: preview)),
+      onBack: () =>
+          orderGoBack(context, CartCheckoutPage(preview: widget.preview)),
       body: OrderBody(
         children: [
           OrderPageHeading(
             'Payment',
-            preview
+            widget.preview || _paymentData != null
                 ? 'Pay within 15 minutes to\nsecure your order.'
                 : 'One payment for all items in a single checkout.',
           ),
-          if (preview) ...[
+          if (_isLoading)
+            const Padding(
+              padding: EdgeInsets.all(32),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_errorMessage != null)
+            OrderNotice(_errorMessage!)
+          else if (widget.preview || _paymentData != null) ...[
             const _PaymentStatus(),
             const SizedBox(height: 12),
-            _PaymentQrCard(total: total),
+            _PaymentQrCard(
+              total: total,
+              qrDataUri: qrDataUri,
+              paymentReference: paymentRef,
+            ),
             const SizedBox(height: 12),
             const _PaymentInstructions(),
             const SizedBox(height: 14),
-            OrderButton(
-              'Upload payment proof',
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      SimulatorBayarPage(preview: true, items: displayItems),
+            if (widget.preview)
+              OrderButton(
+                'Upload payment proof',
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        SimulatorBayarPage(preview: true, items: displayItems),
+                  ),
+                ),
+                trailingIcon: Icons.chevron_right,
+              )
+            else
+              OrderButton(
+                'View my orders',
+                outline: true,
+                onPressed: () => Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const MyOrdersPage(preview: false),
+                  ),
                 ),
               ),
-              trailingIcon: Icons.chevron_right,
-            ),
           ] else ...[
             const OrderNotice(
-              'This is a pre-checkout summary. No transaction or payment QR has been created.',
+              'No active payment found. Please checkout from your cart.',
             ),
             const SizedBox(height: 12),
-            OrderPanel(
-              title: 'Order details',
-              children: [
-                if (displayItems.isEmpty)
-                  const OrderText(
-                    'No items selected yet.',
-                    color: OrderColors.muted,
-                  ),
-                for (final item in displayItems) ...[
-                  OrderDetailRow(
-                    '${item.product.productName} × ${item.quantity}',
-                    formatRupiah(item.total),
-                  ),
-                  OrderText(
-                    item.product.merchantName,
-                    size: 12,
-                    color: OrderColors.muted,
-                  ),
-                  const OrderDivider(height: 18),
-                ],
-                OrderText(
-                  'Total ${formatRupiah(total)}',
-                  size: 24,
-                  bold: true,
-                  color: OrderColors.dark,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const OrderPanel(
-              title: 'SisaBayarQR',
-              children: [
-                OrderEmptyState(
-                  icon: Icons.qr_code_2,
-                  title: 'No payment QR yet',
-                  message: 'The QR and payment deadline will appear once the order is created.',
-                  minHeight: 180,
-                ),
-                OrderButton('Place order', onPressed: null),
-                SizedBox(height: 10),
-                OrderText(
-                  'Checkout and payment are not available yet.',
-                  align: TextAlign.center,
-                  color: OrderColors.muted,
-                  size: 12,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const _PaymentInstructions(),
-            const SizedBox(height: 14),
             OrderButton(
               'Back to cart',
               outline: true,
               onPressed: () =>
-                  orderGoBack(context, CartCheckoutPage(preview: preview)),
-            ),
-            TextButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => MyOrdersPage(preview: preview),
-                ),
-              ),
-              child: const Text('View my orders'),
+                  orderGoBack(context, CartCheckoutPage(preview: widget.preview)),
             ),
           ],
         ],
@@ -190,7 +245,35 @@ class _PaymentStatus extends StatelessWidget {
 
 class _PaymentQrCard extends StatelessWidget {
   final int total;
-  const _PaymentQrCard({required this.total});
+  final String? qrDataUri;
+  final String paymentReference;
+
+  const _PaymentQrCard({
+    required this.total,
+    this.qrDataUri,
+    this.paymentReference = OrderPreview.paymentReference,
+  });
+
+  Widget _buildQrImage() {
+    if (qrDataUri != null && qrDataUri!.contains(',')) {
+      try {
+        final bytes = base64Decode(qrDataUri!.split(',').last);
+        return Image.memory(
+          bytes,
+          width: 170,
+          height: 170,
+          filterQuality: FilterQuality.none,
+        );
+      } catch (_) {}
+    }
+    return Image.asset(
+      OrderPreview.paymentQrAsset,
+      width: 170,
+      height: 170,
+      filterQuality: FilterQuality.none,
+      semanticLabel: 'Sample QR for design preview',
+    );
+  }
 
   @override
   Widget build(BuildContext context) => OrderPanel(
@@ -208,13 +291,7 @@ class _PaymentQrCard extends StatelessWidget {
       Center(
         child: ClipRRect(
           borderRadius: BorderRadius.circular(5),
-          child: Image.asset(
-            OrderPreview.paymentQrAsset,
-            width: 170,
-            height: 170,
-            filterQuality: FilterQuality.none,
-            semanticLabel: 'Sample QR for design preview',
-          ),
+          child: _buildQrImage(),
         ),
       ),
       const SizedBox(height: 6),
@@ -237,8 +314,8 @@ class _PaymentQrCard extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 2),
-      const OrderText(
-        OrderPreview.paymentReference,
+      OrderText(
+        paymentReference,
         size: 14,
         bold: true,
         align: TextAlign.center,

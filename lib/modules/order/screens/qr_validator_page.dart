@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../authentication/services/auth_service.dart';
 import '../models/order_preview.dart';
+import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'merchant_orders_page.dart';
 
@@ -16,6 +18,9 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
   final _formKey = GlobalKey<FormState>();
   final _code = TextEditingController();
   String? _previewCode;
+  Map<String, dynamic>? _claimData;
+  bool _isLoading = false;
+  String? _errorMessage;
 
   @override
   void dispose() {
@@ -23,10 +28,68 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
     super.dispose();
   }
 
-  void _checkCode() {
-    if (_formKey.currentState!.validate()) {
-      FocusScope.of(context).unfocus();
-      setState(() => _previewCode = _code.text.trim().toUpperCase());
+  Future<void> _checkCode() async {
+    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    final code = _code.text.trim().toUpperCase();
+    if (widget.preview) {
+      setState(() => _previewCode = code);
+      return;
+    }
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _claimData = null;
+      _previewCode = code;
+    });
+    try {
+      final data = await OrderService.instance.checkClaimCode(code);
+      if (!mounted) return;
+      setState(() {
+        _claimData = data;
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Gagal memeriksa kode klaim.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _confirmClaim() async {
+    if (_previewCode == null) return;
+    setState(() => _isLoading = true);
+    try {
+      final res = await OrderService.instance.confirmClaimCode(_previewCode!);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            (res['message'] ?? 'Klaim berhasil dikonfirmasi.').toString(),
+          ),
+        ),
+      );
+      orderGoBack(context, MerchantOrdersPage(preview: widget.preview));
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Gagal mengonfirmasi klaim.';
+        _isLoading = false;
+      });
     }
   }
 
@@ -99,7 +162,10 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
                 },
               ),
               const SizedBox(height: 16),
-              OrderButton('Check code', onPressed: _checkCode),
+              OrderButton(
+                _isLoading ? 'Checking...' : 'Check code',
+                onPressed: _isLoading ? null : _checkCode,
+              ),
             ],
           ),
         ),
@@ -117,22 +183,43 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
               ),
             ],
           )
-        else ...[
+        else if (_errorMessage != null) ...[
+          OrderNotice(_errorMessage!),
+          const SizedBox(height: 12),
+        ] else ...[
           OrderPanel(
-            title: 'Code to verify',
+            title: _claimData != null ? 'Order details' : 'Code to verify',
             children: [
               SelectableText(
                 _previewCode!,
                 style: OrderTypography.style(weight: FontWeight.w700, size: 17),
               ),
               const SizedBox(height: 10),
-              const OrderText(
-                'Valid format. The order, payment status, and store have not been verified.',
-                size: 13,
-                color: OrderColors.muted,
-              ),
+              if (_claimData != null) ...[
+                OrderDetailRow(
+                  'Buyer',
+                  (_claimData!['buyer_name'] ?? '—').toString(),
+                  size: 13,
+                ),
+                const SizedBox(height: 6),
+                OrderDetailRow(
+                  'Total',
+                  'Rp${_claimData!['total_price'] ?? 0}',
+                  size: 13,
+                ),
+              ] else
+                const OrderText(
+                  'Valid format. The order, payment status, and store have not been verified.',
+                  size: 13,
+                  color: OrderColors.muted,
+                ),
               const SizedBox(height: 16),
-              const OrderButton('Confirm claim', onPressed: null),
+              OrderButton(
+                _isLoading ? 'Confirming...' : 'Confirm claim',
+                onPressed: (_claimData?['can_claim'] == true && !_isLoading)
+                    ? _confirmClaim
+                    : null,
+              ),
             ],
           ),
           const SizedBox(height: 12),

@@ -276,6 +276,16 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                     PaymentPage(items: OrderPreview.items(), preview: true),
               ),
             )
+          : order['payment_status'] == 'pending' && order['id'] is int
+          ? () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => PaymentPage(
+                  orderId: order['id'] as int,
+                  preview: false,
+                ),
+              ),
+            )
           : null,
     );
   }

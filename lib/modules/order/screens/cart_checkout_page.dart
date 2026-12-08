@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../authentication/services/auth_service.dart';
 import '../../catalog/models/product.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
+import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'my_orders_page.dart';
 import 'payment_page.dart';
@@ -30,6 +32,7 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
   late final CartDraft cart;
   late final bool ownsCart;
   bool couldAdd = true;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -45,6 +48,50 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
   void dispose() {
     if (ownsCart) cart.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleCheckout() async {
+    if (widget.preview) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentPage(items: cart.items, preview: true),
+        ),
+      );
+      return;
+    }
+    setState(() => _isSubmitting = true);
+    try {
+      final items = List<CartItem>.from(cart.items);
+      final data = await OrderService.instance.checkout(items);
+      if (!mounted) return;
+      for (final item in items) {
+        cart.remove(item.product.productId);
+      }
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PaymentPage(
+            items: items,
+            orderId: data['order_id'] as int?,
+            paymentData: data,
+            preview: false,
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal memproses checkout.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   void _openOrders() {
@@ -124,15 +171,9 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
             _CheckoutSummary(cart: cart),
             const SizedBox(height: 14),
             OrderButton(
-              'Pay now',
+              _isSubmitting ? 'Processing...' : 'Pay now',
               fontSize: 15,
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      PaymentPage(items: cart.items, preview: widget.preview),
-                ),
-              ),
+              onPressed: _isSubmitting ? null : _handleCheckout,
             ),
             const SizedBox(height: 10),
             OrderText(

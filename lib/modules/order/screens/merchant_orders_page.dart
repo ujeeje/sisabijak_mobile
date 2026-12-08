@@ -2,24 +2,100 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
+import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'qr_validator_page.dart';
 
-class MerchantOrdersPage extends StatelessWidget {
+class MerchantOrdersPage extends StatefulWidget {
   final bool preview;
   const MerchantOrdersPage({super.key, this.preview = OrderPreview.enabled});
+
+  @override
+  State<MerchantOrdersPage> createState() => _MerchantOrdersPageState();
+}
+
+class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
+  bool _isLoading = false;
+  bool _isWithdrawing = false;
+  String? _errorMessage;
+  int _balance = 0;
+  List<Map<String, dynamic>> _incomingOrders = [];
+  List<Map<String, dynamic>> _historyOrders = [];
+
+  @override
+  void initState() {
+    super.initState();
+    if (!widget.preview) {
+      _loadOrders();
+    }
+  }
+
+  Future<void> _loadOrders() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+    try {
+      final data = await OrderService.instance.fetchMerchantOrders();
+      if (!mounted) return;
+      setState(() {
+        _balance = (data['balance'] as num?)?.toInt() ?? 0;
+        _incomingOrders = (data['incoming_orders'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _historyOrders = (data['history_orders'] as List? ?? [])
+            .whereType<Map>()
+            .map((e) => Map<String, dynamic>.from(e))
+            .toList();
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Gagal memuat pesanan merchant.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _withdraw() async {
+    setState(() => _isWithdrawing = true);
+    try {
+      final res = await OrderService.instance.withdraw();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((res['message'] ?? 'Saldo dicairkan.').toString())),
+      );
+      _loadOrders();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _isWithdrawing = false);
+    }
+  }
 
   void _openValidator(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => QrValidatorPage(preview: preview)),
-    );
+      MaterialPageRoute(builder: (_) => QrValidatorPage(preview: widget.preview)),
+    ).then((_) {
+      if (!widget.preview) _loadOrders();
+    });
   }
 
   @override
@@ -32,7 +108,7 @@ class MerchantOrdersPage extends StatelessWidget {
       length: 2,
       child: OrderScaffold(
         onBack: () => orderGoBack(context, const MyProductsPage()),
-        topBar: preview
+        topBar: widget.preview
             ? null
             : MerchantSearchTopBar(
                 onLogoutTap: () => Navigator.push(
@@ -40,7 +116,7 @@ class MerchantOrdersPage extends StatelessWidget {
                   MaterialPageRoute(builder: (_) => const LogoutPage()),
                 ),
               ),
-        body: preview
+        body: widget.preview
             ? OrderBody(
                 children: [
                   heading,
@@ -88,56 +164,85 @@ class MerchantOrdersPage extends StatelessWidget {
                       children: [
                         OrderBody(
                           children: [
-                            const _BalanceCard(preview: false),
+                            _BalanceCard(
+                              preview: false,
+                              balance: _balance,
+                              onWithdraw: _balance > 0 && !_isWithdrawing
+                                  ? _withdraw
+                                  : null,
+                            ),
                             const SizedBox(height: 14),
                             _OrderListHeading(
                               onInput: () => _openValidator(context),
                             ),
                             const SizedBox(height: 8),
-                            const OrderNotice(
-                              'Orders will appear once the merchant account and order service are connected.',
-                            ),
-                            const SizedBox(height: 12),
-                            OrderPanel(
-                              color: OrderColors.soft,
-                              outlined: true,
-                              children: [
-                                OrderEmptyState(
-                                  icon: Icons.inbox_outlined,
-                                  title: 'No incoming orders yet',
-                                  message: 'Paid orders awaiting pickup will appear here.',
-                                  action: OrderButton(
-                                    'Validate Claim QR',
-                                    icon: Icons.qr_code_scanner,
-                                    onPressed: () => _openValidator(context),
+                            if (_isLoading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (_errorMessage != null)
+                              OrderNotice(_errorMessage!)
+                            else if (_incomingOrders.isEmpty)
+                              OrderPanel(
+                                color: OrderColors.soft,
+                                outlined: true,
+                                children: [
+                                  OrderEmptyState(
+                                    icon: Icons.inbox_outlined,
+                                    title: 'No incoming orders yet',
+                                    message: 'Paid orders awaiting pickup will appear here.',
+                                    action: OrderButton(
+                                      'Validate Claim QR',
+                                      icon: Icons.qr_code_scanner,
+                                      onPressed: () => _openValidator(context),
+                                    ),
                                   ),
+                                ],
+                              )
+                            else
+                              for (final o in _incomingOrders) ...[
+                                OrderPanel(
+                                  title: (o['order_number'] ?? '').toString(),
+                                  trailing: const OrderBadge('Ready for pickup'),
+                                  children: [
+                                    OrderDetailRow(
+                                      'Buyer',
+                                      (o['buyer_name'] ?? '-').toString(),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Item',
+                                      '${o['product_name']} × ${o['quantity']}',
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Total',
+                                      formatRupiah((o['total_price'] as num?) ?? 0),
+                                    ),
+                                  ],
                                 ),
+                                const SizedBox(height: 10),
                               ],
-                            ),
                           ],
                         ),
                         OrderBody(
                           children: [
-                            const OrderPanel(
+                            OrderPanel(
                               title: 'Sales balance',
                               children: [
                                 OrderText(
-                                  'Balance unavailable',
+                                  formatRupiah(_balance),
                                   size: 22,
                                   bold: true,
                                   color: OrderColors.dark,
                                 ),
-                                SizedBox(height: 12),
+                                const SizedBox(height: 12),
                                 OrderButton(
-                                  'Withdraw balance',
-                                  onPressed: null,
+                                  _isWithdrawing
+                                      ? 'Processing...'
+                                      : 'Withdraw balance',
+                                  onPressed: _balance > 0 && !_isWithdrawing
+                                      ? _withdraw
+                                      : null,
                                   outline: true,
-                                ),
-                                SizedBox(height: 8),
-                                OrderText(
-                                  'Balance and withdrawals are available once the wallet service is connected.',
-                                  size: 12,
-                                  color: OrderColors.muted,
                                 ),
                               ],
                             ),
@@ -148,17 +253,37 @@ class MerchantOrdersPage extends StatelessWidget {
                               onPressed: () => _openValidator(context),
                             ),
                             const SizedBox(height: 14),
-                            const OrderPanel(
-                              color: OrderColors.soft,
-                              outlined: true,
-                              children: [
-                                OrderEmptyState(
-                                  icon: Icons.task_alt,
-                                  title: 'No claim history yet',
-                                  message: 'Orders successfully claimed by customers will appear here.',
+                            if (_historyOrders.isEmpty)
+                              const OrderPanel(
+                                color: OrderColors.soft,
+                                outlined: true,
+                                children: [
+                                  OrderEmptyState(
+                                    icon: Icons.task_alt,
+                                    title: 'No claim history yet',
+                                    message: 'Orders successfully claimed by customers will appear here.',
+                                  ),
+                                ],
+                              )
+                            else
+                              for (final o in _historyOrders) ...[
+                                OrderPanel(
+                                  title: (o['order_number'] ?? '').toString(),
+                                  trailing: const OrderBadge('Completed'),
+                                  children: [
+                                    OrderDetailRow(
+                                      'Buyer',
+                                      (o['buyer_name'] ?? '-').toString(),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Total',
+                                      formatRupiah((o['total_price'] as num?) ?? 0),
+                                    ),
+                                  ],
                                 ),
+                                const SizedBox(height: 10),
                               ],
-                            ),
                           ],
                         ),
                       ],
@@ -166,7 +291,7 @@ class MerchantOrdersPage extends StatelessWidget {
                   ),
                 ],
               ),
-        bottomNavigationBar: preview
+        bottomNavigationBar: widget.preview
             ? null
             : MerchantBottomNav(
                 currentIndex: 2,
@@ -192,7 +317,14 @@ class MerchantOrdersPage extends StatelessWidget {
 
 class _BalanceCard extends StatelessWidget {
   final bool preview;
-  const _BalanceCard({required this.preview});
+  final int balance;
+  final VoidCallback? onWithdraw;
+
+  const _BalanceCard({
+    required this.preview,
+    this.balance = 0,
+    this.onWithdraw,
+  });
 
   @override
   Widget build(BuildContext context) => OrderPanel(
@@ -218,8 +350,8 @@ class _BalanceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 OrderText(
-                  preview ? 'Rp0' : 'Balance unavailable',
-                  size: preview ? 24 : 14,
+                  formatRupiah(balance),
+                  size: 22,
                   bold: true,
                   color: OrderColors.dark,
                 ),
@@ -227,11 +359,11 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          const SizedBox(
+          SizedBox(
             width: 83,
             child: OrderButton(
               'Withdraw',
-              onPressed: null,
+              onPressed: onWithdraw,
               minHeight: 34,
               fontSize: 12.5,
             ),
