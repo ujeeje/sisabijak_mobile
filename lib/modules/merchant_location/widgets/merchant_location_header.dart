@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
 import '../../authentication/services/auth_service.dart';
+import '../../catalog/screens/catalog_page.dart';
 import '../../order/models/cart_draft.dart';
 
 /// Bagian atas halaman Home/Merchant Location sesuai desain Figma terbaru:
@@ -91,6 +92,17 @@ class MerchantLocationHeader extends StatelessWidget {
                         child: TextField(
                           controller: searchController,
                           onChanged: onSearchChanged,
+                          onSubmitted: (query) {
+                            final trimmed = query.trim();
+                            if (trimmed.isEmpty) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    CatalogPage(initialQuery: trimmed),
+                              ),
+                            );
+                          },
                           textInputAction: TextInputAction.search,
                           cursorColor: AppColors.figmaWhite,
                           style: const TextStyle(

@@ -156,12 +156,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final user = _auth.currentUser;
+    final isNonConsumer = user != null && (user.isMerchant || user.isAdmin);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
           children: [
-            CatalogBackTopBar(onCartTap: () => _bukaCart()),
+            CatalogBackTopBar(onCartTap: isNonConsumer ? null : () => _bukaCart()),
             Expanded(
               child: FutureBuilder<Product>(
                 future: _futureProduct,
@@ -208,16 +210,18 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                         _infoAtas(product),
                         const SizedBox(height: 16),
                         _kotakPickup(product),
-                        const SizedBox(height: 16),
-                        // Teruskan produk katalog ke draft keranjang Order System.
-                        CatalogPrimaryButton(
-                          label: "Add to Cart",
-                          onPressed:
-                              product.productStock > 0 &&
-                                  product.endPickup.isAfter(DateTime.now())
-                              ? () => _bukaCart(product: product)
-                              : null,
-                        ),
+                        // Teruskan produk katalog ke draft keranjang Order System (khusus Consumer).
+                        if (!isNonConsumer) ...[
+                          const SizedBox(height: 16),
+                          CatalogPrimaryButton(
+                            label: "Add to Cart",
+                            onPressed:
+                                product.productStock > 0 &&
+                                    product.endPickup.isAfter(DateTime.now())
+                                ? () => _bukaCart(product: product)
+                                : null,
+                          ),
+                        ],
                         const SizedBox(height: 20),
                         _headerReview(product),
                         const SizedBox(height: 12),

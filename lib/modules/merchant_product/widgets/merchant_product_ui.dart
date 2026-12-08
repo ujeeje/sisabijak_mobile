@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../catalog/screens/catalog_page.dart';
 
 const List<String> _shortMonths = [
   'Jan',
@@ -157,7 +158,21 @@ class MerchantSearchTopBar extends StatelessWidget {
                     child: TextField(
                       controller: searchController,
                       onChanged: onSearchChanged,
-                      onSubmitted: onSearchSubmitted,
+                      onSubmitted:
+                          onSearchSubmitted ??
+                          (onSearchChanged == null
+                              ? (query) {
+                                  final trimmed = query.trim();
+                                  if (trimmed.isEmpty) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          CatalogPage(initialQuery: trimmed),
+                                    ),
+                                  );
+                                }
+                              : null),
                       textInputAction: TextInputAction.search,
                       style: const TextStyle(
                         fontSize: 13,

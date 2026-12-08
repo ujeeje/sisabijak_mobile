@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
+import '../../catalog/screens/catalog_page.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_location/config/maps_config.dart';
 import '../../merchant_location/controllers/merchant_location_controller.dart';
@@ -164,6 +165,16 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                 MerchantSearchTopBar(
                   searchController: _searchController,
                   onSearchChanged: _controller.setSearchQuery,
+                  onSearchSubmitted: (query) {
+                    final trimmed = query.trim();
+                    if (trimmed.isEmpty) return;
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => CatalogPage(initialQuery: trimmed),
+                      ),
+                    );
+                  },
                   onLogoutTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const LogoutPage()),

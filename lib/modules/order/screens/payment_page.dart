@@ -2,11 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../catalog/widgets/product_card.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
+import '../utils/qr_downloader.dart';
 import '../widgets/order_widgets.dart';
 import 'cart_checkout_page.dart';
 import 'my_orders_page.dart';
@@ -135,12 +137,17 @@ class _PaymentPageState extends State<PaymentPage> {
           else if (_errorMessage != null)
             OrderNotice(_errorMessage!)
           else if (widget.preview || _paymentData != null) ...[
-            const _PaymentStatus(),
+            _PaymentStatus(
+              deadlineIso: widget.preview
+                  ? null
+                  : _paymentData?['payment_deadline']?.toString(),
+            ),
             const SizedBox(height: 12),
             _PaymentQrCard(
               total: total,
               qrDataUri: qrDataUri,
               paymentReference: paymentRef,
+              preview: widget.preview,
             ),
             const SizedBox(height: 12),
             const _PaymentInstructions(),
@@ -186,8 +193,66 @@ class _PaymentPageState extends State<PaymentPage> {
   }
 }
 
-class _PaymentStatus extends StatelessWidget {
-  const _PaymentStatus();
+class _PaymentStatus extends StatefulWidget {
+  final String? deadlineIso;
+  const _PaymentStatus({this.deadlineIso});
+
+  @override
+  State<_PaymentStatus> createState() => _PaymentStatusState();
+}
+
+class _PaymentStatusState extends State<_PaymentStatus> {
+  Timer? _timer;
+  Duration? _remaining;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTimer();
+  }
+
+  @override
+  void didUpdateWidget(covariant _PaymentStatus oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.deadlineIso != widget.deadlineIso) {
+      _startTimer();
+    }
+  }
+
+  void _startTimer() {
+    _timer?.cancel();
+    final deadline = widget.deadlineIso != null
+        ? DateTime.tryParse(widget.deadlineIso!)?.toLocal()
+        : null;
+    if (deadline == null) {
+      _remaining = null;
+      return;
+    }
+    void tick() {
+      final diff = deadline.difference(DateTime.now());
+      if (!mounted) return;
+      setState(() {
+        _remaining = diff.isNegative ? Duration.zero : diff;
+      });
+      if (diff.isNegative) _timer?.cancel();
+    }
+
+    tick();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  String _formatRemaining() {
+    if (_remaining == null) return '14:56';
+    final mins = _remaining!.inMinutes.toString().padLeft(2, '0');
+    final secs = (_remaining!.inSeconds % 60).toString().padLeft(2, '0');
+    return '$mins:$secs';
+  }
 
   @override
   Widget build(BuildContext context) => OrderPanel(
@@ -219,18 +284,18 @@ class _PaymentStatus extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          const Column(
+          Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               OrderText(
-                '14:56',
+                _formatRemaining(),
                 size: 24,
                 bold: true,
                 color: OrderColors.dark,
                 height: 1.15,
               ),
               OrderText(
-                'Sample time',
+                _remaining == null ? 'Sample time' : 'Remaining',
                 size: 10.5,
                 color: OrderColors.primary,
                 height: 1.2,
@@ -247,11 +312,13 @@ class _PaymentQrCard extends StatelessWidget {
   final int total;
   final String? qrDataUri;
   final String paymentReference;
+  final bool preview;
 
   const _PaymentQrCard({
     required this.total,
     this.qrDataUri,
     this.paymentReference = OrderPreview.paymentReference,
+    this.preview = false,
   });
 
   Widget _buildQrImage() {
@@ -340,10 +407,28 @@ class _PaymentQrCard extends StatelessWidget {
         ],
       ),
       const SizedBox(height: 6),
-      const OrderButton(
+      OrderButton(
         'Download SisaBayarQR',
         outline: true,
-        onPressed: null,
+        onPressed: () {
+          if (qrDataUri != null && qrDataUri!.contains(',')) {
+            final bytes = base64Decode(qrDataUri!.split(',').last);
+            final downloaded = downloadQrBytes(
+              bytes,
+              '$paymentReference.png',
+            );
+            if (downloaded) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Downloaded $paymentReference.png')),
+              );
+              return;
+            }
+          }
+          Clipboard.setData(ClipboardData(text: paymentReference));
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Payment QR ID copied to clipboard.')),
+          );
+        },
         minHeight: 34,
         fontSize: 12.5,
       ),

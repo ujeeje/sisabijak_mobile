@@ -117,13 +117,21 @@ class _MyOrdersPageState extends State<MyOrdersPage>
       )
       .toList();
 
+  List<Map<String, dynamic>> get _historyOrders => _orders
+      .where(
+        (order) =>
+            order['payment_status'] == 'completed' ||
+            order['payment_status'] == 'expired',
+      )
+      .toList();
+
   List<Map<String, dynamic>> _visibleOrders({required bool history}) {
     final source = widget.preview
         ? history
               ? <Map<String, dynamic>>[]
               : [_previewOrder]
         : history
-        ? _orders
+        ? _historyOrders
         : _activeOrders;
     final query = _searchController.text.trim().toLowerCase();
     return source.where((order) {
@@ -414,15 +422,6 @@ class _MyOrdersPageState extends State<MyOrdersPage>
             ),
           ),
         ),
-        if (history && !loading && !failed)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 12, 32, 36),
-            child: ConsumerOrderButton(
-              'Start shopping',
-              onPressed: _openCatalog,
-              shadow: true,
-            ),
-          ),
       ],
     );
   }
@@ -440,7 +439,17 @@ class _MyOrdersPageState extends State<MyOrdersPage>
             constraints: const BoxConstraints(maxWidth: 520),
             child: CatalogTopBar(
               searchController: _searchController,
-              onSearch: (_) => FocusScope.of(context).unfocus(),
+              onSearch: (query) {
+                FocusScope.of(context).unfocus();
+                final trimmed = query.trim();
+                if (trimmed.isEmpty) return;
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CatalogPage(initialQuery: trimmed),
+                  ),
+                );
+              },
               onButtonTap: _openCart,
             ),
           ),

@@ -7,8 +7,10 @@ import '../../../common/constants/api_endpoints.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/register_page.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/cart_checkout_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../models/product.dart';
@@ -19,8 +21,13 @@ import 'product_detail_page.dart';
 class CatalogPage extends StatefulWidget {
   // true kalau dibuka sebagai guest (belum login), dari LandingGuestPage
   final bool showAuthActions;
+  final String? initialQuery;
 
-  const CatalogPage({super.key, this.showAuthActions = false});
+  const CatalogPage({
+    super.key,
+    this.showAuthActions = false,
+    this.initialQuery,
+  });
 
   @override
   State<CatalogPage> createState() => _CatalogPageState();
@@ -43,6 +50,9 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
+      _searchController.text = widget.initialQuery!.trim();
+    }
     _futureProducts = fetchProducts();
   }
 
@@ -64,7 +74,9 @@ class _CatalogPageState extends State<CatalogPage> {
 
   // dipanggil pas search di-enter atau filter harga diganti
   void _cariUlang() {
-    setState(() => _futureProducts = fetchProducts());
+    setState(() {
+      _futureProducts = fetchProducts();
+    });
   }
 
   void _buka(Widget halaman) {
@@ -90,20 +102,53 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   Widget build(BuildContext context) {
     final guest = widget.showAuthActions;
+    final user = AuthService.instance.currentUser;
+    final isNonConsumer = user != null && (user.isMerchant || user.isAdmin);
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
         child: Column(
           children: [
-            // guest: tombol kanan buat login, user login: tombol cart
-            CatalogTopBar(
-              searchController: _searchController,
-              onSearch: (_) => _cariUlang(),
-              buttonIcon: guest ? Icons.login : Icons.shopping_cart_outlined,
-              onButtonTap: () =>
-                  _buka(guest ? const LoginPage() : const CartCheckoutPage()),
-            ),
+            if (isNonConsumer)
+              Container(
+                width: double.infinity,
+                color: CatalogColors.mint,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    InkWell(
+                      onTap: () => Navigator.pop(context),
+                      borderRadius: BorderRadius.circular(8),
+                      child: const Padding(
+                        padding: EdgeInsets.symmetric(
+                          vertical: 6,
+                          horizontal: 2,
+                        ),
+                        child: Text(
+                          '← Back',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SisaBijakBrandMark(size: 34, borderRadius: 8),
+                  ],
+                ),
+              )
+            else
+              // guest: tombol kanan buat login, user login: tombol cart
+              CatalogTopBar(
+                searchController: _searchController,
+                onSearch: (_) => _cariUlang(),
+                buttonIcon: guest ? Icons.login : Icons.shopping_cart_outlined,
+                onButtonTap: () =>
+                    _buka(guest ? const LoginPage() : const CartCheckoutPage()),
+              ),
             Expanded(
               child: FutureBuilder<List<Product>>(
                 future: _futureProducts,
@@ -124,8 +169,8 @@ class _CatalogPageState extends State<CatalogPage> {
           ],
         ),
       ),
-      // guest belum punya home/orders/profile, jadi navbar bawah cuma buat user login
-      bottomNavigationBar: guest
+      // guest & merchant/admin tidak pakai ConsumerBottomNav
+      bottomNavigationBar: (guest || isNonConsumer)
           ? null
           : ConsumerBottomNav(currentIndex: 1, onTap: _pindahTab),
     );

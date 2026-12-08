@@ -41,7 +41,12 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
     cart = widget.cart ?? (ownsCart ? CartDraft() : CartDraft.instance);
     final initial =
         widget.initialProduct ?? (ownsCart ? OrderPreview.product() : null);
-    if (initial != null) couldAdd = cart.add(initial);
+    if (initial != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        setState(() => couldAdd = cart.add(initial));
+      });
+    }
   }
 
   @override

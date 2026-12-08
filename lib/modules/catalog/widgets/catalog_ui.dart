@@ -170,10 +170,11 @@ class CatalogBackTopBar extends StatelessWidget {
               ),
             ),
           ),
-          CatalogTopBarButton(
-            icon: Icons.shopping_cart_outlined,
-            onTap: onCartTap,
-          ),
+          if (onCartTap != null)
+            CatalogTopBarButton(
+              icon: Icons.shopping_cart_outlined,
+              onTap: onCartTap,
+            ),
         ],
       ),
     );
