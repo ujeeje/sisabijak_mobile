@@ -71,6 +71,12 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
     } catch (_) {}
   }
 
+  double _zoomForRadius(double radiusKm) {
+    if (radiusKm <= 1.0) return 15.2;
+    if (radiusKm <= 3.0) return 13.8;
+    return 12.8;
+  }
+
   void _onMarkerTapped(MerchantLocation merchant) {
     widget.controller.selectMerchant(merchant);
     _moveCamera(merchant.latLng);
@@ -106,22 +112,35 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
                   height: double.infinity,
                   borderRadius: 0,
                   topControlsOffset: MediaQuery.of(context).padding.top + 68,
+                  showFullscreenControls: true,
                   userArea: widget.controller.selectedArea,
                   merchants: merchants,
-                  selectedMerchant: null,
-                  selectedMerchantRoute: null,
-                  isFilteringByMerchant: false,
+                  selectedMerchant: selected,
+                  selectedMerchantTopDeal: selected == null
+                      ? null
+                      : widget.controller.topDealForMerchant(selected.id),
+                  selectedMerchantRoute:
+                      widget.controller.selectedMerchantRoute,
+                  discountPercentForMerchant:
+                      widget.controller.topDiscountForMerchant,
+                  selectedRadiusKm: widget.controller.selectedRadiusKm,
+                  onRadiusChanged: (km) {
+                    widget.controller.setRadiusKm(km);
+                    _moveCamera(
+                      widget.controller.selectedArea.latLng,
+                      zoom: _zoomForRadius(km),
+                    );
+                  },
                   mapStyle: widget.controller.mapStyle,
                   onMapStyleChanged: widget.controller.setMapStyle,
                   onMerchantTapped: _onMarkerTapped,
+                  onDetailsTap: () {},
                   onZoomIn: () => _zoomBy(1.0),
                   onZoomOut: () => _zoomBy(-1.0),
                   onRecenter: () => _moveCamera(
                     widget.controller.selectedArea.latLng,
-                    zoom: MapsConfig.defaultZoom,
+                    zoom: _zoomForRadius(widget.controller.selectedRadiusKm),
                   ),
-                  onToggleFilterByMerchant: () {},
-                  onClearSelectedMerchant: () {},
                 ),
               ),
 
@@ -131,6 +150,7 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
                 left: 0,
                 right: 0,
                 child: SafeArea(
+                  bottom: false,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
                     child: Row(
@@ -167,7 +187,7 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
                                   Expanded(
                                     child: Text(
                                       '${widget.controller.selectedArea.label} '
-                                      '(${merchants.length} mitra)',
+                                      '(${merchants.length} outlets)',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
@@ -194,7 +214,7 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
                   left: 0,
                   right: 0,
                   bottom: 22,
-                  height: 152,
+                  height: 156,
                   child: PageView.builder(
                     controller: _pageController,
                     itemCount: merchants.length,
@@ -250,7 +270,7 @@ class _FullscreenMerchantCard extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: isSelected ? AppColors.primary : const Color(0xFFE3EAE5),
+          color: isSelected ? const Color(0xFF11653E) : const Color(0xFFE3EAE5),
           width: isSelected ? 1.8 : 1,
         ),
         boxShadow: [
@@ -287,12 +307,12 @@ class _FullscreenMerchantCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  merchant.isOpen ? 'Buka' : 'Tutup',
+                  merchant.isOpen ? 'Open' : 'Closed',
                   style: TextStyle(
                     fontSize: 10.5,
                     fontWeight: FontWeight.w700,
                     color: merchant.isOpen
-                        ? AppColors.primary
+                        ? const Color(0xFF11653E)
                         : const Color(0xFFC62828),
                   ),
                 ),
@@ -301,10 +321,11 @@ class _FullscreenMerchantCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            '${merchant.category} · ${merchant.address}',
+            '${merchant.latitude.toStringAsFixed(5)}, '
+            '${merchant.longitude.toStringAsFixed(5)} · ${merchant.address}',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: Color(0xFF6B7770)),
+            style: const TextStyle(fontSize: 11.5, color: Color(0xFF6B7770)),
           ),
           const SizedBox(height: 6),
           Row(
@@ -312,15 +333,19 @@ class _FullscreenMerchantCard extends StatelessWidget {
               const Icon(
                 Icons.near_me_outlined,
                 size: 14,
-                color: AppColors.primary,
+                color: Color(0xFF11653E),
               ),
               const SizedBox(width: 4),
-              Text(
-                '${merchant.formattedDistance} (${merchant.estimatedMinutes} mnt)',
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: Color(0xFF3E4A43),
+              Flexible(
+                child: Text(
+                  '${merchant.formattedDistance} (${merchant.estimatedMinutes} min)',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF3E4A43),
+                  ),
                 ),
               ),
               const SizedBox(width: 10),
@@ -342,18 +367,22 @@ class _FullscreenMerchantCard extends StatelessWidget {
           const Spacer(),
           Row(
             children: [
-              Text(
-                'Jam: ${merchant.openHours}',
-                style: const TextStyle(
-                  fontSize: 11.5,
-                  color: Color(0xFF7B8780),
+              Flexible(
+                child: Text(
+                  'Hours: ${merchant.openHours}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: Color(0xFF7B8780),
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               ElevatedButton(
                 onPressed: onSelectMenu,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: const Color(0xFF11653E),
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
@@ -366,7 +395,7 @@ class _FullscreenMerchantCard extends StatelessWidget {
                   ),
                 ),
                 child: const Text(
-                  'Lihat Menu Toko',
+                  'Details',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
