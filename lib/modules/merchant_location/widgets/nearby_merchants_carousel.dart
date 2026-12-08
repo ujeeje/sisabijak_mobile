@@ -71,7 +71,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mitra Merchant Terdekat',
+                    'Merchant Terdekat',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -80,7 +80,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Diurutkan dari lokasi terdekat · Ketuk untuk fokus di peta',
+                    'Sorted by nearest distance · Tap to focus on map',
                     style: TextStyle(fontSize: 12, color: Color(0xFF6B7770)),
                   ),
                 ],

@@ -5,12 +5,15 @@ import 'merchant_menu_card.dart';
 
 /// Section horizontal menu lengkap dengan judul, subjudul, daftar kartu
 /// yang bisa di-scroll ke samping, serta progress scrollbar kustom di bawahnya
-/// (sesuai desain Figma).
+/// (sesuai desain Figma **Daily Deals** & **Merchant Terdekat**).
 class MerchantMenuCarousel extends StatefulWidget {
   final String title;
   final String subtitle;
   final List<MerchantMenuItem> items;
   final ValueChanged<MerchantMenuItem> onItemTap;
+  final ValueChanged<MerchantMenuItem>? onQuickAdd;
+  final bool isDailyDealStyle;
+  final String? highlightedMerchantId;
   final Widget? trailingAction;
   final String emptyMessage;
 
@@ -20,8 +23,11 @@ class MerchantMenuCarousel extends StatefulWidget {
     required this.subtitle,
     required this.items,
     required this.onItemTap,
+    this.onQuickAdd,
+    this.isDailyDealStyle = false,
+    this.highlightedMerchantId,
     this.trailingAction,
-    this.emptyMessage = 'Belum ada menu yang cocok dengan filter saat ini.',
+    this.emptyMessage = 'Belum ada menu yang tersedia pada radius ini.',
   });
 
   @override
@@ -59,6 +65,8 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final double listHeight = widget.isDailyDealStyle ? 280 : 252;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -125,7 +133,7 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
           )
         else ...[
           SizedBox(
-            height: 238,
+            height: listHeight,
             child: ListView.separated(
               controller: _scrollController,
               scrollDirection: Axis.horizontal,
@@ -134,16 +142,25 @@ class _MerchantMenuCarouselState extends State<MerchantMenuCarousel> {
               separatorBuilder: (_, _) => const SizedBox(width: 12),
               itemBuilder: (context, index) {
                 final item = widget.items[index];
+                final isHighlighted = widget.highlightedMerchantId != null
+                    ? item.merchantId == widget.highlightedMerchantId
+                    : index == 0;
+
                 return MerchantMenuCard(
                   item: item,
+                  isDailyDealStyle: widget.isDailyDealStyle,
+                  isHighlighted: isHighlighted,
                   onTap: () => widget.onItemTap(item),
+                  onQuickAdd: widget.onQuickAdd == null
+                      ? null
+                      : () => widget.onQuickAdd!(item),
                 );
               },
             ),
           ),
           const SizedBox(height: 12),
 
-          // Custom horizontal scroll indicator bar (sesuai desain Figma)
+          // Custom horizontal scroll indicator bar
           LayoutBuilder(
             builder: (context, constraints) {
               final trackWidth = constraints.maxWidth;
