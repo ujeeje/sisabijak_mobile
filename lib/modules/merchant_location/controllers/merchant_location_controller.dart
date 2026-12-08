@@ -49,12 +49,15 @@ class MerchantLocationController extends ChangeNotifier {
   MerchantQuickFilter _activeFilter = MerchantQuickFilter.all;
   String _searchQuery = '';
   MerchantMapStyle _mapStyle = MerchantMapStyle.standard;
+  double _selectedRadiusKm = 5.0;
 
   bool _isLoading = false;
   bool _isRefreshing = false;
   bool _isUsingFallbackData = false;
   bool _isDisposed = false;
   String? _errorMessage;
+
+  static const List<double> radiusOptionsKm = [1.0, 3.0, 5.0];
 
   @override
   void notifyListeners() {
@@ -79,15 +82,17 @@ class MerchantLocationController extends ChangeNotifier {
   MerchantQuickFilter get activeFilter => _activeFilter;
   String get searchQuery => _searchQuery;
   MerchantMapStyle get mapStyle => _mapStyle;
+  double get selectedRadiusKm => _selectedRadiusKm;
+  double get selectedRadiusMeters => _selectedRadiusKm * 1000.0;
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
   bool get isUsingFallbackData => _isUsingFallbackData;
   String? get errorMessage => _errorMessage;
 
-  /// Merchant yang lolos pencarian & chip filter untuk ditampilkan pada peta.
+  /// Merchant yang lolos pencarian, radius peta, & filter untuk ditampilkan.
   List<MerchantLocation> get filteredMerchants {
     final q = _searchQuery.trim().toLowerCase();
-    return _merchants.where((m) {
+    final radiusMatches = _merchants.where((m) {
       if (q.isNotEmpty) {
         final matchMerchant =
             m.name.toLowerCase().contains(q) ||
@@ -98,6 +103,10 @@ class MerchantLocationController extends ChangeNotifier {
               item.merchantId == m.id && item.name.toLowerCase().contains(q),
         );
         if (!matchMerchant && !matchMenu) return false;
+      }
+
+      if (m.distanceMeters > selectedRadiusMeters) {
+        return false;
       }
 
       switch (_activeFilter) {
@@ -113,6 +122,39 @@ class MerchantLocationController extends ChangeNotifier {
           return m.rating >= 4.8;
       }
     }).toList();
+
+    return radiusMatches;
+  }
+
+  /// Jumlah total merchant aktif dalam radius saat ini.
+  int get nearbyWithinRadiusCount => filteredMerchants.length;
+
+  /// Jumlah total paket Daily Deals yang tersedia saat ini.
+  int get availableDealsCount => discountMenus.length;
+
+  /// Mengambil diskon terbesar milik satu merchant untuk ditampilkan pada pin peta.
+  int topDiscountForMerchant(String merchantId) {
+    int best = 0;
+    for (final item in _menus) {
+      if (item.merchantId == merchantId && item.discountPercent > best) {
+        best = item.discountPercent.round();
+      }
+    }
+    return best;
+  }
+
+  /// Mengambil menu Daily Deal utama milik suatu merchant (untuk overlay peta).
+  MerchantMenuItem? topDealForMerchant(String merchantId) {
+    final deals =
+        _menus
+            .where((m) => m.merchantId == merchantId && m.isSurplusDiscount)
+            .toList()
+          ..sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
+    if (deals.isNotEmpty) return deals.first;
+    for (final m in _menus) {
+      if (m.merchantId == merchantId) return m;
+    }
+    return null;
   }
 
   /// Menu kategori "Diskon 12.12" (Daily Deals: diurutkan dari diskon terbesar).
@@ -201,13 +243,15 @@ class MerchantLocationController extends ChangeNotifier {
       _menus = overview.menus;
       _isUsingFallbackData = overview.isUsingFallbackData;
 
-      // Pertahankan merchant terpilih jika masih ada setelah refresh.
+      // Pilih merchant terdekat secara default agar kartu preview peta langsung terisi.
       if (_selectedMerchant != null) {
         _selectedMerchant = findMerchantById(_selectedMerchant!.id);
         if (_selectedMerchant == null) {
           _filterMenusBySelectedMerchant = false;
           _selectedMerchantRoute = null;
         }
+      } else if (_merchants.isNotEmpty) {
+        _selectedMerchant = _merchants.first;
       }
     } catch (e) {
       _errorMessage = 'Gagal memuat data lokasi merchant. Coba lagi nanti.';
@@ -294,6 +338,19 @@ class MerchantLocationController extends ChangeNotifier {
   void setMapStyle(MerchantMapStyle style) {
     if (_mapStyle == style) return;
     _mapStyle = style;
+    notifyListeners();
+  }
+
+  /// Mengubah radius pencarian pada peta (`1 km`, `3 km`, `5 km`).
+  void setRadiusKm(double radiusKm) {
+    if (_selectedRadiusKm == radiusKm) return;
+    _selectedRadiusKm = radiusKm;
+    final visible = filteredMerchants;
+    if (_selectedMerchant != null &&
+        !visible.any((m) => m.id == _selectedMerchant!.id)) {
+      _selectedMerchant = visible.isNotEmpty ? visible.first : null;
+      _filterMenusBySelectedMerchant = false;
+    }
     notifyListeners();
   }
 

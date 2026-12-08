@@ -71,7 +71,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Mitra Merchant Terdekat',
+                    'Nearby Merchants',
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -80,7 +80,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'Diurutkan dari lokasi terdekat · Ketuk untuk fokus di peta',
+                    'Sorted by nearest distance · Tap to focus on map',
                     style: TextStyle(fontSize: 12, color: Color(0xFF6B7770)),
                   ),
                 ],
@@ -99,7 +99,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
                 child: const Text(
-                  'Semua Peta',
+                  'Full Map',
                   style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
                 ),
               ),
@@ -126,7 +126,7 @@ class _NearbyMerchantsCarouselState extends State<NearbyMerchantsCarousel> {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Belum ada mitra merchant yang sesuai dengan filter lokasi saat ini.',
+                    'No partner merchants found within this radius.',
                     style: TextStyle(fontSize: 12.5, color: Color(0xFF5F6D64)),
                   ),
                 ),
@@ -276,7 +276,7 @@ class _NearbyMerchantCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          merchant.isOpen ? 'Buka' : 'Tutup',
+                          merchant.isOpen ? 'Open' : 'Closed',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 10,
@@ -382,7 +382,7 @@ class _NearbyMerchantCard extends StatelessWidget {
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
-                              '${merchant.formattedDistance} · ${merchant.estimatedMinutes} mnt',
+                              '${merchant.formattedDistance} · ${merchant.estimatedMinutes} min',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -407,7 +407,7 @@ class _NearbyMerchantCard extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
-                                isSelected ? 'Di Peta' : 'Fokus Peta',
+                                isSelected ? 'On Map' : 'Focus Map',
                                 style: TextStyle(
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,

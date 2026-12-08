@@ -1,112 +1,165 @@
 import 'package:flutter/material.dart';
 
 import '../models/merchant_dashboard_stats.dart';
-import '../utils/location_utils.dart';
 
-/// Card statistik dampak SisaBijak di bawah header sesuai desain Figma:
-/// - Merchant Bergabung (mis. 142)
-/// - Karbon Dicegah (mis. 19,6 kg CO₂e)
+/// Kartu statistik ringkas dua kolom sesuai desain Figma terbaru:
+/// - Kiri: `Partner Merchants` (`142 +12 new`, `5 nearby within 5 km`)
+/// - Kanan: `Available Daily Deals` (`4 packs ready`, `Up to 65% off today`)
 class MerchantStatsBanner extends StatelessWidget {
   final MerchantDashboardStats stats;
+  final int nearbyCount;
+  final double radiusKm;
+  final int availableDealsCount;
+  final int maxDiscountPercent;
 
-  const MerchantStatsBanner({super.key, required this.stats});
+  const MerchantStatsBanner({
+    super.key,
+    required this.stats,
+    required this.nearbyCount,
+    required this.radiusKm,
+    required this.availableDealsCount,
+    required this.maxDiscountPercent,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final radiusText = radiusKm == radiusKm.roundToDouble()
+        ? '${radiusKm.round()} km'
+        : '${radiusKm.toStringAsFixed(1)} km';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFF3F7F4), Color(0xFFEDF4EF)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE1EBE4)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.05),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: const Color(0xFFF6F9F7),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE4ECE7)),
       ),
-      child: Column(
-        children: [
-          // Indikator kecil status ekosistem di sekitar user (penambahan UX)
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Merchant Bergabung',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF5D6A62),
-                        fontWeight: FontWeight.w500,
-                      ),
+      child: IntrinsicHeight(
+        child: Row(
+          children: [
+            // Kolom Kiri: Partner Merchants
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Partner Merchants',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF6B7770),
+                      fontWeight: FontWeight.w500,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${stats.joinedMerchants}',
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF18201B),
-                        letterSpacing: -0.5,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(width: 1, height: 38, color: const Color(0xFFD5E1D9)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Karbon Dicegah',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF5D6A62),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        Text(
-                          LocationUtils.formatCarbonKg(stats.carbonPreventedKg),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${stats.joinedMerchants}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 24,
+                            fontSize: 21,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF1B7245),
-                            letterSpacing: -0.5,
+                            color: Color(0xFF18201B),
+                            letterSpacing: -0.4,
                           ),
                         ),
-                        const SizedBox(width: 4),
-                        const Text(
-                          'kg CO₂e',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF2F3B34),
-                          ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Text(
+                        '+12 new',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF147A4B),
                         ),
-                      ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '$nearbyCount nearby within $radiusText',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF6B7770),
                     ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+            const VerticalDivider(
+              width: 24,
+              thickness: 1,
+              color: Color(0xFFE1E9E3),
+            ),
+
+            // Kolom Kanan: Available Daily Deals
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Available Daily Deals',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF6B7770),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      Text(
+                        '$availableDealsCount',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFD05A2B),
+                          letterSpacing: -0.4,
+                        ),
+                      ),
+                      const SizedBox(width: 5),
+                      const Flexible(
+                        child: Text(
+                          'packs ready',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF18201B),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    'Up to $maxDiscountPercent% off today',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: Color(0xFF6B7770),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
