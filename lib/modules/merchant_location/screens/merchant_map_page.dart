@@ -271,7 +271,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
               child: SingleChildScrollView(
                 controller: _pageScrollController,
                 physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 28),
+                padding: const EdgeInsets.only(bottom: 28),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -290,6 +290,11 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                       onAvatarTap: () => _handleBottomNavTap(3),
                       showLogo: true,
                     ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                     const SizedBox(height: 14),
 
                     // 2. Kartu Statistik Dua Kolom: Partner Merchants & Available Daily Deals
@@ -442,6 +447,9 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                             filterMenus: true,
                           ),
                       onOpenFullscreenMap: _openFullscreenMap,
+                    ),
+                        ],
+                      ),
                     ),
                   ],
                 ),
