@@ -151,32 +151,47 @@ class MerchantMenuItem {
 
   factory MerchantMenuItem.fromJson(Map<String, dynamic> json) {
     final now = DateTime.now();
-    final discount = (json['discount_rate'] as num?)?.toDouble() ?? 0;
-    final original =
-        (json['real_price'] as num?)?.round() ??
-        (json['original_price'] as num?)?.round() ??
-        0;
-    final discounted =
-        (json['discount_price'] as num?)?.round() ??
-        (json['price'] as num?)?.round() ??
-        original;
+
+    double parseDouble(dynamic value, double fallback) {
+      if (value == null) return fallback;
+      if (value is num) return value.toDouble();
+      return double.tryParse(value.toString()) ?? fallback;
+    }
+
+    int parseInt(dynamic value, int fallback) {
+      if (value == null) return fallback;
+      if (value is num) return value.round();
+      return double.tryParse(value.toString())?.round() ?? fallback;
+    }
+
+    final discount = parseDouble(
+      json['discount_percentage'] ?? json['discount_rate'],
+      0,
+    );
+    final original = parseInt(json['original_price'] ?? json['real_price'], 0);
+    final discounted = parseInt(
+      json['discounted_price'] ?? json['discount_price'] ?? json['price'],
+      original,
+    );
 
     return MerchantMenuItem(
       id: (json['product_id'] ?? json['id'] ?? '').toString(),
-      merchantId: (json['merchant_id'] ?? '').toString(),
-      merchantName: (json['merchant_name'] ?? '').toString(),
+      merchantId: (json['id_merchant'] ?? json['merchant_id'] ?? '').toString(),
+      merchantName: (json['merchant_name'] ?? 'Mitra SisaBijak').toString(),
       merchantAddress: (json['address'] ?? '').toString(),
       name: (json['product_name'] ?? json['name'] ?? '').toString(),
-      description: (json['description'] ?? '').toString(),
+      description: (json['description'] ?? '').toString().isNotEmpty
+          ? json['description'].toString()
+          : 'Penawaran harian surplus dari ${json['merchant_name'] ?? 'Mitra SisaBijak'}.',
       imageUrl: (json['photo_url'] ?? json['image_url'] ?? '').toString(),
       price: discounted,
       originalPrice: original > 0 ? original : discounted,
       discountPercent: discount,
-      rating: (json['avg_rating'] ?? json['rating'] as num?)?.toDouble() ?? 4.8,
-      reviewCount: (json['review_count'] as num?)?.toInt() ?? 12,
-      prepMinutes: (json['prep_minutes'] as num?)?.toInt() ?? 10,
-      stock: (json['product_stock'] ?? json['stock'] as num?)?.toInt() ?? 5,
-      distanceMeters: (json['distance_meters'] as num?)?.toDouble() ?? 500,
+      rating: parseDouble(json['avg_rating'] ?? json['rating'], 4.8),
+      reviewCount: parseInt(json['review_count'], 12),
+      prepMinutes: parseInt(json['prep_minutes'], 10),
+      stock: parseInt(json['product_stock'] ?? json['stock'], 5),
+      distanceMeters: parseDouble(json['distance_meters'], 500),
       startPickup: json['start_pickup'] != null
           ? DateTime.parse(json['start_pickup'].toString()).toLocal()
           : now,
@@ -186,7 +201,7 @@ class MerchantMenuItem {
       menuType: discount > 0
           ? MerchantMenuType.surplusDiscount
           : MerchantMenuType.regular,
-      carbonSavedKg: (json['carbon_saved_kg'] as num?)?.toDouble() ?? 0.8,
+      carbonSavedKg: parseDouble(json['carbon_saved_kg'], 0.8),
     );
   }
 }

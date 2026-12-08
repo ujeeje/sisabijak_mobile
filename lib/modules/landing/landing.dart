@@ -2,8 +2,10 @@
 library;
 
 export 'controllers/landing_onboarding_controller.dart';
+export 'models/landing_data.dart';
 export 'models/onboarding_slide.dart';
 export 'screens/landing_guest_page.dart';
+export 'services/landing_api_service.dart';
 export 'widgets/landing_splash_view.dart';
 export 'widgets/onboarding_bottom_sheet_card.dart';
 export 'widgets/onboarding_illustration.dart';

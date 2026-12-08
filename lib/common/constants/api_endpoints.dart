@@ -45,4 +45,21 @@ class ApiEndpoints {
 
   // Maps
   static const String maps = "$baseUrl/maps/";
+
+  // Landing Page & Base Platform (DRF)
+  static const String landingV1 = "$baseUrl/api/v1/landing/";
+  static const String landing = "$baseUrl/landing/";
+  static const String landingDailyDealsV1 =
+      "$baseUrl/api/v1/landing/daily-deals/";
+  static const String landingDailyDeals = "$baseUrl/landing/daily-deals/";
+
+  // Merchant Location Integrator (DRF)
+  static const String merchantLocationsV1 =
+      "$baseUrl/api/v1/merchants/locations/";
+  static const String merchantLocations = "$baseUrl/api/merchants/locations/";
+  static const String merchantLocationsDrf = "$baseUrl/merchants/locations/";
+  static String merchantLocationDetailV1(String idMerchant) =>
+      "$baseUrl/api/v1/merchants/locations/$idMerchant/";
+  static String merchantLocationDetail(String idMerchant) =>
+      "$baseUrl/merchants/locations/$idMerchant/";
 }
