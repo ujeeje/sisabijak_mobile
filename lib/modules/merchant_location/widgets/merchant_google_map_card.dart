@@ -548,11 +548,15 @@ class _SelectedMerchantOverlayCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Row(
                     children: [
-                      Text(
-                        '$distanceLabel · $etaLabel',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: Color(0xFF5D6B62),
+                      Flexible(
+                        child: Text(
+                          '$distanceLabel · $etaLabel',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: Color(0xFF5D6B62),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -570,6 +574,18 @@ class _SelectedMerchantOverlayCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${merchant.latitude.toStringAsFixed(5)}, '
+                    '${merchant.longitude.toStringAsFixed(5)}'
+                    '${merchant.address.isNotEmpty ? ' · ${merchant.address}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 10,
+                      color: Color(0xFF7B8780),
+                    ),
                   ),
                 ],
               ),

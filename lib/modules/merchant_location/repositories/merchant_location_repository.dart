@@ -34,6 +34,12 @@ abstract class IMerchantLocationRepository {
     double radiusKm = 10,
   });
 
+  Future<MerchantLocation?> fetchMerchantDetail(
+    String idMerchant, {
+    required UserArea userArea,
+    MerchantLocation? fallback,
+  });
+
   Future<List<UserArea>> searchAreas(String query);
 
   Future<RouteEstimate> getRouteEstimate({
@@ -199,9 +205,10 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       for (final m in merchantsWithDistance) m.name.toLowerCase(): m,
     };
 
-    // Jika backend katalog mengembalikan produk, tautkan dengan koordinat merchant.
+    // Prioritas menu: katalog DRF -> daily deals dari /landing/daily-deals/ -> fallback lokal.
     List<MerchantMenuItem> menus;
     bool usingFallback = !hasRemoteMerchants;
+    final remoteDailyDeals = remotePayload?.dailyDeals ?? const [];
 
     if (remoteProducts.isNotEmpty) {
       menus = remoteProducts.map((product) {
@@ -216,10 +223,25 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
           distanceMeters: matchedMerchant?.distanceMeters ?? 650,
         );
       }).toList();
+    } else if (remoteDailyDeals.isNotEmpty) {
+      menus = remoteDailyDeals.map((deal) {
+        final matchedMerchant =
+            merchantByName[deal.merchantName.toLowerCase()] ??
+            (merchantsWithDistance.isNotEmpty
+                ? merchantsWithDistance.first
+                : null);
+        return deal.copyWith(
+          distanceMeters:
+              matchedMerchant?.distanceMeters ?? deal.distanceMeters,
+        );
+      }).toList();
     } else {
       usingFallback = true;
       menus = _buildSampleMenus(merchantById);
     }
+
+    // Urutkan menu diskon dari persentase potongan terbesar sesuai spesifikasi Daily Deals.
+    menus.sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
 
     final stats =
         remotePayload?.stats ??
@@ -233,6 +255,36 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       merchants: merchantsWithDistance,
       menus: menus,
       isUsingFallbackData: usingFallback,
+    );
+  }
+
+  @override
+  Future<MerchantLocation?> fetchMerchantDetail(
+    String idMerchant, {
+    required UserArea userArea,
+    MerchantLocation? fallback,
+  }) async {
+    final detail = await _apiService.fetchMerchantDetail(idMerchant);
+    if (detail == null) return fallback;
+
+    final distance = LocationUtils.calculateDistanceMeters(
+      startLat: userArea.latitude,
+      startLng: userArea.longitude,
+      endLat: detail.latitude,
+      endLng: detail.longitude,
+    );
+    final resolvedPhoto = _resolvePhotoUrl(detail.imageUrl);
+    final effectivePhoto = resolvedPhoto.isNotEmpty
+        ? resolvedPhoto
+        : (fallback != null && fallback.imageUrl.isNotEmpty
+              ? fallback.imageUrl
+              : _pickFallbackMerchantPhoto(detail));
+
+    return detail.copyWith(
+      distanceMeters: distance,
+      imageUrl: effectivePhoto,
+      activeSurplusCount:
+          fallback?.activeSurplusCount ?? detail.activeSurplusCount,
     );
   }
 

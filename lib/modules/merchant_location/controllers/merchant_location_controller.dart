@@ -115,9 +115,12 @@ class MerchantLocationController extends ChangeNotifier {
     }).toList();
   }
 
-  /// Menu kategori "Diskon 12.12" (surplus hari ini).
-  List<MerchantMenuItem> get discountMenus =>
-      _filterMenus(MerchantMenuType.surplusDiscount);
+  /// Menu kategori "Diskon 12.12" (Daily Deals: diurutkan dari diskon terbesar).
+  List<MerchantMenuItem> get discountMenus {
+    final items = _filterMenus(MerchantMenuType.surplusDiscount);
+    items.sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
+    return items;
+  }
 
   /// Menu kategori "Menu Reguler Merchant" (harga normal).
   List<MerchantMenuItem> get regularMenus =>
@@ -227,7 +230,8 @@ class MerchantLocationController extends ChangeNotifier {
     await refresh();
   }
 
-  /// Memilih pin merchant pada Google Maps dan mengambil estimasi rute.
+  /// Memilih pin merchant pada peta, mengambil detail koordinat presisi dari
+  /// endpoint DRF `/merchants/locations/<id_merchant>/`, serta estimasi rute.
   Future<void> selectMerchant(
     MerchantLocation? merchant, {
     bool filterMenus = false,
@@ -239,13 +243,24 @@ class MerchantLocationController extends ChangeNotifier {
 
     if (merchant == null) return;
 
-    final route = await _repository.getRouteEstimate(
+    final detailFuture = _repository.fetchMerchantDetail(
+      merchant.id,
+      userArea: _selectedArea,
+      fallback: merchant,
+    );
+    final routeFuture = _repository.getRouteEstimate(
       origin: _selectedArea.latLng,
       destination: merchant.latLng,
     );
 
+    final detailed = await detailFuture;
+    final route = await routeFuture;
+
     // Pastikan merchant yang dipilih belum berubah saat await selesai.
     if (_selectedMerchant?.id == merchant.id) {
+      if (detailed != null) {
+        _selectedMerchant = detailed;
+      }
       _selectedMerchantRoute = route;
       notifyListeners();
     }
