@@ -115,7 +115,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> saveProfile() async {
     if (username.text.trim().isEmpty) {
-      showMessage('Username tidak boleh kosong.');
+      showMessage('Username cannot be empty.');
       return;
     }
 
@@ -332,7 +332,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         textField(username, 'Enter your username'),
         const SizedBox(height: 16),
         primaryButton(
-          isSaving ? 'Menyimpan...' : 'Save profile',
+          isSaving ? 'Saving...' : 'Save profile',
           isSaving ? null : saveProfile,
         ),
       ],
@@ -378,7 +378,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         const SizedBox(height: 13),
         primaryButton(
-          isChangingPassword ? 'Memproses...' : 'Change password',
+          isChangingPassword ? 'Changing password...' : 'Change password',
           isChangingPassword ? null : changePassword,
         ),
       ],

@@ -59,7 +59,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
       final response = await AuthService.instance.get(ApiEndpoints.profile);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw Exception('Gagal mengambil profil (${response.statusCode}).');
+        throw Exception('Could not load profile (${response.statusCode}).');
       }
 
       final decoded = jsonDecode(response.body);
@@ -242,7 +242,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                             Text(errorMessage!, textAlign: TextAlign.center),
                             TextButton(
                               onPressed: fetchProfile,
-                              child: const Text('Coba Lagi'),
+                              child: const Text('Try again'),
                             ),
                           ],
                         ),
