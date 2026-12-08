@@ -10,3 +10,5 @@ export 'widgets/landing_splash_view.dart';
 export 'widgets/onboarding_bottom_sheet_card.dart';
 export 'widgets/onboarding_illustration.dart';
 export 'widgets/onboarding_progress_bar.dart';
+export 'screens/home_merchant_page.dart';
+export 'screens/home_consumer_page.dart';
