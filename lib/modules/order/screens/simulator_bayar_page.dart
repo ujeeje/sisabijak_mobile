@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/widgets/admin_bottom_nav.dart';
@@ -28,11 +31,52 @@ class SimulatorBayarPage extends StatefulWidget {
 class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
   final _tokenController = TextEditingController();
   bool _isSubmitting = false;
+  Uint8List? _selectedBytes;
+  String? _selectedFileName;
+  Map<String, dynamic>? _scanResult;
 
   @override
   void dispose() {
     _tokenController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.first;
+    if (file.bytes == null) return;
+    setState(() {
+      _selectedBytes = file.bytes;
+      _selectedFileName = file.name;
+    });
+  }
+
+  Future<void> _uploadAndScan() async {
+    if (_selectedBytes == null) return;
+    setState(() => _isSubmitting = true);
+    try {
+      final res = await OrderService.instance.scanSimulatorPayment(
+        _selectedBytes!,
+        _selectedFileName ?? 'payment_proof.png',
+      );
+      if (!mounted) return;
+      setState(() {
+        _scanResult = res;
+        _tokenController.text = (res['payment_token'] ?? '').toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((res['message'] ?? 'QR valid.').toString())),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
   }
 
   Future<void> _confirmPayment() async {
@@ -92,18 +136,24 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
             'Payment Simulator',
             'Upload a photo or screenshot of your\npayment proof for this order.',
           ),
-          const OrderPanel(
+          OrderPanel(
             title: 'Payment proof',
-            padding: EdgeInsets.fromLTRB(16, 14, 16, 11),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 11),
             titleSpacing: 8,
             children: [
-              _UploadArea(),
-              SizedBox(height: 8),
-              OrderText('No file selected', size: 12, color: OrderColors.muted),
-              SizedBox(height: 10),
+              _UploadArea(onTap: widget.preview ? null : _pickFile),
+              const SizedBox(height: 8),
+              OrderText(
+                _selectedFileName ?? 'No file selected',
+                size: 12,
+                color: OrderColors.muted,
+              ),
+              const SizedBox(height: 10),
               OrderButton(
-                'Upload payment proof',
-                onPressed: null,
+                _isSubmitting ? 'Uploading...' : 'Upload payment proof',
+                onPressed: (!widget.preview && _selectedBytes != null && !_isSubmitting)
+                    ? _uploadAndScan
+                    : null,
                 minHeight: 40,
                 fontSize: 13.5,
               ),
@@ -206,41 +256,46 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
 }
 
 class _UploadArea extends StatelessWidget {
-  const _UploadArea();
+  final VoidCallback? onTap;
+  const _UploadArea({this.onTap});
 
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    enabled: false,
-    label: 'Choose a payment proof photo. Upload is not connected yet.',
-    child: CustomPaint(
-      foregroundPainter: const _DashedOutlinePainter(),
-      child: Container(
-        decoration: BoxDecoration(
-          color: OrderColors.soft,
-          borderRadius: BorderRadius.circular(13),
-        ),
-        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
-        constraints: const BoxConstraints(minHeight: 110),
-        child: const Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            OrderRoundIcon(Icons.file_upload_outlined, size: 34),
-            SizedBox(height: 8),
-            OrderText(
-              'Choose a payment proof photo',
-              size: 13.5,
-              bold: true,
-              align: TextAlign.center,
-            ),
-            SizedBox(height: 3),
-            OrderText(
-              'PNG, JPG, or WebP · max 5 MB',
-              size: 11,
-              color: OrderColors.muted,
-              align: TextAlign.center,
-            ),
-          ],
+    enabled: onTap != null,
+    label: 'Choose a payment proof photo.',
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(13),
+      child: CustomPaint(
+        foregroundPainter: const _DashedOutlinePainter(),
+        child: Container(
+          decoration: BoxDecoration(
+            color: OrderColors.soft,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          constraints: const BoxConstraints(minHeight: 110),
+          child: const Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              OrderRoundIcon(Icons.file_upload_outlined, size: 34),
+              SizedBox(height: 8),
+              OrderText(
+                'Choose a payment proof photo',
+                size: 13.5,
+                bold: true,
+                align: TextAlign.center,
+              ),
+              SizedBox(height: 3),
+              OrderText(
+                'PNG, JPG, or WebP · max 5 MB',
+                size: 11,
+                color: OrderColors.muted,
+                align: TextAlign.center,
+              ),
+            ],
+          ),
         ),
       ),
     ),

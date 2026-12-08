@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 import '../models/cart_draft.dart';
@@ -67,6 +69,39 @@ class OrderService {
     throw ApiException(
       response.statusCode,
       (data['message'] ?? 'Gagal memeriksa status pembayaran.').toString(),
+    );
+  }
+
+  Future<Map<String, dynamic>> scanSimulatorPayment(
+    List<int> bytes,
+    String filename,
+  ) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse(ApiEndpoints.orderSimulatorBayar),
+    );
+    final headers = Map<String, String>.from(_auth.authHeaders)
+      ..remove('Content-Type');
+    request.headers.addAll(headers);
+    request.fields['action'] = 'scan';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'payment_proof',
+        bytes,
+        filename: filename.isNotEmpty ? filename : 'payment_proof.png',
+      ),
+    );
+    final streamed = await request.send().timeout(const Duration(seconds: 15));
+    final response = await http.Response.fromStream(streamed);
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Gagal memindai SisaBayarQR.').toString(),
     );
   }
 

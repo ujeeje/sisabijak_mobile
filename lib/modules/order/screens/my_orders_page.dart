@@ -254,6 +254,62 @@ class _MyOrdersPageState extends State<MyOrdersPage>
         '${date.minute.toString().padLeft(2, '0')}';
   }
 
+  void _showClaimQrSheet(Map<String, dynamic> order) {
+    final code = _text(order, 'claim_qr_code', 'SBQR-UNAVAILABLE');
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: OrderColors.white,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const OrderText(
+                'Claim QR Code',
+                size: 20,
+                bold: true,
+                color: OrderColors.dark,
+                align: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const OrderText(
+                'Show this code to the merchant at pickup.',
+                size: 13,
+                color: OrderColors.muted,
+                align: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                decoration: BoxDecoration(
+                  color: OrderColors.soft,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: OrderColors.border),
+                ),
+                child: SelectableText(
+                  code,
+                  textAlign: TextAlign.center,
+                  style: OrderTypography.style(
+                    size: 20,
+                    weight: FontWeight.w700,
+                    color: OrderColors.dark,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+              ConsumerOrderButton(
+                'Close',
+                onPressed: () => Navigator.pop(context),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _orderCard(Map<String, dynamic> order) {
     final photo = _text(order, 'photo_url', '');
     return ConsumerOrderCard(
@@ -286,6 +342,11 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                 ),
               ),
             )
+          : null,
+      onShowClaimQr: !widget.preview &&
+              order['payment_status'] == 'paid' &&
+              (order['claim_qr_code']?.toString().isNotEmpty ?? false)
+          ? () => _showClaimQrSheet(order)
           : null,
     );
   }
