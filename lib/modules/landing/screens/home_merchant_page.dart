@@ -4,7 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/services/auth_service.dart';
-import '../../consumer_profile/screens/generic_profile_page.dart';
+import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_location/config/maps_config.dart';
 import '../../merchant_location/controllers/merchant_location_controller.dart';
 import '../../merchant_location/models/merchant_location.dart';
@@ -125,7 +125,7 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
     final Widget? target = switch (index) {
       1 => const MyProductsPage(),
       2 => const MerchantOrdersPage(),
-      3 => const GenericProfilePage(title: 'Profil Merchant'),
+      3 => const ConsumerProfilePage(isMerchant: true),
       _ => null,
     };
 

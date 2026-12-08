@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../catalog/widgets/product_card.dart';
-import '../../consumer_profile/screens/generic_profile_page.dart';
+import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../models/order_preview.dart';
 import '../widgets/order_widgets.dart';
@@ -164,7 +164,7 @@ class MerchantOrdersPage extends StatelessWidget {
                   final Widget? page = switch (index) {
                     0 => const HomeMerchantPage(),
                     1 => const MyProductsPage(),
-                    3 => const GenericProfilePage(title: 'Merchant Profile'),
+                    3 => const ConsumerProfilePage(isMerchant: true),
                     _ => null,
                   };
                   if (page != null) {

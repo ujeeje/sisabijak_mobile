@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../consumer_profile/screens/generic_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../services/auth_service.dart';
@@ -56,7 +55,7 @@ class _LoginPageState extends State<LoginPage> {
         final role = res.role ?? AuthService.instance.role;
         final Widget destination = switch (role) {
           'merchant' => const HomeMerchantPage(),
-          'admin' => const GenericProfilePage(title: 'Profil Admin'),
+          'admin' => const Scaffold(),
           _ => const HomeConsumerPage(),
         };
         Navigator.pushAndRemoveUntil(

@@ -6,14 +6,20 @@ import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../../landing/screens/home_merchant_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
+import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../widgets/consumer_profile_header.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatefulWidget {
-  const ConsumerProfilePage({super.key});
+  final bool isMerchant;
+
+  const ConsumerProfilePage({super.key, this.isMerchant = false});
 
   @override
   State<ConsumerProfilePage> createState() => _ConsumerProfilePageState();
@@ -56,7 +62,10 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     });
 
     try {
-      final response = await AuthService.instance.get(ApiEndpoints.profile);
+      final endpoint = widget.isMerchant
+          ? ApiEndpoints.accountProfile
+          : ApiEndpoints.profile;
+      final response = await AuthService.instance.get(endpoint);
 
       if (response.statusCode < 200 || response.statusCode >= 300) {
         throw Exception('Could not load profile (${response.statusCode}).');
@@ -66,7 +75,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
       final root = asMap(decoded);
 
       final data = asMap(
-        findValue(root, ['profile', 'data', 'consumer_profile']),
+        findValue(root, ['profile', 'data', 'consumer_profile', 'user']),
       );
 
       if (!mounted) return;
@@ -173,12 +182,19 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
 
   void openConsumerTab(int index) {
     if (index == 3) return;
-    final page = switch (index) {
-      0 => const HomeConsumerPage(),
-      1 => const CatalogPage(),
-      2 => const MyOrdersPage(),
-      _ => null,
-    };
+    final page = widget.isMerchant
+        ? switch (index) {
+            0 => const HomeMerchantPage(),
+            1 => const MyProductsPage(),
+            2 => const MerchantOrdersPage(),
+            _ => null,
+          }
+        : switch (index) {
+            0 => const HomeConsumerPage(),
+            1 => const CatalogPage(),
+            2 => const MyOrdersPage(),
+            _ => null,
+          };
     if (page != null) {
       Navigator.pushReplacement(
         context,
@@ -200,7 +216,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const ConsumerProfileHeader(),
+                ConsumerProfileHeader(showLogout: widget.isMerchant),
                 const SizedBox(height: 20),
                 const Text(
                   'My profile',
@@ -332,7 +348,9 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                               final result = await Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => const EditProfilePage(),
+                                  builder: (_) => EditProfilePage(
+                                    isMerchant: widget.isMerchant,
+                                  ),
                                 ),
                               );
                               if (result == true) fetchProfile();
@@ -382,10 +400,9 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
           ),
         ),
       ),
-      bottomNavigationBar: ConsumerBottomNav(
-        currentIndex: 3,
-        onTap: openConsumerTab,
-      ),
+      bottomNavigationBar: widget.isMerchant
+          ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
+          : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );
   }
 

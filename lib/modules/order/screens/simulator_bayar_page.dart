@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../catalog/widgets/product_card.dart';
-import '../../consumer_profile/screens/generic_profile_page.dart';
+import '../../landing/screens/landing_guest_page.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
 import '../widgets/order_widgets.dart';
@@ -34,7 +34,7 @@ class SimulatorBayarPage extends StatelessWidget {
         context,
         preview
             ? const PaymentPage(preview: true)
-            : const GenericProfilePage(title: 'Admin Profile'),
+            : const LandingGuestPage(),
       ),
       body: OrderBody(
         children: [
@@ -124,20 +124,7 @@ class SimulatorBayarPage extends StatelessWidget {
       ),
       bottomNavigationBar: preview
           ? null
-          : AdminBottomNav(
-              currentIndex: 0,
-              onTap: (index) {
-                if (index == 1) {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) =>
-                          const GenericProfilePage(title: 'Admin Profile'),
-                    ),
-                  );
-                }
-              },
-            ),
+          : AdminBottomNav(currentIndex: 0, onTap: (_) {}),
     );
   }
 }

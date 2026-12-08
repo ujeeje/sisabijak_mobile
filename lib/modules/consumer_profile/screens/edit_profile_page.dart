@@ -5,13 +5,19 @@ import 'package:flutter/material.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
+import '../../landing/screens/home_merchant_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
+import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../widgets/consumer_profile_header.dart';
 
 class EditProfilePage extends StatefulWidget {
-  const EditProfilePage({super.key});
+  final bool isMerchant;
+
+  const EditProfilePage({super.key, this.isMerchant = false});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -125,7 +131,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
   Future<void> loadProfile() async {
     try {
-      final response = await AuthService.instance.get(ApiEndpoints.profile);
+      final endpoint = widget.isMerchant
+          ? ApiEndpoints.accountProfile
+          : ApiEndpoints.profile;
+      final response = await AuthService.instance.get(endpoint);
 
       if (response.statusCode < 200 || response.statusCode >= 300) return;
 
@@ -133,7 +142,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
       if (decoded is! Map) return;
 
       final root = Map<String, dynamic>.from(decoded);
-      final data = root['profile'] ?? root['data'] ?? root['consumer_profile'];
+      final data =
+          root['profile'] ??
+          root['data'] ??
+          root['consumer_profile'] ??
+          root['user'];
       final profile = data is Map ? Map<String, dynamic>.from(data) : root;
 
       if (!mounted) return;
@@ -221,12 +234,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
       Navigator.pop(context);
       return;
     }
-    final page = switch (index) {
-      0 => const HomeConsumerPage(),
-      1 => const CatalogPage(),
-      2 => const MyOrdersPage(),
-      _ => null,
-    };
+    final page = widget.isMerchant
+        ? switch (index) {
+            0 => const HomeMerchantPage(),
+            1 => const MyProductsPage(),
+            2 => const MerchantOrdersPage(),
+            _ => null,
+          }
+        : switch (index) {
+            0 => const HomeConsumerPage(),
+            1 => const CatalogPage(),
+            2 => const MyOrdersPage(),
+            _ => null,
+          };
     if (page != null) {
       Navigator.pushReplacement(
         context,
@@ -245,7 +265,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const ConsumerProfileHeader(),
+              ConsumerProfileHeader(showLogout: widget.isMerchant),
               const SizedBox(height: 20),
               const Text(
                 'Edit profile',
@@ -296,10 +316,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ),
         ),
       ),
-      bottomNavigationBar: ConsumerBottomNav(
-        currentIndex: 3,
-        onTap: openConsumerTab,
-      ),
+      bottomNavigationBar: widget.isMerchant
+          ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
+          : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );
   }
 

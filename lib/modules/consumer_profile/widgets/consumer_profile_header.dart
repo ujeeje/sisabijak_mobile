@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../authentication/screens/logout_page.dart';
 import '../../order/screens/cart_checkout_page.dart';
 
 class ConsumerProfileHeader extends StatelessWidget {
-  const ConsumerProfileHeader({super.key});
+  final bool showLogout;
+
+  const ConsumerProfileHeader({super.key, this.showLogout = false});
 
   @override
   Widget build(BuildContext context) {
@@ -44,13 +47,19 @@ class ConsumerProfileHeader extends StatelessWidget {
           color: AppColors.figmaPinePrimary,
           borderRadius: BorderRadius.circular(11),
           child: IconButton(
-            tooltip: 'Cart',
+            tooltip: showLogout ? 'Logout' : 'Cart',
             visualDensity: VisualDensity.compact,
             color: Colors.white,
-            icon: const Icon(Icons.shopping_cart_outlined, size: 20),
+            icon: Icon(
+              showLogout ? Icons.logout_rounded : Icons.shopping_cart_outlined,
+              size: 20,
+            ),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const CartCheckoutPage()),
+              MaterialPageRoute(
+                builder: (_) =>
+                    showLogout ? const LogoutPage() : const CartCheckoutPage(),
+              ),
             ),
           ),
         ),

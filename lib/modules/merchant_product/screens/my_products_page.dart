@@ -8,7 +8,7 @@ import '../../landing/screens/home_merchant_page.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
-import '../../consumer_profile/screens/generic_profile_page.dart';
+import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../models/merchant_product.dart';
 import '../services/merchant_product_service.dart';
@@ -46,7 +46,7 @@ void navigateMerchantBottomTab(
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (_) => const GenericProfilePage(title: 'Profil Merchant'),
+          builder: (_) => const ConsumerProfilePage(isMerchant: true),
         ),
       );
       break;
