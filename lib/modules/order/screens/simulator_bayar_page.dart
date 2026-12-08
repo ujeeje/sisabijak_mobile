@@ -12,6 +12,7 @@ import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
+import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
 import 'payment_page.dart';
 
@@ -29,17 +30,11 @@ class SimulatorBayarPage extends StatefulWidget {
 }
 
 class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
-  final _tokenController = TextEditingController();
+  String? _paymentToken;
   bool _isSubmitting = false;
   Uint8List? _selectedBytes;
   String? _selectedFileName;
   Map<String, dynamic>? _scanResult;
-
-  @override
-  void dispose() {
-    _tokenController.dispose();
-    super.dispose();
-  }
 
   Future<void> _pickFile() async {
     final result = await FilePicker.platform.pickFiles(
@@ -53,6 +48,7 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       _selectedBytes = file.bytes;
       _selectedFileName = file.name;
     });
+    await _uploadAndScan();
   }
 
   Future<void> _uploadAndScan() async {
@@ -66,7 +62,7 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       if (!mounted) return;
       setState(() {
         _scanResult = res;
-        _tokenController.text = (res['payment_token'] ?? '').toString();
+        _paymentToken = (res['payment_token'] ?? '').toString();
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text((res['message'] ?? 'QR valid.').toString())),
@@ -80,10 +76,10 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
   }
 
   Future<void> _confirmPayment() async {
-    final token = _tokenController.text.trim();
+    final token = (_paymentToken ?? '').trim();
     if (token.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Masukkan token pembayaran terlebih dahulu.')),
+        const SnackBar(content: Text('Upload SisaBayarQR terlebih dahulu.')),
       );
       return;
     }
@@ -91,7 +87,10 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
     try {
       final res = await OrderService.instance.confirmSimulatorPayment(token);
       if (!mounted) return;
-      _tokenController.clear();
+      setState(() {
+        _scanResult = res;
+        _paymentToken = null;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text((res['message'] ?? 'Pembayaran berhasil.').toString())),
       );
@@ -151,8 +150,8 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
               const SizedBox(height: 10),
               OrderButton(
                 _isSubmitting ? 'Uploading...' : 'Upload payment proof',
-                onPressed: (!widget.preview && _selectedBytes != null && !_isSubmitting)
-                    ? _uploadAndScan
+                onPressed: (!widget.preview && !_isSubmitting)
+                    ? _pickFile
                     : null,
                 minHeight: 40,
                 fontSize: 13.5,
@@ -167,71 +166,72 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
             children: [
               OrderDetailRow(
                 'Order ID',
-                widget.preview ? OrderPreview.consumerId : '—',
+                _scanResult?['order_number']?.toString() ??
+                    (widget.preview ? OrderPreview.consumerId : '—'),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Product',
-                displayedItems.isEmpty
-                    ? '—'
-                    : displayedItems
-                          .map((item) => item.product.productName)
-                          .join(', '),
+                _scanResult != null
+                    ? ((_scanResult!['items'] as List? ?? [])
+                        .map((e) => e['product_name'])
+                        .join(', '))
+                    : (displayedItems.isEmpty
+                        ? '—'
+                        : displayedItems
+                              .map((item) => item.product.productName)
+                              .join(', ')),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Quantity',
-                displayedItems.isEmpty ? '—' : '$quantity',
+                _scanResult != null
+                    ? '${(_scanResult!['items'] as List? ?? []).fold<int>(0, (s, e) => s + ((e['quantity'] as num?)?.toInt() ?? 0))}'
+                    : (displayedItems.isEmpty ? '—' : '$quantity'),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Total',
-                displayedItems.isEmpty ? '—' : formatRupiah(total),
+                _scanResult != null
+                    ? formatRupiah((_scanResult!['total'] as num?) ?? 0)
+                    : (displayedItems.isEmpty ? '—' : formatRupiah(total)),
                 valueColor: OrderColors.dark,
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
               OrderDetailRow(
                 'Status',
-                widget.preview ? 'Awaiting payment' : 'Ready to confirm',
+                _scanResult != null
+                    ? ConsumerOrderCard.statusLabel(
+                        (_scanResult!['payment_status'] ?? '').toString(),
+                      )
+                    : (widget.preview ? 'Awaiting payment' : 'Ready to confirm'),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
-              const OrderDetailRow('Proof', 'Not uploaded', size: 12.5),
+              OrderDetailRow(
+                'Proof',
+                _scanResult != null
+                    ? (_selectedFileName ?? 'Uploaded')
+                    : 'Not uploaded',
+                size: 12.5,
+              ),
               const OrderDivider(height: 16),
             ],
           ),
           const SizedBox(height: 14),
           const OrderNotice('Upload payment proof to enable confirmation.'),
           const SizedBox(height: 10),
-          OrderText(
-            widget.preview
-                ? 'Design preview · upload and confirmation are not connected.'
-                : 'Paste the SisaBayarQR payment token below to confirm payment.',
-            size: 11.5,
-            color: OrderColors.muted,
-            align: TextAlign.center,
-          ),
           if (!widget.preview) ...[
-            const SizedBox(height: 12),
-            TextField(
-              controller: _tokenController,
-              decoration: InputDecoration(
-                hintText: 'Paste SisaBayarQR payment token',
-                filled: true,
-                fillColor: OrderColors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
             const SizedBox(height: 12),
             OrderButton(
               _isSubmitting ? 'Confirming...' : 'Confirm payment',
-              onPressed: _isSubmitting ? null : _confirmPayment,
+              onPressed: (_paymentToken != null && !_isSubmitting)
+                  ? _confirmPayment
+                  : null,
             ),
           ],
         ],

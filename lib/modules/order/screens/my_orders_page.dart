@@ -109,19 +109,32 @@ class _MyOrdersPageState extends State<MyOrdersPage>
     }
   }
 
+  bool _isOrderExpired(Map<String, dynamic> order) {
+    final status = order['payment_status'];
+    if (status == 'expired') return true;
+    if (status == 'pending') {
+      final created = DateTime.tryParse('${order['created_at']}');
+      if (created != null &&
+          DateTime.now().isAfter(created.add(const Duration(minutes: 15)))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   List<Map<String, dynamic>> get _activeOrders => _orders
       .where(
         (order) =>
-            order['payment_status'] == 'pending' ||
-            order['payment_status'] == 'paid',
+            !_isOrderExpired(order) &&
+            (order['payment_status'] == 'pending' ||
+                order['payment_status'] == 'paid'),
       )
       .toList();
 
   List<Map<String, dynamic>> get _historyOrders => _orders
       .where(
         (order) =>
-            order['payment_status'] == 'completed' ||
-            order['payment_status'] == 'expired',
+            _isOrderExpired(order) || order['payment_status'] == 'completed',
       )
       .toList();
 
