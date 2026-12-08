@@ -91,7 +91,6 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
           const OrderPageHeading(
             'Payment Simulator',
             'Upload a photo or screenshot of your\npayment proof for this order.',
-            size: 26.7,
           ),
           const OrderPanel(
             title: 'Payment proof',

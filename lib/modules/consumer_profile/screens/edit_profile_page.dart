@@ -302,7 +302,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               const SizedBox(height: 6),
               const Text(
                 'Update your phone number or password.',
-                style: TextStyle(fontSize: 12),
+                style: TextStyle(fontSize: 13),
               ),
               const SizedBox(height: 18),
               Container(
@@ -365,8 +365,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.bold,
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
               color: selected ? Colors.white : Colors.black,
             ),
           ),
@@ -464,8 +464,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.bold,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
           color: Color(0xFF253D29),
         ),
       ),
@@ -480,7 +480,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return TextField(
       controller: controller,
       keyboardType: keyboard,
-      style: const TextStyle(fontSize: 11),
+      style: const TextStyle(fontSize: 13),
       decoration: inputDecoration(hint),
     );
   }
@@ -494,14 +494,14 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return TextField(
       controller: controller,
       obscureText: obscure,
-      style: const TextStyle(fontSize: 11),
+      style: const TextStyle(fontSize: 13),
       decoration: inputDecoration(hint).copyWith(
-        prefixIcon: const Icon(Icons.lock_outline, size: 15),
+        prefixIcon: const Icon(Icons.lock_outline, size: 16),
         suffixIcon: IconButton(
           onPressed: toggle,
           icon: Icon(
             obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined,
-            size: 16,
+            size: 18,
           ),
         ),
       ),
@@ -511,7 +511,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
   InputDecoration inputDecoration(String hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 10, color: Color(0xFF879187)),
+      hintStyle: const TextStyle(fontSize: 13, color: Color(0xFF879187)),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
@@ -547,7 +547,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         ),
         child: Text(
           label,
-          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
     );

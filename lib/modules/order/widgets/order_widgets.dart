@@ -28,8 +28,6 @@ abstract final class OrderColors {
 }
 
 abstract final class OrderTypography {
-  static const family = 'OrderInter';
-
   static TextStyle style({
     double size = 14,
     FontWeight weight = FontWeight.w400,
@@ -37,10 +35,8 @@ abstract final class OrderTypography {
     double height = 1.3,
     TextDecoration? decoration,
   }) => TextStyle(
-    fontFamily: family,
     fontSize: size,
     fontWeight: weight,
-    fontVariations: [FontVariation('wght', weight.value.toDouble())],
     color: color,
     height: height,
     decoration: decoration,
@@ -126,7 +122,6 @@ class OrderScaffold extends StatelessWidget {
           onSurface: OrderColors.ink,
         ),
         textTheme: theme.textTheme.apply(
-          fontFamily: OrderTypography.family,
           bodyColor: OrderColors.ink,
           displayColor: OrderColors.ink,
         ),
@@ -274,7 +269,7 @@ class OrderBody extends StatelessWidget {
   const OrderBody({
     super.key,
     required this.children,
-    this.padding = const EdgeInsets.fromLTRB(20, 16, 20, 24),
+    this.padding = const EdgeInsets.fromLTRB(16, 14, 16, 24),
   });
 
   @override
@@ -302,7 +297,7 @@ class OrderPageHeading extends StatelessWidget {
     this.title,
     this.description, {
     super.key,
-    this.size = 30,
+    this.size = 24,
   });
 
   @override

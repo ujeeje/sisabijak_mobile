@@ -70,7 +70,7 @@ class CatalogTopBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: CatalogColors.mint,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Row(
         children: [
           // logo sisabijak
@@ -151,7 +151,7 @@ class CatalogBackTopBar extends StatelessWidget {
     return Container(
       width: double.infinity,
       color: CatalogColors.mint,
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [

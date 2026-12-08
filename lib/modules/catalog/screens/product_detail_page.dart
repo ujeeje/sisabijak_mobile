@@ -195,7 +195,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                       await _futureProduct;
                     },
                     child: ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                       children: [
                         ClipRRect(
                           borderRadius: BorderRadius.circular(16),
@@ -247,8 +247,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         Text(
           product.productName,
           style: const TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w800,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
             color: CatalogColors.forest,
           ),
         ),

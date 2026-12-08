@@ -279,8 +279,8 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                     const Text(
                       'Merchant Workspace',
                       style: TextStyle(
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                         color: Color(0xFF18201B),
                       ),
                     ),
@@ -346,8 +346,8 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                               color: Color(0xFF18201B),
                             ),
                           ),

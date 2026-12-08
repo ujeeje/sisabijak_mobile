@@ -318,8 +318,8 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 16.5,
-                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
                               color: Color(0xFF18201B),
                             ),
                           ),

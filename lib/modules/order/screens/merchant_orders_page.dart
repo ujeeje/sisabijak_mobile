@@ -144,7 +144,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 520),
                     child: const Padding(
-                      padding: EdgeInsets.fromLTRB(20, 16, 20, 0),
+                      padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [

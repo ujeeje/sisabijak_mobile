@@ -342,7 +342,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                   )
                 else
                   SliverPadding(
-                    padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
                     sliver: SliverList.separated(
                       itemCount: visible.length,
                       itemBuilder: (_, index) => _orderCard(visible[index]),
@@ -392,7 +392,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -401,7 +401,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                         Expanded(
                           child: OrderText(
                             _history ? 'Order History' : 'My Orders',
-                            size: 30,
+                            size: 24,
                             bold: true,
                             color: OrderColors.dark,
                             height: 1.15,

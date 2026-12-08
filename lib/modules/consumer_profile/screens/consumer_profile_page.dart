@@ -388,7 +388,10 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                             ),
                             child: const Text(
                               'Edit profile',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -413,7 +416,10 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                       ),
                       child: const Text(
                         'Logout',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ),
                   ),

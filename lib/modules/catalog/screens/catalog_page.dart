@@ -109,7 +109,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 future: _futureProducts,
                 builder: (context, snapshot) {
                   return ListView(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
                     children: [
                       _judul(guest),
                       const SizedBox(height: 16),
@@ -139,15 +139,15 @@ class _CatalogPageState extends State<CatalogPage> {
         const Text(
           "Catalog",
           style: TextStyle(
-            fontSize: 30,
-            fontWeight: FontWeight.w800,
+            fontSize: 24,
+            fontWeight: FontWeight.w700,
             color: CatalogColors.forest,
           ),
         ),
         const SizedBox(height: 6),
         const Text(
           "Save surplus food from nearby stores at great prices.",
-          style: TextStyle(fontSize: 14, color: Colors.black),
+          style: TextStyle(fontSize: 13, color: Colors.black),
         ),
         if (guest) ...[
           const SizedBox(height: 12),
