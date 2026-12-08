@@ -288,6 +288,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                       onLocationTap: _openLocationPicker,
                       onCartTap: _openCart,
                       onAvatarTap: () => _handleBottomNavTap(3),
+                      showLogo: true,
                     ),
                     const SizedBox(height: 14),
 

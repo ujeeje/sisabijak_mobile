@@ -17,6 +17,7 @@ class MerchantLocationHeader extends StatelessWidget {
   final VoidCallback onLocationTap;
   final VoidCallback onCartTap;
   final VoidCallback? onAvatarTap;
+  final bool showLogo;
 
   const MerchantLocationHeader({
     super.key,
@@ -28,6 +29,7 @@ class MerchantLocationHeader extends StatelessWidget {
     required this.onLocationTap,
     required this.onCartTap,
     this.onAvatarTap,
+    this.showLogo = false,
   });
 
   String _resolveDisplayName() {
@@ -53,14 +55,17 @@ class MerchantLocationHeader extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Baris 1: Tombol Menu Drawer | Search Bar | Tombol Keranjang
+        // Top row: drawer logo/menu, search, and cart.
         Row(
           children: [
-            _TopSquareButton(
-              icon: Icons.menu_rounded,
-              tooltip: 'Open navigation menu',
-              onTap: onMenuTap,
-            ),
+            if (showLogo)
+              _TopLogoButton(onTap: onMenuTap)
+            else
+              _TopSquareButton(
+                icon: Icons.menu_rounded,
+                tooltip: 'Open navigation menu',
+                onTap: onMenuTap,
+              ),
             const SizedBox(width: 10),
             Expanded(
               child: Container(
@@ -281,6 +286,42 @@ class _TopSquareButton extends StatelessWidget {
               border: Border.all(color: const Color(0xFFE6ECE8)),
             ),
             child: Icon(icon, color: const Color(0xFF1D2620), size: 20),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopLogoButton extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _TopLogoButton({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Open navigation menu',
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(9),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(9),
+          child: Container(
+            width: 42,
+            height: 42,
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(9),
+              border: Border.all(color: const Color(0xFFE6ECE8)),
+            ),
+            child: Image.asset(
+              'assets/images/tinysisabijaklogo.png',
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) =>
+                  const Icon(Icons.eco_outlined, color: Color(0xFF315438)),
+            ),
           ),
         ),
       ),
