@@ -108,7 +108,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `validate_claim_view()` : Endpoint validasi kecocokan kode QR klaim konsumen oleh kasir merchant (*Auth: Merchant*)
   * `withdraw_funds_view()` : Endpoint pengajuan pencairan saldo dompet penjualan merchant (*Auth: Merchant, Admin*)
 
-* **AI Declaration**: Saya menggunakan ChatGPT untuk membantu perancangan antarmuka Flutter modul Order System, debugging, serta penyusunan pengujian.
+* **AI Declaration**: Saya menggunakan ChatGPT untuk membantu perancangan antarmuka Flutter modul Order System, debugging, serta penyusunan pengujian. Saya juga selalu berdiskusi mengenai implementasi fitur dan juga perbaikan kode. Hasil diskusi tersebut saya adaptasi sesuai dengan kebutuhan. 
 
 ---
 
