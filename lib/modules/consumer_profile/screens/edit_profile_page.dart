@@ -1,5 +1,7 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../authentication/services/auth_service.dart';
@@ -7,6 +9,7 @@ import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../../common/widgets/user_profile_avatar.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
@@ -17,8 +20,13 @@ import '../../order/screens/my_orders_page.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
+  final bool isAdmin;
 
-  const EditProfilePage({super.key, this.isMerchant = false});
+  const EditProfilePage({
+    super.key,
+    this.isMerchant = false,
+    this.isAdmin = false,
+  });
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -28,6 +36,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
   static const green = Color(0xFF405C40);
   static const darkGreen = Color(0xFF315438);
   static const paleGreen = Color(0xFFE8F0E5);
+  static const _maxPhotoBytes = 5 * 1024 * 1024;
+  static const _allowedPhotoExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'webp',
+    'heic',
+    'heif',
+  };
 
   bool passwordTab = false;
   bool isSaving = false;
@@ -35,6 +52,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
   bool hideOld = true;
   bool hideNew = true;
   bool hideConfirm = true;
+
+  String _existingPhotoUrl = '';
+  Uint8List? _selectedPhotoBytes;
+  String? _selectedPhotoName;
+  bool _removePhoto = false;
 
   late final TextEditingController username;
   final phone = TextEditingController();
@@ -45,9 +67,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   void initState() {
     super.initState();
-    username = TextEditingController(
-      text: AuthService.instance.currentUser?.username ?? '',
-    );
+    final currentUser = AuthService.instance.currentUser;
+    username = TextEditingController(text: currentUser?.username ?? '');
+    _existingPhotoUrl = currentUser?.profilePhotoUrl ?? '';
     loadProfile();
   }
 
@@ -131,13 +153,58 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return normalizedMessage;
   }
 
-  String get _profileEndpoint => widget.isMerchant
+  String get _profileEndpoint => (widget.isMerchant || widget.isAdmin)
       ? ApiEndpoints.accountProfile
       : ApiEndpoints.profile;
 
-  String get _updateProfileEndpoint => widget.isMerchant
+  String get _updateProfileEndpoint => (widget.isMerchant || widget.isAdmin)
       ? ApiEndpoints.accountProfile
       : ApiEndpoints.consumerEditProfile;
+
+  Future<void> _pickProfilePhoto() async {
+    try {
+      final result = await FilePicker.platform.pickFiles(
+        type: FileType.image,
+        allowCompression: true,
+        withData: true,
+      );
+      if (result == null || result.files.isEmpty) return;
+      final file = result.files.first;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) {
+        showMessage('Could not read the selected photo.');
+        return;
+      }
+      if (bytes.length > _maxPhotoBytes) {
+        showMessage('Profile photo must be 5 MB or smaller.');
+        return;
+      }
+      final name = file.name.trim();
+      final ext = name.contains('.') ? name.split('.').last.toLowerCase() : '';
+      if (ext.isNotEmpty && !_allowedPhotoExtensions.contains(ext)) {
+        showMessage('Please choose a JPG, PNG, WebP, or HEIC image.');
+        return;
+      }
+      if (!mounted) return;
+      setState(() {
+        _selectedPhotoBytes = bytes;
+        _selectedPhotoName = name.isNotEmpty ? name : 'profile_photo.jpg';
+        _removePhoto = false;
+      });
+    } catch (_) {
+      showMessage('Could not open photo picker.');
+    }
+  }
+
+  void _clearSelectedPhoto() {
+    setState(() {
+      _selectedPhotoBytes = null;
+      _selectedPhotoName = null;
+      if (_existingPhotoUrl.isNotEmpty) {
+        _removePhoto = true;
+      }
+    });
+  }
 
   Future<void> loadProfile() async {
     try {
@@ -163,9 +230,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final loadedUsername = profile['username']?.toString().trim() ?? '';
       final loadedPhone = (profile['phone_number'] ?? profile['phone'] ?? '')
           .toString();
+      final loadedPhoto = (profile['profile_photo_url'] ?? '')
+          .toString()
+          .trim();
       setState(() {
         if (loadedUsername.isNotEmpty) username.text = loadedUsername;
         phone.text = loadedPhone;
+        if (loadedPhoto.isNotEmpty) {
+          _existingPhotoUrl = loadedPhoto;
+        }
       });
     } catch (_) {
       // Form tetap bisa digunakan jika data profil gagal dimuat.
@@ -181,27 +254,49 @@ class _EditProfilePageState extends State<EditProfilePage> {
     setState(() => isSaving = true);
 
     try {
-      final response = await AuthService.instance.post(
-        _updateProfileEndpoint,
-        body: {
-          'username': username.text.trim(),
-          'phone_number': phone.text.trim(),
-        },
-      );
+      final trimmedUsername = username.text.trim();
+      final trimmedPhone = phone.text.trim();
+      final response = _selectedPhotoBytes != null
+          ? await AuthService.instance.postMultipart(
+              _updateProfileEndpoint,
+              fields: {
+                'username': trimmedUsername,
+                if (!widget.isAdmin) 'phone_number': trimmedPhone,
+              },
+              fileFieldName: 'profile_photo',
+              fileBytes: _selectedPhotoBytes,
+              filename: _selectedPhotoName,
+            )
+          : await AuthService.instance.post(
+              _updateProfileEndpoint,
+              body: {
+                'username': trimmedUsername,
+                if (!widget.isAdmin) 'phone_number': trimmedPhone,
+                if (_removePhoto) 'remove_profile_photo': true,
+              },
+            );
 
       final decoded = decodeResponseBody(response.body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
-        String updatedUsername = username.text.trim();
+        String updatedUsername = trimmedUsername;
+        String? updatedPhotoUrl = _removePhoto ? '' : null;
         if (decoded is Map) {
           final profileMap = decoded['profile'];
-          if (profileMap is Map &&
-              profileMap['username']?.toString().trim().isNotEmpty == true) {
-            updatedUsername = profileMap['username'].toString().trim();
+          if (profileMap is Map) {
+            if (profileMap['username']?.toString().trim().isNotEmpty == true) {
+              updatedUsername = profileMap['username'].toString().trim();
+            }
+            if (profileMap.containsKey('profile_photo_url')) {
+              updatedPhotoUrl = (profileMap['profile_photo_url'] ?? '')
+                  .toString()
+                  .trim();
+            }
           }
         }
         await AuthService.instance.refreshCurrentUser(
           fallbackUsername: updatedUsername,
+          fallbackProfilePhotoUrl: updatedPhotoUrl,
         );
         if (!mounted) return;
         showMessage('Profile saved successfully.');
@@ -388,7 +483,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isMerchant
+      bottomNavigationBar: widget.isAdmin
+          ? null
+          : widget.isMerchant
           ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
           : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );
@@ -419,6 +516,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   Widget profileForm() {
+    final effectivePhotoUrl = _removePhoto ? '' : _existingPhotoUrl;
+    final hasAnyPhoto =
+        _selectedPhotoBytes != null || effectivePhotoUrl.isNotEmpty;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -430,19 +531,96 @@ class _EditProfilePageState extends State<EditProfilePage> {
             color: darkGreen,
           ),
         ),
-        const SizedBox(height: 15),
+        const SizedBox(height: 14),
+        Center(
+          child: Column(
+            children: [
+              InkWell(
+                onTap: isSaving ? null : _pickProfilePhoto,
+                customBorder: const CircleBorder(),
+                child: UserProfileAvatar(
+                  displayName: username.text.trim().isNotEmpty
+                      ? username.text.trim()
+                      : (AuthService.instance.currentUser?.username ?? 'User'),
+                  photoUrl: effectivePhotoUrl,
+                  previewBytes: _selectedPhotoBytes,
+                  size: 84,
+                  darkVariant: true,
+                  showEditBadge: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: isSaving ? null : _pickProfilePhoto,
+                    icon: const Icon(Icons.photo_library_outlined, size: 16),
+                    label: Text(hasAnyPhoto ? 'Change photo' : 'Upload photo'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: darkGreen,
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: darkGreen),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  if (hasAnyPhoto)
+                    TextButton.icon(
+                      onPressed: isSaving ? null : _clearSelectedPhoto,
+                      icon: const Icon(Icons.delete_outline, size: 16),
+                      label: const Text('Remove photo'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.figmaDangerRed,
+                        textStyle: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              if (_selectedPhotoName != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _selectedPhotoName!,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF536653),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
         Text(
           'Current username: ${username.text}',
           style: const TextStyle(fontSize: 11, color: Color(0xFF536653)),
         ),
-        const SizedBox(height: 12),
-        fieldLabel('Phone number (+62):'),
-        textField(phone, 'Example: 8123456789', keyboard: TextInputType.phone),
-        const SizedBox(height: 7),
-        const Text(
-          'Enter digits after +62, e.g. 8123456789',
-          style: TextStyle(fontSize: 9),
-        ),
+        if (!widget.isAdmin) ...[
+          const SizedBox(height: 12),
+          fieldLabel('Phone number (+62):'),
+          textField(phone, 'Example: 8123456789', keyboard: TextInputType.phone),
+          const SizedBox(height: 7),
+          const Text(
+            'Enter digits after +62, e.g. 8123456789',
+            style: TextStyle(fontSize: 9),
+          ),
+        ],
         const SizedBox(height: 13),
         fieldLabel('Username:'),
         textField(username, 'Enter your username'),

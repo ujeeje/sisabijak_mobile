@@ -3,6 +3,8 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../../common/widgets/user_profile_avatar.dart';
+import '../../authentication/models/auth_user.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -57,19 +59,11 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
     super.dispose();
   }
 
-  String _displayName() {
-    final user = AuthService.instance.currentUser;
+  String _displayName(AuthUser? user) {
     if (user == null) return 'Merchant Partner';
     final full = '${user.firstName} ${user.lastName}'.trim();
     if (full.isNotEmpty) return full;
     return user.username.isNotEmpty ? user.username : 'Merchant Partner';
-  }
-
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'MP';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
   }
 
   void _moveCamera(LatLng target, {double? zoom}) {
@@ -141,9 +135,13 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
 
   @override
   Widget build(BuildContext context) {
-    final merchantName = _displayName();
+    return ValueListenableBuilder<AuthUser?>(
+      valueListenable: AuthService.instance.currentUserNotifier,
+      builder: (context, currentUser, _) {
+        final merchantName = _displayName(currentUser);
+        final merchantPhotoUrl = currentUser?.profilePhotoUrl ?? '';
 
-    return Scaffold(
+        return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         bottom: false,
@@ -196,31 +194,13 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                               InkWell(
                                 onTap: () => _handleBottomTab(3),
                                 borderRadius: BorderRadius.circular(24),
-                                child: Container(
-                                  width: 44,
-                                  height: 44,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: const LinearGradient(
-                                      colors: [
-                                        Color(0xFF11653E),
-                                        Color(0xFF2E8555),
-                                      ],
-                                    ),
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1.5,
-                                    ),
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    _initials(merchantName),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w800,
-                                      fontSize: 15,
-                                    ),
-                                  ),
+                                child: UserProfileAvatar(
+                                  displayName: merchantName,
+                                  photoUrl: merchantPhotoUrl,
+                                  size: 44,
+                                  darkVariant: true,
+                                  borderColor: Colors.white,
+                                  borderWidth: 1.5,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -418,6 +398,8 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
         currentIndex: 0,
         onTap: _handleBottomTab,
       ),
+    );
+      },
     );
   }
 }

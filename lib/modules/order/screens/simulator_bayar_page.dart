@@ -3,9 +3,12 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
+import '../../../common/widgets/user_profile_avatar.dart';
+import '../../authentication/models/auth_user.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../catalog/widgets/product_card.dart';
+import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
@@ -183,13 +186,48 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       body: OrderBody(
         children: [
           if (!widget.preview) ...[
-            OrderText(
-              'Hello, $username',
-              size: 20,
-              bold: true,
-              color: OrderColors.dark,
+            ValueListenableBuilder<AuthUser?>(
+              valueListenable: AuthService.instance.currentUserNotifier,
+              builder: (context, currentUser, _) {
+                final liveName = (currentUser?.username.trim().isNotEmpty ?? false)
+                    ? currentUser!.username.trim()
+                    : username;
+                final livePhoto = currentUser?.profilePhotoUrl ?? '';
+                return Row(
+                  children: [
+                    Tooltip(
+                      message: 'Open admin profile',
+                      child: InkWell(
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                const ConsumerProfilePage(isAdmin: true),
+                          ),
+                        ),
+                        borderRadius: BorderRadius.circular(24),
+                        child: UserProfileAvatar(
+                          displayName: liveName,
+                          photoUrl: livePhoto,
+                          size: 42,
+                          darkVariant: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OrderText(
+                        'Hello, $liveName',
+                        size: 20,
+                        bold: true,
+                        color: OrderColors.dark,
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
           ],
           const OrderPageHeading(
             'Payment Simulator',

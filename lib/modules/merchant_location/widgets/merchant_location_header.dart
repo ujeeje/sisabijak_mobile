@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/widgets/user_profile_avatar.dart';
+import '../../authentication/models/auth_user.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../order/models/cart_draft.dart';
@@ -33,8 +35,7 @@ class MerchantLocationHeader extends StatelessWidget {
     this.showLogo = false,
   });
 
-  String _resolveDisplayName() {
-    final user = AuthService.instance.currentUser;
+  String _resolveDisplayName(AuthUser? user) {
     if (user == null) return 'User';
     final fullName = '${user.firstName} ${user.lastName}'.trim();
     if (fullName.isNotEmpty) return fullName;
@@ -42,18 +43,15 @@ class MerchantLocationHeader extends StatelessWidget {
     return 'User';
   }
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'SB';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final displayName = _resolveDisplayName();
+    return ValueListenableBuilder<AuthUser?>(
+      valueListenable: AuthService.instance.currentUserNotifier,
+      builder: (context, user, _) {
+        final displayName = _resolveDisplayName(user);
+        final photoUrl = user?.profilePhotoUrl ?? '';
 
-    return Column(
+        return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         // Top row: full-width mint bar matching CatalogTopBar
@@ -200,30 +198,10 @@ class MerchantLocationHeader extends StatelessWidget {
               InkWell(
                 onTap: onAvatarTap,
                 borderRadius: BorderRadius.circular(24),
-                child: Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFFE5EFE8), Color(0xFFC8E2CF)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    border: Border.all(
-                      color: AppColors.primary.withValues(alpha: 0.25),
-                      width: 1.5,
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    _initials(displayName),
-                    style: const TextStyle(
-                      color: Color(0xFF11653E),
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                    ),
-                  ),
+                child: UserProfileAvatar(
+                  displayName: displayName,
+                  photoUrl: photoUrl,
+                  size: 44,
                 ),
               ),
               const SizedBox(width: 12),
@@ -285,6 +263,8 @@ class MerchantLocationHeader extends StatelessWidget {
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

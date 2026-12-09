@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,6 +27,9 @@ class AuthService {
   final http.Client _client;
   String? _token;
   AuthUser? _currentUser;
+  final ValueNotifier<AuthUser?> currentUserNotifier = ValueNotifier<AuthUser?>(
+    null,
+  );
 
   AuthService({http.Client? client}) : _client = client ?? http.Client();
 
@@ -33,6 +37,11 @@ class AuthService {
   AuthUser? get currentUser => _currentUser;
   bool get isAuthenticated => _token != null && _token!.isNotEmpty;
   String get role => _currentUser?.role ?? 'guest';
+
+  void _setCurrentUser(AuthUser? user) {
+    _currentUser = user;
+    currentUserNotifier.value = user;
+  }
 
   Map<String, String> get authHeaders => {
     'Accept': 'application/json',
@@ -60,6 +69,38 @@ class AuthService {
     return response;
   }
 
+  Future<http.Response> postMultipart(
+    String url, {
+    Map<String, String> fields = const {},
+    String? fileFieldName,
+    Uint8List? fileBytes,
+    String? filename,
+  }) async {
+    final request = http.MultipartRequest('POST', Uri.parse(url));
+    request.headers['Accept'] = 'application/json';
+    if (isAuthenticated) {
+      request.headers['Authorization'] = 'Token $_token';
+    }
+    request.fields.addAll(fields);
+    if (fileFieldName != null &&
+        fileBytes != null &&
+        fileBytes.isNotEmpty) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          fileFieldName,
+          fileBytes,
+          filename: (filename != null && filename.trim().isNotEmpty)
+              ? filename.trim()
+              : 'profile_photo.jpg',
+        ),
+      );
+    }
+    final streamed = await _client.send(request).timeout(_timeout);
+    final response = await http.Response.fromStream(streamed);
+    _checkUnauthorized(response.statusCode);
+    return response;
+  }
+
   Future<AuthResponse> login({
     required String username,
     required String password,
@@ -81,7 +122,7 @@ class AuthService {
         authRes.status &&
         (authRes.token?.isNotEmpty ?? false)) {
       _token = authRes.token;
-      _currentUser = authRes.user;
+      _setCurrentUser(authRes.user);
       await _persistSession();
     } else {
       await clearSessionAndStorage();
@@ -118,7 +159,7 @@ class AuthService {
     final response = await get(ApiEndpoints.accountProfile);
     final authRes = AuthResponse.fromJson(_decode(response.body));
     if (authRes.isAuthenticated && authRes.user != null) {
-      _currentUser = authRes.user;
+      _setCurrentUser(authRes.user);
       await _persistSession();
     } else {
       await clearSessionAndStorage();
@@ -154,14 +195,14 @@ class AuthService {
       }
 
       _token = savedToken;
-      _currentUser = cachedUser;
+      _setCurrentUser(cachedUser);
 
       try {
         final response = await get(ApiEndpoints.accountProfile);
         if (response.statusCode >= 200 && response.statusCode < 300) {
           final authRes = AuthResponse.fromJson(_decode(response.body));
           if (authRes.isAuthenticated && authRes.user != null) {
-            _currentUser = authRes.user;
+            _setCurrentUser(authRes.user);
             await _persistSession();
             return true;
           }
@@ -192,10 +233,20 @@ class AuthService {
 
   /// Menyegarkan `currentUser` dari server setelah aktivitas edit profil/akun
   /// tanpa menghapus sesi jika request refresh gagal.
-  Future<void> refreshCurrentUser({String? fallbackUsername}) async {
+  Future<void> refreshCurrentUser({
+    String? fallbackUsername,
+    String? fallbackProfilePhotoUrl,
+  }) async {
     final trimmed = fallbackUsername?.trim();
-    if (trimmed != null && trimmed.isNotEmpty && _currentUser != null) {
-      _currentUser = _currentUser!.copyWith(username: trimmed);
+    if (_currentUser != null &&
+        ((trimmed != null && trimmed.isNotEmpty) ||
+            fallbackProfilePhotoUrl != null)) {
+      _setCurrentUser(
+        _currentUser!.copyWith(
+          username: (trimmed != null && trimmed.isNotEmpty) ? trimmed : null,
+          profilePhotoUrl: fallbackProfilePhotoUrl,
+        ),
+      );
       await _persistSession();
     }
 
@@ -206,7 +257,13 @@ class AuthService {
       if (response.statusCode >= 200 && response.statusCode < 300) {
         final authRes = AuthResponse.fromJson(_decode(response.body));
         if (authRes.isAuthenticated && authRes.user != null) {
-          _currentUser = authRes.user;
+          final serverUser = authRes.user!;
+          final effectivePhoto = serverUser.profilePhotoUrl.isNotEmpty
+              ? serverUser.profilePhotoUrl
+              : (fallbackProfilePhotoUrl ?? '');
+          _setCurrentUser(
+            serverUser.copyWith(profilePhotoUrl: effectivePhoto),
+          );
           await _persistSession();
         }
       }
@@ -229,13 +286,13 @@ class AuthService {
 
   void clearSession() {
     _token = null;
-    _currentUser = null;
+    _setCurrentUser(null);
     unawaited(_clearPersistedSession());
   }
 
   Future<void> clearSessionAndStorage() async {
     _token = null;
-    _currentUser = null;
+    _setCurrentUser(null);
     await _clearPersistedSession();
   }
 

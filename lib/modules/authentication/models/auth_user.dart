@@ -5,6 +5,7 @@ class AuthUser {
   final String firstName;
   final String lastName;
   final String role;
+  final String profilePhotoUrl;
   final bool isStaff;
   final bool isSuperuser;
 
@@ -15,6 +16,7 @@ class AuthUser {
     required this.firstName,
     required this.lastName,
     required this.role,
+    this.profilePhotoUrl = '',
     required this.isStaff,
     required this.isSuperuser,
   });
@@ -30,6 +32,7 @@ class AuthUser {
     String? firstName,
     String? lastName,
     String? role,
+    String? profilePhotoUrl,
     bool? isStaff,
     bool? isSuperuser,
   }) {
@@ -40,6 +43,7 @@ class AuthUser {
       firstName: firstName ?? this.firstName,
       lastName: lastName ?? this.lastName,
       role: role ?? this.role,
+      profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       isStaff: isStaff ?? this.isStaff,
       isSuperuser: isSuperuser ?? this.isSuperuser,
     );
@@ -53,6 +57,7 @@ class AuthUser {
       firstName: (json['first_name'] ?? '').toString(),
       lastName: (json['last_name'] ?? '').toString(),
       role: (json['role'] ?? 'consumer').toString().toLowerCase(),
+      profilePhotoUrl: (json['profile_photo_url'] ?? '').toString().trim(),
       isStaff: json['is_staff'] == true,
       isSuperuser: json['is_superuser'] == true,
     );
@@ -65,6 +70,7 @@ class AuthUser {
     'first_name': firstName,
     'last_name': lastName,
     'role': role,
+    'profile_photo_url': profilePhotoUrl,
     'is_staff': isStaff,
     'is_superuser': isSuperuser,
   };

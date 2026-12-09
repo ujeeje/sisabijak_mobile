@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/widgets/user_profile_avatar.dart';
+import '../../authentication/models/auth_user.dart';
 import '../../authentication/services/auth_service.dart';
 
 /// Drawer navigasi yang dibuka dari tombol hamburger di pojok kiri atas
@@ -22,75 +24,51 @@ class MerchantNavigationDrawer extends StatelessWidget {
     required this.onOpenFullscreenMap,
   });
 
-  String _initials(String name) {
-    final parts = name.trim().split(RegExp(r'\s+'));
-    if (parts.isEmpty || parts.first.isEmpty) return 'SB';
-    if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
-    return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
-  }
-
   @override
   Widget build(BuildContext context) {
-    final user = AuthService.instance.currentUser;
-    final fullName = user == null
-        ? ''
-        : '${user.firstName} ${user.lastName}'.trim();
-    final name = fullName.isNotEmpty
-        ? fullName
-        : ((user?.username.trim().isNotEmpty ?? false)
-              ? user!.username.trim()
-              : 'User');
-    final email = user?.email.trim() ?? '';
+    return ValueListenableBuilder<AuthUser?>(
+      valueListenable: AuthService.instance.currentUserNotifier,
+      builder: (context, user, _) {
+        final fullName = user == null
+            ? ''
+            : '${user.firstName} ${user.lastName}'.trim();
+        final name = fullName.isNotEmpty
+            ? fullName
+            : ((user?.username.trim().isNotEmpty ?? false)
+                  ? user!.username.trim()
+                  : 'User');
+        final email = user?.email.trim() ?? '';
+        final photoUrl = user?.profilePhotoUrl ?? '';
 
-    return Drawer(
-      backgroundColor: Colors.white,
-      child: SafeArea(
-        child: Column(
-          children: [
-            InkWell(
-              onTap: () {
-                Navigator.of(context).pop();
-                onOpenProfile();
-              },
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
-                decoration: const BoxDecoration(
-                  color: Color(0xFFEAF3EC),
-                  border: Border(bottom: BorderSide(color: Color(0xFFD6E5DA))),
-                ),
-                child: Row(
-                  children: [
-                    // Avatar foto profil consumer (serasi dengan header Home)
-                    Container(
-                      width: 50,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF1F6E43), Color(0xFF3E8E5E)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.08),
-                            blurRadius: 6,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        _initials(name),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 17,
-                        ),
+        return Drawer(
+          backgroundColor: Colors.white,
+          child: SafeArea(
+            child: Column(
+              children: [
+                InkWell(
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    onOpenProfile();
+                  },
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.fromLTRB(20, 22, 20, 20),
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFEAF3EC),
+                      border: Border(
+                        bottom: BorderSide(color: Color(0xFFD6E5DA)),
                       ),
                     ),
+                    child: Row(
+                      children: [
+                        UserProfileAvatar(
+                          displayName: name,
+                          photoUrl: photoUrl,
+                          size: 50,
+                          darkVariant: true,
+                          borderColor: Colors.white,
+                          borderWidth: 2,
+                        ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -180,6 +158,8 @@ class MerchantNavigationDrawer extends StatelessWidget {
           ],
         ),
       ),
+    );
+      },
     );
   }
 }

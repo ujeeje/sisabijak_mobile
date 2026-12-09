@@ -10,6 +10,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sisabijak_mobile/common/constants/api_endpoints.dart';
 import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
+import 'package:sisabijak_mobile/common/widgets/user_profile_avatar.dart';
 import 'package:sisabijak_mobile/main.dart';
 import 'package:sisabijak_mobile/modules/authentication/screens/login_page.dart';
 import 'package:sisabijak_mobile/modules/authentication/screens/register_page.dart';
@@ -20,10 +21,12 @@ import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/consumer_profile/screens/consumer_profile_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
+import 'package:sisabijak_mobile/modules/landing/screens/home_merchant_page.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/controllers/merchant_location_controller.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/models/merchant_dashboard_stats.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/repositories/merchant_location_repository.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/services/merchant_location_api_service.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_location_header.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_stats_banner.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/models/merchant_product.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/screens/add_product_page.dart';
@@ -84,9 +87,11 @@ void main() {
   String mockUsername = 'Consumer';
   String mockRole = 'consumer';
   String mockPhoneNumber = '+628123456789';
+  String mockProfilePhotoUrl = '';
   int mockCompletedOrders = 0;
   int accountProfileRequests = 0;
   int accountProfilePostRequests = 0;
+  bool lastProfileUploadWasMultipart = false;
   bool lastProductUploadWasMultipart = false;
   String lastProductUploadBody = '';
 
@@ -122,6 +127,7 @@ void main() {
           'first_name': '',
           'last_name': '',
           'role': mockRole,
+          'profile_photo_url': mockProfilePhotoUrl,
           'is_staff': false,
           'is_superuser': false,
         },
@@ -132,32 +138,69 @@ void main() {
       if (path == Uri.parse(ApiEndpoints.accountProfile).path) {
         accountProfilePostRequests++;
       }
-      final body = jsonDecode(request.body) as Map<String, dynamic>;
-      if (body.containsKey('new_password')) {
-        payload = {
-          'success': true,
-          'message': 'Password updated successfully.',
-        };
-      } else {
-        final nextUsername = body['username']?.toString().trim();
-        if (nextUsername != null && nextUsername.isNotEmpty) {
-          mockUsername = nextUsername;
-        }
-        if (body.containsKey('phone_number')) {
-          final rawPhone = body['phone_number'].toString().trim();
-          mockPhoneNumber = rawPhone.isEmpty
-              ? ''
-              : (rawPhone.startsWith('+62') ? rawPhone : '+62$rawPhone');
-        }
+      final isMultipart =
+          request.headers['content-type']?.contains('multipart/form-data') ??
+          false;
+      lastProfileUploadWasMultipart = isMultipart;
+      if (isMultipart) {
+        final rawBody = String.fromCharCodes(request.bodyBytes);
+        final fileMatch = RegExp(r'filename="([^"]+)"').firstMatch(rawBody);
+        final uploadedName = fileMatch?.group(1) ?? 'avatar.png';
+        mockProfilePhotoUrl =
+            '${ApiEndpoints.baseUrl}/media/profile_photos/$uploadedName';
         payload = {
           'success': true,
           'message': 'Profile updated successfully.',
           'profile': {
             'username': mockUsername,
             'phone_number': mockPhoneNumber,
+            'profile_photo_url': mockProfilePhotoUrl,
             'total_orders_completed': mockCompletedOrders,
           },
+          'user': {
+            'id': 1,
+            'username': mockUsername,
+            'email': 'test@sisabijak.id',
+            'first_name': '',
+            'last_name': '',
+            'role': mockRole,
+            'profile_photo_url': mockProfilePhotoUrl,
+            'is_staff': mockRole == 'admin',
+            'is_superuser': mockRole == 'admin',
+          },
         };
+      } else {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        if (body.containsKey('new_password')) {
+          payload = {
+            'success': true,
+            'message': 'Password updated successfully.',
+          };
+        } else {
+          final nextUsername = body['username']?.toString().trim();
+          if (nextUsername != null && nextUsername.isNotEmpty) {
+            mockUsername = nextUsername;
+          }
+          if (body.containsKey('phone_number')) {
+            final rawPhone = body['phone_number'].toString().trim();
+            mockPhoneNumber = rawPhone.isEmpty
+                ? ''
+                : (rawPhone.startsWith('+62') ? rawPhone : '+62$rawPhone');
+          }
+          if (body['remove_profile_photo'] == true) {
+            mockProfilePhotoUrl = '';
+          }
+          payload = {
+            'success': true,
+            'message': 'Profile updated successfully.',
+            'profile': {
+              'username': mockUsername,
+              'phone_number': mockPhoneNumber,
+              'profile_photo_url': mockProfilePhotoUrl,
+              'total_orders_completed': mockCompletedOrders,
+            },
+          };
+        }
       }
     } else if (path == Uri.parse(ApiEndpoints.profile).path ||
         path == Uri.parse(ApiEndpoints.accountProfile).path) {
@@ -170,10 +213,12 @@ void main() {
         'role': mockRole,
         'username': mockUsername,
         'phone_number': mockPhoneNumber,
+        'profile_photo_url': mockProfilePhotoUrl,
         'total_orders_completed': mockCompletedOrders,
         'profile': {
           'username': mockUsername,
           'phone_number': mockPhoneNumber,
+          'profile_photo_url': mockProfilePhotoUrl,
           'total_orders_completed': mockCompletedOrders,
         },
         'user': {
@@ -183,8 +228,9 @@ void main() {
           'first_name': '',
           'last_name': '',
           'role': mockRole,
-          'is_staff': false,
-          'is_superuser': false,
+          'profile_photo_url': mockProfilePhotoUrl,
+          'is_staff': mockRole == 'admin',
+          'is_superuser': mockRole == 'admin',
         },
       };
     } else if (path == Uri.parse(ApiEndpoints.orderCheckout).path) {
@@ -282,9 +328,11 @@ void main() {
     mockUsername = 'Consumer';
     mockRole = 'consumer';
     mockPhoneNumber = '+628123456789';
+    mockProfilePhotoUrl = '';
     mockCompletedOrders = 0;
     accountProfileRequests = 0;
     accountProfilePostRequests = 0;
+    lastProfileUploadWasMultipart = false;
     lastProductUploadWasMultipart = false;
     lastProductUploadBody = '';
     AuthService.instance.clearSession();
@@ -1338,6 +1386,181 @@ void main() {
       expect(find.byType(MerchantOrdersPage), findsOneWidget);
       final navigator = tester.state<NavigatorState>(find.byType(Navigator));
       expect(navigator.canPop(), isFalse);
+    },
+  );
+
+  testWidgets(
+    'All roles (Consumer, Merchant, Admin) can upload/edit profile photo and sync Profile + Home avatars',
+    (tester) async {
+      final pngBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+      final fakePicker = _FakeFilePicker();
+      FilePicker.platform = fakePicker;
+
+      // 1. Consumer uploads profile photo -> Consumer Profile & Homepage Header avatar update live.
+      mockUsername = 'AyuConsumer';
+      mockRole = 'consumer';
+      await AuthService.instance.login(
+        username: 'AyuConsumer',
+        password: 'password123',
+      );
+      fakePicker.onPickFiles = (type) async => FilePickerResult([
+        PlatformFile(
+          name: 'ayu_avatar.png',
+          size: pngBytes.length,
+          bytes: pngBytes,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: const ConsumerProfilePage()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload photo'));
+      await tester.pumpAndSettle();
+      expect(find.text('ayu_avatar.png'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Save profile'));
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+
+      expect(lastProfileUploadWasMultipart, isTrue);
+      expect(
+        AuthService.instance.currentUser?.profilePhotoUrl,
+        endsWith('/media/profile_photos/ayu_avatar.png'),
+      );
+      final consumerProfileAvatar = tester.widget<UserProfileAvatar>(
+        find.byType(UserProfileAvatar),
+      );
+      expect(
+        consumerProfileAvatar.photoUrl,
+        endsWith('/media/profile_photos/ayu_avatar.png'),
+      );
+
+      // Consumer Home header reflects the same live photoUrl automatically.
+      final searchCtrl = TextEditingController();
+      addTearDown(searchCtrl.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: Scaffold(
+            body: MerchantLocationHeader(
+              searchController: searchCtrl,
+              onSearchChanged: (_) {},
+              onClearSearch: () {},
+              locationLabel: 'Depok',
+              onMenuTap: () {},
+              onLocationTap: () {},
+              onCartTap: () {},
+            ),
+          ),
+        ),
+      );
+      final homeConsumerAvatar = tester.widget<UserProfileAvatar>(
+        find.byType(UserProfileAvatar),
+      );
+      expect(
+        homeConsumerAvatar.photoUrl,
+        endsWith('/media/profile_photos/ayu_avatar.png'),
+      );
+
+      // 2. Merchant uploads photo -> Merchant Home avatar updates live.
+      mockUsername = 'RotiMerchant';
+      mockRole = 'merchant';
+      mockProfilePhotoUrl = '';
+      await AuthService.instance.login(
+        username: 'RotiMerchant',
+        password: 'password123',
+      );
+      fakePicker.onPickFiles = (type) async => FilePickerResult([
+        PlatformFile(
+          name: 'roti_logo.heic',
+          size: pngBytes.length,
+          bytes: pngBytes,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: const ConsumerProfilePage(isMerchant: true),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload photo'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save profile'));
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+
+      expect(
+        AuthService.instance.currentUser?.profilePhotoUrl,
+        endsWith('/media/profile_photos/roti_logo.heic'),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: const HomeMerchantPage()),
+      );
+      await tester.pump();
+      final merchantHomeAvatar = tester.widget<UserProfileAvatar>(
+        find.byType(UserProfileAvatar),
+      );
+      expect(
+        merchantHomeAvatar.photoUrl,
+        endsWith('/media/profile_photos/roti_logo.heic'),
+      );
+
+      // 3. Admin opens Admin profile from SimulatorBayarPage avatar & uploads photo.
+      mockUsername = 'SuperAdmin';
+      mockRole = 'admin';
+      mockProfilePhotoUrl = '';
+      await AuthService.instance.login(
+        username: 'SuperAdmin',
+        password: 'password123',
+      );
+      fakePicker.onPickFiles = (type) async => FilePickerResult([
+        PlatformFile(
+          name: 'admin_pic.png',
+          size: pngBytes.length,
+          bytes: pngBytes,
+        ),
+      ]);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: const SimulatorBayarPage(preview: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Open admin profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Admin profile'), findsOneWidget);
+
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload photo'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Save profile'));
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+
+      expect(
+        AuthService.instance.currentUser?.profilePhotoUrl,
+        endsWith('/media/profile_photos/admin_pic.png'),
+      );
+      final adminProfileAvatar = tester.widget<UserProfileAvatar>(
+        find.byType(UserProfileAvatar),
+      );
+      expect(
+        adminProfileAvatar.photoUrl,
+        endsWith('/media/profile_photos/admin_pic.png'),
+      );
     },
   );
 }
