@@ -11,7 +11,6 @@ import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../catalog/widgets/product_card.dart';
-import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
@@ -21,7 +20,12 @@ import 'qr_scanner_page.dart';
 
 class MerchantOrdersPage extends StatefulWidget {
   final bool preview;
-  const MerchantOrdersPage({super.key, this.preview = OrderPreview.enabled});
+  final bool embeddedInShell;
+  const MerchantOrdersPage({
+    super.key,
+    this.preview = OrderPreview.enabled,
+    this.embeddedInShell = false,
+  });
 
   @override
   State<MerchantOrdersPage> createState() => _MerchantOrdersPageState();
@@ -462,6 +466,30 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.embeddedInShell && !widget.preview) {
+      final theme = Theme.of(context);
+      return Theme(
+        data: theme.copyWith(
+          scaffoldBackgroundColor: OrderColors.white,
+          primaryColor: OrderColors.primary,
+          colorScheme: theme.colorScheme.copyWith(
+            primary: OrderColors.primary,
+            onPrimary: OrderColors.white,
+            surface: OrderColors.white,
+            onSurface: OrderColors.ink,
+          ),
+          textTheme: theme.textTheme.apply(
+            bodyColor: OrderColors.ink,
+            displayColor: OrderColors.ink,
+          ),
+        ),
+        child: ColoredBox(
+          color: OrderColors.white,
+          child: _buildFigmaMerchantBody(context),
+        ),
+      );
+    }
+
     const heading = OrderPageHeading(
       'Incoming Orders',
       'Manage orders and validate QR codes at pickup.',
@@ -505,22 +533,15 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
             : MerchantBottomNav(
                 currentIndex: 2,
                 onTap: (index) {
-                  final Widget? page = switch (index) {
-                    0 => const HomeMerchantPage(),
-                    1 => const MyProductsPage(),
-                    3 => const ConsumerProfilePage(isMerchant: true),
-                    _ => null,
-                  };
-                  if (page != null) {
-                    Navigator.pushReplacement(
-                      context,
-                      buildBottomTabSlideRoute(
-                        page: page,
-                        fromIndex: 2,
-                        toIndex: index,
-                      ),
-                    );
-                  }
+                  if (index == 2 || index < 0 || index > 3) return;
+                  Navigator.pushReplacement(
+                    context,
+                    buildBottomTabSlideRoute(
+                      page: HomeMerchantPage(initialIndex: index),
+                      fromIndex: 2,
+                      toIndex: index,
+                    ),
+                  );
                 },
               ),
       ),

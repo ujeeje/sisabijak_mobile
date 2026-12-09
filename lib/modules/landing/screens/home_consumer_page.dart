@@ -1,12 +1,23 @@
 import 'package:flutter/material.dart';
 
-import '../../merchant_location/screens/merchant_map_page.dart';
+import '../../merchant_location/controllers/merchant_location_controller.dart';
+import 'consumer_main_shell.dart';
 
 class HomeConsumerPage extends StatelessWidget {
-  const HomeConsumerPage({super.key});
+  final int initialIndex;
+  final MerchantLocationController? mapController;
+
+  const HomeConsumerPage({
+    super.key,
+    this.initialIndex = 0,
+    this.mapController,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const MerchantMapPage();
+    return ConsumerMainShell(
+      initialIndex: initialIndex,
+      mapController: mapController,
+    );
   }
 }

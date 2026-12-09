@@ -26,6 +26,7 @@ import 'package:sisabijak_mobile/modules/landing/screens/home_merchant_page.dart
 import 'package:sisabijak_mobile/modules/merchant_location/controllers/merchant_location_controller.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/models/merchant_dashboard_stats.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/repositories/merchant_location_repository.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/screens/merchant_map_page.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/services/merchant_location_api_service.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_location_header.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_stats_banner.dart';
@@ -1644,6 +1645,173 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byKey(const ValueKey('tab-1')), findsOneWidget);
       expect(find.byKey(const ValueKey('tab-2')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Consumer & Merchant shells keep top bar and bottom navbar fixed while sliding only body left/right',
+    (tester) async {
+      // 1. Consumer shell: Home (0) -> Profile (3) -> Catalog (1)
+      mockUsername = 'BurhanConsumer';
+      mockRole = 'consumer';
+      await AuthService.instance.login(
+        username: 'BurhanConsumer',
+        password: 'password123',
+      );
+
+      final shellMapClient = MockClient((request) async {
+        if (request.url.path == Uri.parse(ApiEndpoints.landing).path) {
+          return http.Response(
+            jsonEncode({
+              'daily_deals': [],
+              'nearby_merchants': [],
+              'environment_stats': {
+                'available_packages': 2,
+                'active_merchants': 4,
+                'new_merchants': 1,
+                'max_discount_percent': 50,
+                'estimated_co2_saved_kg': 5.0,
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response(
+          '[]',
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      });
+      final fakeMapRepo = MerchantLocationRepository(
+        apiService: MerchantLocationApiService(client: shellMapClient),
+      );
+      final consumerMapController = MerchantLocationController(
+        repository: fakeMapRepo,
+      );
+      addTearDown(consumerMapController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: HomeConsumerPage(mapController: consumerMapController),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch left -> right: Home (0) -> Profile (3)
+      await tester.tap(find.text('Profile'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('consumer-shell-top-bar')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('consumer-shell-bottom-nav')))
+            .dx,
+        0.0,
+      );
+      expect(tester.getTopLeft(find.byType(MerchantMapPage)).dx, lessThan(0.0));
+      expect(
+        tester.getTopLeft(find.byType(ConsumerProfilePage)).dx,
+        greaterThan(0.0),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch right -> left: Profile (3) -> Orders (2)
+      await tester.tap(find.text('Orders'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('consumer-shell-top-bar')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('consumer-shell-bottom-nav')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester.getTopLeft(find.byType(ConsumerProfilePage)).dx,
+        greaterThan(0.0),
+      );
+      expect(tester.getTopLeft(find.byType(MyOrdersPage)).dx, lessThan(0.0));
+      await tester.pumpAndSettle();
+
+      // 2. Merchant shell: Home (0) -> Products (1) -> Home (0)
+      mockUsername = 'CasaPasta';
+      mockRole = 'merchant';
+      await AuthService.instance.login(
+        username: 'CasaPasta',
+        password: 'password123',
+      );
+      final merchantMapController = MerchantLocationController(
+        repository: fakeMapRepo,
+      );
+      addTearDown(merchantMapController.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: HomeMerchantPage(controller: merchantMapController),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch left -> right: Home (0) -> Products (1)
+      await tester.tap(find.text('Products'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('merchant-shell-top-bar')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('merchant-shell-bottom-nav')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester.getTopLeft(find.byType(MyProductsPage)).dx,
+        greaterThan(0.0),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch right -> left: Products (1) -> Home (0)
+      await tester.tap(find.text('Home'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('merchant-shell-top-bar')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester
+            .getTopLeft(find.byKey(const ValueKey('merchant-shell-bottom-nav')))
+            .dx,
+        0.0,
+      );
+      expect(
+        tester.getTopLeft(find.byType(MyProductsPage)).dx,
+        greaterThan(0.0),
+      );
+      await tester.pumpAndSettle();
     },
   );
 }

@@ -11,13 +11,9 @@ import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../../common/widgets/user_profile_avatar.dart';
-import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
-import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
-import '../../order/screens/merchant_orders_page.dart';
-import '../../order/screens/my_orders_page.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
@@ -357,26 +353,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
       }
       return;
     }
-    final page = widget.isMerchant
-        ? switch (index) {
-            0 => const HomeMerchantPage(),
-            1 => const MyProductsPage(),
-            2 => const MerchantOrdersPage(),
-            _ => null,
-          }
-        : switch (index) {
-            0 => const HomeConsumerPage(),
-            1 => const CatalogPage(),
-            2 => const MyOrdersPage(),
-            _ => null,
-          };
-    if (page != null) {
-      Navigator.pushAndRemoveUntil(
-        context,
-        buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
-        (route) => false,
-      );
-    }
+    if (index < 0 || index > 3) return;
+    final Widget page = widget.isMerchant
+        ? HomeMerchantPage(initialIndex: index)
+        : HomeConsumerPage(initialIndex: index);
+    Navigator.pushAndRemoveUntil(
+      context,
+      buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
+      (route) => false,
+    );
   }
 
   @override

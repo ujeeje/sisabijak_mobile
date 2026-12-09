@@ -10,24 +10,22 @@ import '../../authentication/screens/logout_page.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../../common/widgets/user_profile_avatar.dart';
-import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
-import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
-import '../../order/screens/merchant_orders_page.dart';
-import '../../order/screens/my_orders_page.dart';
 import '../widgets/consumer_profile_header.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatefulWidget {
   final bool isMerchant;
   final bool isAdmin;
+  final bool embeddedInShell;
 
   const ConsumerProfilePage({
     super.key,
     this.isMerchant = false,
     this.isAdmin = false,
+    this.embeddedInShell = false,
   });
 
   @override
@@ -198,30 +196,236 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
   }
 
   void openConsumerTab(int index) {
-    if (index == 3) return;
-    final page = widget.isMerchant
-        ? switch (index) {
-            0 => const HomeMerchantPage(),
-            1 => const MyProductsPage(),
-            2 => const MerchantOrdersPage(),
-            _ => null,
-          }
-        : switch (index) {
-            0 => const HomeConsumerPage(),
-            1 => const CatalogPage(),
-            2 => const MyOrdersPage(),
-            _ => null,
-          };
-    if (page != null) {
-      Navigator.pushReplacement(
-        context,
-        buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
-      );
-    }
+    if (index == 3 || index < 0 || index > 3) return;
+    final Widget page = widget.isMerchant
+        ? HomeMerchantPage(initialIndex: index)
+        : HomeConsumerPage(initialIndex: index);
+    Navigator.pushReplacement(
+      context,
+      buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final profileBody = RefreshIndicator(
+      onRefresh: fetchProfile,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              widget.isAdmin ? 'Admin profile' : 'My profile',
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: darkGreen,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              widget.isAdmin
+                  ? 'Manage your admin profile photo and account settings.'
+                  : 'View your orders and your impact on reducing food waste.',
+              style: const TextStyle(fontSize: 13, color: Color(0xFF404840)),
+            ),
+            const SizedBox(height: 20),
+            if (isLoading)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(36),
+                  child: CircularProgressIndicator(color: green),
+                ),
+              )
+            else if (errorMessage != null)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: Colors.red.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    const Icon(Icons.error_outline, color: Colors.red),
+                    const SizedBox(height: 8),
+                    Text(errorMessage!, textAlign: TextAlign.center),
+                    TextButton(
+                      onPressed: fetchProfile,
+                      child: const Text('Try again'),
+                    ),
+                  ],
+                ),
+              )
+            else ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF9DBE9B), Color(0xFFD9E8D6)],
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        UserProfileAvatar(
+                          displayName: username,
+                          photoUrl: profilePhotoUrl,
+                          size: 58,
+                          darkVariant: true,
+                          borderColor: Colors.white,
+                          borderWidth: 2,
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: _profileIdentity('Username', username),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _profileIdentity(
+                                  widget.isAdmin ? 'Role' : 'Phone number',
+                                  widget.isAdmin
+                                      ? 'Admin'
+                                      : (phoneNumber == '-'
+                                            ? 'Not provided'
+                                            : phoneNumber),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (!widget.isAdmin) ...[
+                      const Divider(height: 22, color: Color(0x55708A70)),
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Completed orders',
+                              style: TextStyle(fontSize: 12, color: darkGreen),
+                            ),
+                          ),
+                          Text(
+                            statValue(['total_orders_completed']),
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.bold,
+                              color: darkGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: paleGreen,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Account settings',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: darkGreen,
+                      ),
+                    ),
+                    const SizedBox(height: 5),
+                    const Text(
+                      'Update your photo, details, or password.',
+                      style: TextStyle(fontSize: 12, color: Color(0xFF536653)),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: OutlinedButton(
+                        onPressed: () async {
+                          final result = await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => EditProfilePage(
+                                isMerchant: widget.isMerchant,
+                                isAdmin: widget.isAdmin,
+                              ),
+                            ),
+                          );
+                          if (result == true) fetchProfile();
+                        },
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.black,
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: darkGreen),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        child: const Text(
+                          'Edit profile',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 42,
+                      child: FilledButton(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LogoutPage()),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.figmaDangerRed,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(11),
+                          ),
+                        ),
+                        child: const Text(
+                          'Logout',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (widget.embeddedInShell) {
+      return profileBody;
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -273,244 +477,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
               )
             else
               ConsumerProfileHeader(showLogout: widget.isMerchant),
-            Expanded(
-              child: RefreshIndicator(
-                onRefresh: fetchProfile,
-                child: SingleChildScrollView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.isAdmin ? 'Admin profile' : 'My profile',
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: darkGreen,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text(
-                        widget.isAdmin
-                            ? 'Manage your admin profile photo and account settings.'
-                            : 'View your orders and your impact on reducing food waste.',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF404840),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      if (isLoading)
-                        const Center(
-                          child: Padding(
-                            padding: EdgeInsets.all(36),
-                            child: CircularProgressIndicator(color: green),
-                          ),
-                        )
-                      else if (errorMessage != null)
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Colors.red.shade50,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: Column(
-                            children: [
-                              const Icon(
-                                Icons.error_outline,
-                                color: Colors.red,
-                              ),
-                              const SizedBox(height: 8),
-                              Text(errorMessage!, textAlign: TextAlign.center),
-                              TextButton(
-                                onPressed: fetchProfile,
-                                child: const Text('Try again'),
-                              ),
-                            ],
-                          ),
-                        )
-                      else ...[
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFF9DBE9B), Color(0xFFD9E8D6)],
-                            ),
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            children: [
-                              Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  UserProfileAvatar(
-                                    displayName: username,
-                                    photoUrl: profilePhotoUrl,
-                                    size: 58,
-                                    darkVariant: true,
-                                    borderColor: Colors.white,
-                                    borderWidth: 2,
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Row(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Expanded(
-                                          child: _profileIdentity(
-                                            'Username',
-                                            username,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 8),
-                                        Expanded(
-                                          child: _profileIdentity(
-                                            widget.isAdmin
-                                                ? 'Role'
-                                                : 'Phone number',
-                                            widget.isAdmin
-                                                ? 'Admin'
-                                                : (phoneNumber == '-'
-                                                      ? 'Not provided'
-                                                      : phoneNumber),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              if (!widget.isAdmin) ...[
-                                const Divider(
-                                  height: 22,
-                                  color: Color(0x55708A70),
-                                ),
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: Text(
-                                        'Completed orders',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: darkGreen,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      statValue(['total_orders_completed']),
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
-                                        color: darkGreen,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: paleGreen,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Account settings',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.bold,
-                                  color: darkGreen,
-                                ),
-                              ),
-                              const SizedBox(height: 5),
-                              const Text(
-                                'Update your photo, details, or password.',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF536653),
-                                ),
-                              ),
-                              const SizedBox(height: 12),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 42,
-                                child: OutlinedButton(
-                                  onPressed: () async {
-                                    final result = await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (_) => EditProfilePage(
-                                          isMerchant: widget.isMerchant,
-                                          isAdmin: widget.isAdmin,
-                                        ),
-                                      ),
-                                    );
-                                    if (result == true) fetchProfile();
-                                  },
-                                  style: OutlinedButton.styleFrom(
-                                    foregroundColor: Colors.black,
-                                    backgroundColor: Colors.white,
-                                    side: const BorderSide(color: darkGreen),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Edit profile',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(height: 10),
-                              SizedBox(
-                                width: double.infinity,
-                                height: 42,
-                                child: FilledButton(
-                                  onPressed: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const LogoutPage(),
-                                    ),
-                                  ),
-                                  style: FilledButton.styleFrom(
-                                    backgroundColor: AppColors.figmaDangerRed,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(11),
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'Logout',
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: profileBody),
           ],
         ),
       ),

@@ -21,6 +21,7 @@ class MerchantLocationHeader extends StatelessWidget {
   final VoidCallback onCartTap;
   final VoidCallback? onAvatarTap;
   final bool showLogo;
+  final bool showTopBar;
 
   const MerchantLocationHeader({
     super.key,
@@ -33,6 +34,7 @@ class MerchantLocationHeader extends StatelessWidget {
     required this.onCartTap,
     this.onAvatarTap,
     this.showLogo = false,
+    this.showTopBar = true,
   });
 
   String _resolveDisplayName(AuthUser? user) {
@@ -54,143 +56,144 @@ class MerchantLocationHeader extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top row: full-width mint bar matching CatalogTopBar
-            Container(
-              width: double.infinity,
-              color: AppColors.figmaMintTopBar,
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-              child: Row(
-                children: [
-                  if (showLogo)
-                    _TopLogoButton(onTap: onMenuTap)
-                  else
-                    _TopSquareButton(
-                      icon: Icons.menu_rounded,
-                      tooltip: 'Open navigation menu',
-                      onTap: onMenuTap,
-                    ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Container(
-                      height: 36,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(
-                        color: AppColors.figmaPinePrimary,
-                        borderRadius: BorderRadius.circular(12),
+            if (showTopBar)
+              // Top row: full-width mint bar matching CatalogTopBar
+              Container(
+                width: double.infinity,
+                color: AppColors.figmaMintTopBar,
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Row(
+                  children: [
+                    if (showLogo)
+                      _TopLogoButton(onTap: onMenuTap)
+                    else
+                      _TopSquareButton(
+                        icon: Icons.menu_rounded,
+                        tooltip: 'Open navigation menu',
+                        onTap: onMenuTap,
                       ),
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.search,
-                            size: 16,
-                            color: AppColors.figmaPlaceholderSearch,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: TextField(
-                              controller: searchController,
-                              onChanged: onSearchChanged,
-                              onSubmitted: (query) {
-                                final trimmed = query.trim();
-                                if (trimmed.isEmpty) return;
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        CatalogPage(initialQuery: trimmed),
-                                  ),
-                                );
-                              },
-                              textInputAction: TextInputAction.search,
-                              cursorColor: AppColors.figmaWhite,
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.figmaWhite,
-                              ),
-                              decoration: InputDecoration(
-                                hintText: 'Search here',
-                                hintStyle: const TextStyle(
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: AppColors.figmaPinePrimary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.search,
+                              size: 16,
+                              color: AppColors.figmaPlaceholderSearch,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: searchController,
+                                onChanged: onSearchChanged,
+                                onSubmitted: (query) {
+                                  final trimmed = query.trim();
+                                  if (trimmed.isEmpty) return;
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) =>
+                                          CatalogPage(initialQuery: trimmed),
+                                    ),
+                                  );
+                                },
+                                textInputAction: TextInputAction.search,
+                                cursorColor: AppColors.figmaWhite,
+                                style: const TextStyle(
                                   fontSize: 13,
-                                  color: AppColors.figmaPlaceholderSearch,
+                                  color: AppColors.figmaWhite,
                                 ),
-                                suffixIcon: searchController.text.isNotEmpty
-                                    ? IconButton(
-                                        icon: const Icon(
-                                          Icons.close_rounded,
-                                          size: 16,
-                                          color:
-                                              AppColors.figmaPlaceholderSearch,
-                                        ),
-                                        padding: EdgeInsets.zero,
-                                        constraints: const BoxConstraints(),
-                                        onPressed: onClearSearch,
-                                      )
-                                    : null,
-                                border: InputBorder.none,
-                                isDense: true,
-                                contentPadding: EdgeInsets.zero,
+                                decoration: InputDecoration(
+                                  hintText: 'Search here',
+                                  hintStyle: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.figmaPlaceholderSearch,
+                                  ),
+                                  suffixIcon: searchController.text.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(
+                                            Icons.close_rounded,
+                                            size: 16,
+                                            color: AppColors
+                                                .figmaPlaceholderSearch,
+                                          ),
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(),
+                                          onPressed: onClearSearch,
+                                        )
+                                      : null,
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  ListenableBuilder(
-                    listenable: CartDraft.instance,
-                    builder: (context, _) {
-                      final int totalQty = CartDraft.instance.items.fold(
-                        0,
-                        (sum, item) => sum + item.quantity,
-                      );
+                    const SizedBox(width: 10),
+                    ListenableBuilder(
+                      listenable: CartDraft.instance,
+                      builder: (context, _) {
+                        final int totalQty = CartDraft.instance.items.fold(
+                          0,
+                          (sum, item) => sum + item.quantity,
+                        );
 
-                      return Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          _TopSquareButton(
-                            icon: Icons.shopping_cart_outlined,
-                            tooltip: 'Open Cart',
-                            onTap: onCartTap,
-                          ),
-                          if (totalQty > 0)
-                            Positioned(
-                              top: -5,
-                              right: -5,
-                              child: Container(
-                                constraints: const BoxConstraints(
-                                  minWidth: 19,
-                                  minHeight: 19,
-                                ),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 4,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.figmaForestBrand,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: Colors.white,
-                                    width: 1.5,
+                        return Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            _TopSquareButton(
+                              icon: Icons.shopping_cart_outlined,
+                              tooltip: 'Open Cart',
+                              onTap: onCartTap,
+                            ),
+                            if (totalQty > 0)
+                              Positioned(
+                                top: -5,
+                                right: -5,
+                                child: Container(
+                                  constraints: const BoxConstraints(
+                                    minWidth: 19,
+                                    minHeight: 19,
                                   ),
-                                ),
-                                alignment: Alignment.center,
-                                child: Text(
-                                  totalQty > 99 ? '99+' : '$totalQty',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w700,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.figmaForestBrand,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    totalQty > 99 ? '99+' : '$totalQty',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                ],
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
               ),
-            ),
             const SizedBox(height: 12),
 
             // Baris 2: Avatar + Sapaan + Lokasi Aktif

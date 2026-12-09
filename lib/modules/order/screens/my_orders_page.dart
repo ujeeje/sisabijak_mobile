@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -10,7 +11,6 @@ import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../catalog/screens/product_detail_page.dart';
 import '../../catalog/widgets/catalog_ui.dart';
-import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../models/order_preview.dart';
 import '../utils/claim_qr_generator.dart';
@@ -22,7 +22,17 @@ import 'payment_page.dart';
 
 class MyOrdersPage extends StatefulWidget {
   final bool preview;
-  const MyOrdersPage({super.key, this.preview = OrderPreview.enabled});
+  final bool embeddedInShell;
+  final ValueListenable<String>? externalSearchQuery;
+  final ValueChanged<int>? onSwitchTab;
+
+  const MyOrdersPage({
+    super.key,
+    this.preview = OrderPreview.enabled,
+    this.embeddedInShell = false,
+    this.externalSearchQuery,
+    this.onSwitchTab,
+  });
 
   @override
   State<MyOrdersPage> createState() => _MyOrdersPageState();
@@ -50,8 +60,19 @@ class _MyOrdersPageState extends State<MyOrdersPage>
     super.initState();
     _tabs = TabController(length: 2, vsync: this)..addListener(_refreshView);
     _searchController.addListener(_refreshView);
+    widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
+    if (widget.externalSearchQuery != null) {
+      _searchController.text = widget.externalSearchQuery!.value;
+    }
     // The Figma preview never reads or changes a real account's orders.
     if (!widget.preview) _loadOrders();
+  }
+
+  void _onExternalSearchChanged() {
+    final next = widget.externalSearchQuery?.value ?? '';
+    if (_searchController.text != next) {
+      _searchController.text = next;
+    }
   }
 
   void _refreshView() {
@@ -61,6 +82,10 @@ class _MyOrdersPageState extends State<MyOrdersPage>
   @override
   void didUpdateWidget(covariant MyOrdersPage oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.externalSearchQuery != widget.externalSearchQuery) {
+      oldWidget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
+      widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
+    }
     if (oldWidget.preview != widget.preview) {
       _searchController.clear();
       _appliedStatus = 'all';
@@ -70,6 +95,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
 
   @override
   void dispose() {
+    widget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
     _tabs.dispose();
     _searchController.dispose();
     super.dispose();
@@ -519,12 +545,18 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                           filtered:
                               searching || (history && _appliedStatus != 'all'),
                           history: history,
-                          onStartShopping: () => Navigator.pushReplacement(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => const CatalogPage(),
-                            ),
-                          ),
+                          onStartShopping: () {
+                            if (widget.onSwitchTab != null) {
+                              widget.onSwitchTab!(1);
+                              return;
+                            }
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const CatalogPage(),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ),
@@ -549,6 +581,95 @@ class _MyOrdersPageState extends State<MyOrdersPage>
   @override
   Widget build(BuildContext context) {
     final activeCount = widget.preview ? 1 : _activeOrders.length;
+    final bodyContent = Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: OrderText(
+                          'My Orders',
+                          size: 24,
+                          bold: true,
+                          color: OrderColors.dark,
+                          height: 1.15,
+                        ),
+                      ),
+                      if (_history && !widget.preview && _orders.isNotEmpty)
+                        IconButton(
+                          tooltip: 'Filter order status',
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(),
+                          visualDensity: VisualDensity.compact,
+                          onPressed: _showStatusFilter,
+                          icon: Icon(
+                            _appliedStatus == 'all'
+                                ? Icons.filter_list
+                                : Icons.filter_list_alt,
+                            color: OrderColors.dark,
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  OrderTabs(
+                    controller: _tabs,
+                    tabs: [
+                      Tab(
+                        height: 36,
+                        text: activeCount == 0
+                            ? 'Active'
+                            : 'Active ($activeCount)',
+                      ),
+                      const Tab(height: 36, text: 'History'),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: TabBarView(
+                controller: _tabs,
+                children: [
+                  _orderList(history: false),
+                  _orderList(history: true),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (widget.embeddedInShell) {
+      final theme = Theme.of(context);
+      return Theme(
+        data: theme.copyWith(
+          scaffoldBackgroundColor: OrderColors.white,
+          primaryColor: OrderColors.primary,
+          colorScheme: theme.colorScheme.copyWith(
+            primary: OrderColors.primary,
+            onPrimary: OrderColors.white,
+            surface: OrderColors.white,
+            onSurface: OrderColors.ink,
+          ),
+          textTheme: theme.textTheme.apply(
+            bodyColor: OrderColors.ink,
+            displayColor: OrderColors.ink,
+          ),
+        ),
+        child: ColoredBox(color: OrderColors.white, child: bodyContent),
+      );
+    }
+
     return OrderScaffold(
       onBack: () => orderGoBack(context, const HomeConsumerPage()),
       topBar: ColoredBox(
@@ -565,92 +686,19 @@ class _MyOrdersPageState extends State<MyOrdersPage>
           ),
         ),
       ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const Expanded(
-                          child: OrderText(
-                            'My Orders',
-                            size: 24,
-                            bold: true,
-                            color: OrderColors.dark,
-                            height: 1.15,
-                          ),
-                        ),
-                        if (_history && !widget.preview && _orders.isNotEmpty)
-                          IconButton(
-                            tooltip: 'Filter order status',
-                            padding: EdgeInsets.zero,
-                            constraints: const BoxConstraints(),
-                            visualDensity: VisualDensity.compact,
-                            onPressed: _showStatusFilter,
-                            icon: Icon(
-                              _appliedStatus == 'all'
-                                  ? Icons.filter_list
-                                  : Icons.filter_list_alt,
-                              color: OrderColors.dark,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    OrderTabs(
-                      controller: _tabs,
-                      tabs: [
-                        Tab(
-                          height: 36,
-                          text: activeCount == 0
-                              ? 'Active'
-                              : 'Active ($activeCount)',
-                        ),
-                        const Tab(height: 36, text: 'History'),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: TabBarView(
-                  controller: _tabs,
-                  children: [
-                    _orderList(history: false),
-                    _orderList(history: true),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      body: bodyContent,
       bottomNavigationBar: ConsumerBottomNav(
         currentIndex: 2,
         onTap: (index) {
-          final Widget? page = switch (index) {
-            0 => const HomeConsumerPage(),
-            1 => const CatalogPage(),
-            3 => const ConsumerProfilePage(),
-            _ => null,
-          };
-          if (page != null) {
-            Navigator.pushReplacement(
-              context,
-              buildBottomTabSlideRoute(
-                page: page,
-                fromIndex: 2,
-                toIndex: index,
-              ),
-            );
-          }
+          if (index == 2 || index < 0 || index > 3) return;
+          Navigator.pushReplacement(
+            context,
+            buildBottomTabSlideRoute(
+              page: HomeConsumerPage(initialIndex: index),
+              fromIndex: 2,
+              toIndex: index,
+            ),
+          );
         },
       ),
     );
