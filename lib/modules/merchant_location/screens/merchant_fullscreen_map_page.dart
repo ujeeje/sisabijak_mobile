@@ -6,6 +6,7 @@ import '../../../common/constants/colors.dart';
 import '../config/maps_config.dart';
 import '../controllers/merchant_location_controller.dart';
 import '../models/merchant_location.dart';
+import '../services/device_location_service.dart';
 import '../widgets/merchant_google_map_card.dart';
 
 /// Halaman Peta Layar Penuh berbasis OpenStreetMap agar user dapat menjelajahi
@@ -137,10 +138,55 @@ class _MerchantFullscreenMapPageState extends State<MerchantFullscreenMapPage> {
                   onDetailsTap: () {},
                   onZoomIn: () => _zoomBy(1.0),
                   onZoomOut: () => _zoomBy(-1.0),
-                  onRecenter: () => _moveCamera(
-                    widget.controller.selectedArea.latLng,
-                    zoom: _zoomForRadius(widget.controller.selectedRadiusKm),
-                  ),
+                  onRecenter: () async {
+                    final result = await widget.controller.useCurrentLocation();
+                    if (!context.mounted) return;
+                    if (result.isSuccess) {
+                      _moveCamera(
+                        widget.controller.selectedArea.latLng,
+                        zoom: _zoomForRadius(
+                          widget.controller.selectedRadiusKm,
+                        ),
+                      );
+                    } else {
+                      _moveCamera(
+                        widget.controller.selectedArea.latLng,
+                        zoom: _zoomForRadius(
+                          widget.controller.selectedRadiusKm,
+                        ),
+                      );
+                      if (result.message != null) {
+                        final canOpenSettings =
+                            result.status ==
+                                DeviceLocationStatus.serviceDisabled ||
+                            result.status ==
+                                DeviceLocationStatus.permissionDeniedForever;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            behavior: SnackBarBehavior.floating,
+                            backgroundColor: AppColors.figmaDangerRed,
+                            content: Text(result.message!),
+                            action: canOpenSettings
+                                ? SnackBarAction(
+                                    label: 'Settings',
+                                    textColor: Colors.white,
+                                    onPressed: () {
+                                      if (result.status ==
+                                          DeviceLocationStatus
+                                              .serviceDisabled) {
+                                        widget.controller
+                                            .openLocationSettings();
+                                      } else {
+                                        widget.controller.openAppSettings();
+                                      }
+                                    },
+                                  )
+                                : null,
+                          ),
+                        );
+                      }
+                    }
+                  },
                 ),
               ),
 

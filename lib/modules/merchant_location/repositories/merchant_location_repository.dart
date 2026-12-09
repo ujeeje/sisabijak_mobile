@@ -42,6 +42,8 @@ abstract class IMerchantLocationRepository {
 
   Future<List<UserArea>> searchAreas(String query);
 
+  Future<String?> reverseGeocode(LatLng coordinates);
+
   Future<RouteEstimate> getRouteEstimate({
     required LatLng origin,
     required LatLng destination,
@@ -329,6 +331,11 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       return area.label.toLowerCase().contains(trimmed) ||
           area.sublabel.toLowerCase().contains(trimmed);
     }).toList();
+  }
+
+  @override
+  Future<String?> reverseGeocode(LatLng coordinates) {
+    return _mapsApiService.reverseGeocode(coordinates);
   }
 
   @override

@@ -19,6 +19,8 @@ import '../config/maps_config.dart';
 import '../controllers/merchant_location_controller.dart';
 import '../models/merchant_location.dart';
 import '../models/merchant_menu_item.dart';
+import '../models/user_area.dart';
+import '../services/device_location_service.dart';
 import '../widgets/location_picker_sheet.dart';
 import '../widgets/merchant_google_map_card.dart';
 import '../widgets/merchant_location_header.dart';
@@ -65,12 +67,15 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
   final ScrollController _pageScrollController = ScrollController();
   final TextEditingController _searchController = TextEditingController();
   final MapController _mapController = MapController();
+  LatLng? _lastCenteredLatLng;
 
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? MerchantLocationController();
+    _lastCenteredLatLng = _controller.selectedArea.latLng;
+    _controller.addListener(_onControllerUpdated);
     widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
     if (widget.externalSearchQuery != null) {
       _controller.setSearchQuery(widget.externalSearchQuery!.value);
@@ -78,6 +83,21 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
     if (_ownsController ||
         (_controller.filteredMerchants.isEmpty && !_controller.isLoading)) {
       _controller.initialize();
+    }
+  }
+
+  void _onControllerUpdated() {
+    if (!mounted) return;
+    final areaLatLng = _controller.selectedArea.latLng;
+    if (_lastCenteredLatLng != areaLatLng) {
+      _lastCenteredLatLng = areaLatLng;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _moveCamera(
+          areaLatLng,
+          zoom: _zoomForRadius(_controller.selectedRadiusKm),
+        );
+      });
     }
   }
 
@@ -97,6 +117,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerUpdated);
     widget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
     _pageScrollController.dispose();
     _searchController.dispose();
@@ -119,12 +140,63 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
     return 12.8;
   }
 
+  Future<UserArea?> _detectCurrentLocation({bool showFeedback = true}) async {
+    final result = await _controller.useCurrentLocation();
+    if (!mounted) return null;
+
+    if (result.isSuccess) {
+      final area = _controller.selectedArea;
+      _moveCamera(
+        area.latLng,
+        zoom: _zoomForRadius(_controller.selectedRadiusKm),
+      );
+      if (showFeedback) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF11653E),
+            content: Text('Location updated to ${area.label}.'),
+          ),
+        );
+      }
+      return area;
+    }
+
+    if (showFeedback && result.message != null) {
+      final canOpenSettings =
+          result.status == DeviceLocationStatus.serviceDisabled ||
+          result.status == DeviceLocationStatus.permissionDeniedForever;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.figmaDangerRed,
+          content: Text(result.message!),
+          action: canOpenSettings
+              ? SnackBarAction(
+                  label: 'Settings',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    if (result.status == DeviceLocationStatus.serviceDisabled) {
+                      _controller.openLocationSettings();
+                    } else {
+                      _controller.openAppSettings();
+                    }
+                  },
+                )
+              : null,
+        ),
+      );
+    }
+    return null;
+  }
+
   Future<void> _openLocationPicker() async {
     final picked = await LocationPickerSheet.show(
       context,
       currentArea: _controller.selectedArea,
       presetAreas: _controller.presetAreas,
       onSearchAreas: _controller.searchAreas,
+      onUseCurrentLocation: () => _detectCurrentLocation(),
     );
 
     if (picked == null) return;
@@ -401,6 +473,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
                         onMapStyleChanged: _controller.setMapStyle,
                         onMerchantTapped: _handleMerchantPinTapped,
                         onDetailsTap: _handleSelectedMerchantDetails,
+                        onRecenter: () => _detectCurrentLocation(),
                         onExpandFullscreen: _openFullscreenMap,
                       ),
 

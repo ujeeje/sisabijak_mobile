@@ -273,8 +273,27 @@ class MerchantGoogleMapCard extends StatelessWidget {
                       ],
                     ],
                   )
-                : (onExpandFullscreen != null
-                      ? Material(
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (onRecenter != null) ...[
+                        Material(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          elevation: 2,
+                          shadowColor: Colors.black.withValues(alpha: 0.12),
+                          child: _MapIconButton(
+                            icon: Icons.my_location_rounded,
+                            iconColor: const Color(0xFF11653E),
+                            tooltip: 'Use current GPS location',
+                            onTap: onRecenter!,
+                          ),
+                        ),
+                        if (onExpandFullscreen != null)
+                          const SizedBox(width: 6),
+                      ],
+                      if (onExpandFullscreen != null)
+                        Material(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
                           elevation: 2,
@@ -303,8 +322,9 @@ class MerchantGoogleMapCard extends StatelessWidget {
                               ),
                             ),
                           ),
-                        )
-                      : const SizedBox.shrink()),
+                        ),
+                    ],
+                  ),
           ),
 
           // === Floating Card Merchant Terpilih di Bawah Peta ===

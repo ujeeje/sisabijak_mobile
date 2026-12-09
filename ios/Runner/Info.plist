@@ -28,6 +28,8 @@
 	<true/>
 	<key>NSCameraUsageDescription</key>
 	<string>SisaBijak needs camera access to scan payment and claim QR codes.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>SisaBijak uses your location to show nearby partner merchants and calculate pickup distances.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>SisaBijak needs photo library access so you can upload product photos and QR images.</string>
 	<key>UIApplicationSceneManifest</key>

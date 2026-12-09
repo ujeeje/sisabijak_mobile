@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../../common/constants/colors.dart';
 import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/user_profile_avatar.dart';
 import '../../authentication/models/auth_user.dart';
@@ -11,7 +12,9 @@ import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_location/config/maps_config.dart';
 import '../../merchant_location/controllers/merchant_location_controller.dart';
 import '../../merchant_location/models/merchant_location.dart';
+import '../../merchant_location/models/user_area.dart';
 import '../../merchant_location/screens/merchant_fullscreen_map_page.dart';
+import '../../merchant_location/services/device_location_service.dart';
 import '../../merchant_location/widgets/location_picker_sheet.dart';
 import '../../merchant_location/widgets/merchant_google_map_card.dart';
 import '../../merchant_location/widgets/merchant_stats_banner.dart';
@@ -76,12 +79,15 @@ class _MerchantHomeBodyState extends State<_MerchantHomeBody> {
 
   final ScrollController _scrollController = ScrollController();
   final MapController _mapController = MapController();
+  LatLng? _lastCenteredLatLng;
 
   @override
   void initState() {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? MerchantLocationController();
+    _lastCenteredLatLng = _controller.selectedArea.latLng;
+    _controller.addListener(_onControllerUpdated);
     widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
     if (widget.externalSearchQuery != null) {
       _controller.setSearchQuery(widget.externalSearchQuery!.value);
@@ -89,6 +95,21 @@ class _MerchantHomeBodyState extends State<_MerchantHomeBody> {
     if (_ownsController ||
         (_controller.filteredMerchants.isEmpty && !_controller.isLoading)) {
       _controller.initialize();
+    }
+  }
+
+  void _onControllerUpdated() {
+    if (!mounted) return;
+    final areaLatLng = _controller.selectedArea.latLng;
+    if (_lastCenteredLatLng != areaLatLng) {
+      _lastCenteredLatLng = areaLatLng;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _moveCamera(
+          areaLatLng,
+          zoom: _zoomForRadius(_controller.selectedRadiusKm),
+        );
+      });
     }
   }
 
@@ -108,6 +129,7 @@ class _MerchantHomeBodyState extends State<_MerchantHomeBody> {
 
   @override
   void dispose() {
+    _controller.removeListener(_onControllerUpdated);
     widget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
     _scrollController.dispose();
     _mapController.dispose();
@@ -136,12 +158,63 @@ class _MerchantHomeBodyState extends State<_MerchantHomeBody> {
     return 12.8;
   }
 
+  Future<UserArea?> _detectCurrentLocation({bool showFeedback = true}) async {
+    final result = await _controller.useCurrentLocation();
+    if (!mounted) return null;
+
+    if (result.isSuccess) {
+      final area = _controller.selectedArea;
+      _moveCamera(
+        area.latLng,
+        zoom: _zoomForRadius(_controller.selectedRadiusKm),
+      );
+      if (showFeedback) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: const Color(0xFF11653E),
+            content: Text('Location updated to ${area.label}.'),
+          ),
+        );
+      }
+      return area;
+    }
+
+    if (showFeedback && result.message != null) {
+      final canOpenSettings =
+          result.status == DeviceLocationStatus.serviceDisabled ||
+          result.status == DeviceLocationStatus.permissionDeniedForever;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: AppColors.figmaDangerRed,
+          content: Text(result.message!),
+          action: canOpenSettings
+              ? SnackBarAction(
+                  label: 'Settings',
+                  textColor: Colors.white,
+                  onPressed: () {
+                    if (result.status == DeviceLocationStatus.serviceDisabled) {
+                      _controller.openLocationSettings();
+                    } else {
+                      _controller.openAppSettings();
+                    }
+                  },
+                )
+              : null,
+        ),
+      );
+    }
+    return null;
+  }
+
   Future<void> _openLocationPicker() async {
     final picked = await LocationPickerSheet.show(
       context,
       currentArea: _controller.selectedArea,
       presetAreas: _controller.presetAreas,
       onSearchAreas: _controller.searchAreas,
+      onUseCurrentLocation: () => _detectCurrentLocation(),
     );
     if (picked == null) return;
     await _controller.selectArea(picked);
@@ -419,6 +492,7 @@ class _MerchantHomeBodyState extends State<_MerchantHomeBody> {
                         );
                       },
                       onDetailsTap: _openFullscreenMap,
+                      onRecenter: () => _detectCurrentLocation(),
                       onExpandFullscreen: _openFullscreenMap,
                     ),
                   ],

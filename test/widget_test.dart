@@ -7,6 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:latlong2/latlong.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sisabijak_mobile/common/constants/api_endpoints.dart';
 import 'package:sisabijak_mobile/common/utils/tab_slide_route.dart';
@@ -27,7 +29,10 @@ import 'package:sisabijak_mobile/modules/merchant_location/controllers/merchant_
 import 'package:sisabijak_mobile/modules/merchant_location/models/merchant_dashboard_stats.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/repositories/merchant_location_repository.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/screens/merchant_map_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/services/device_location_service.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/services/google_maps_api_service.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/services/merchant_location_api_service.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/widgets/location_picker_sheet.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_location_header.dart';
 import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_stats_banner.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/models/merchant_product.dart';
@@ -40,6 +45,7 @@ import 'package:sisabijak_mobile/modules/order/screens/cart_checkout_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/merchant_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/my_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/payment_page.dart';
+import 'package:sisabijak_mobile/modules/order/screens/qr_scanner_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/simulator_bayar_page.dart';
 import 'package:sisabijak_mobile/modules/order/widgets/consumer_order_card.dart';
 
@@ -1871,6 +1877,204 @@ void main() {
       expect(capturedExtensions, containsAll(['png', 'jpg', 'jpeg', 'webp']));
     },
   );
+
+  testWidgets(
+    'QrScannerPage shows actionable error with retry and reactive flash controls',
+    (tester) async {
+      final controller = _FakeMobileScannerController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: QrScannerPage(
+            title: 'Scan SisaBayarQR',
+            subtitle: "Point the camera at the customer's SisaBayarQR code.",
+            controller: controller,
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // 1. Permission denied surfaces a clear message + Try again button, and disables flash.
+      controller.emitPermissionDenied();
+      await tester.pump();
+
+      expect(find.text('Unable to start camera'), findsOneWidget);
+      expect(
+        find.textContaining('Camera permission was denied'),
+        findsOneWidget,
+      );
+      expect(find.text('Try again'), findsOneWidget);
+      expect(find.text('Camera unavailable'), findsOneWidget);
+
+      // 2. Retry starts the camera and enables reactive Flash Off -> Flash On toggling.
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+
+      expect(controller.startCalls, 1);
+      expect(find.text('Flash Off'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Turn flash on'));
+      await tester.pump();
+
+      expect(controller.toggleTorchCalls, 1);
+      expect(find.text('Flash On'), findsOneWidget);
+      expect(find.byTooltip('Turn flash off'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MerchantLocationController auto-detects GPS location and LocationPickerSheet exposes GPS action',
+    (tester) async {
+      final mockClient = MockClient((request) async {
+        if (request.url.host == 'nominatim.openstreetmap.org' &&
+            request.url.path == '/reverse') {
+          return http.Response(
+            jsonEncode({
+              'address': {'suburb': 'Tebet', 'city': 'Jakarta Selatan'},
+            }),
+            200,
+          );
+        }
+        return http.Response(jsonEncode([]), 200);
+      });
+
+      final fakeGps = _FakeDeviceLocationService(
+        const DeviceLocationResult(
+          status: DeviceLocationStatus.success,
+          coordinates: LatLng(-6.2297, 106.8562),
+        ),
+      );
+      final repo = MerchantLocationRepository(
+        apiService: MerchantLocationApiService(client: mockClient),
+        mapsApiService: OsmMapsApiService(client: mockClient),
+      );
+      final controller = MerchantLocationController(
+        repository: repo,
+        locationService: fakeGps,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      await tester.pumpAndSettle();
+
+      expect(fakeGps.calls, 1);
+      expect(controller.selectedArea.id, 'gps-current');
+      expect(controller.selectedArea.label, 'Tebet, Jakarta Selatan');
+      expect(controller.selectedArea.latitude, closeTo(-6.2297, 0.0001));
+      expect(controller.selectedArea.longitude, closeTo(106.8562, 0.0001));
+
+      var pickerTriggeredGps = false;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: LocationPickerSheet(
+              currentArea: controller.selectedArea,
+              presetAreas: controller.presetAreas,
+              onSearchAreas: controller.searchAreas,
+              onUseCurrentLocation: () async {
+                pickerTriggeredGps = true;
+                await controller.useCurrentLocation();
+                return controller.selectedArea;
+              },
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('Use my current location'), findsOneWidget);
+      await tester.tap(find.text('Use my current location'));
+      await tester.pumpAndSettle();
+      expect(pickerTriggeredGps, isTrue);
+      expect(fakeGps.calls, 2);
+    },
+  );
+}
+
+class _FakeDeviceLocationService implements IDeviceLocationService {
+  final DeviceLocationResult result;
+  int calls = 0;
+
+  _FakeDeviceLocationService(this.result);
+
+  @override
+  Future<DeviceLocationResult> getCurrentLocation() async {
+    calls++;
+    return result;
+  }
+
+  @override
+  Future<bool> openAppSettings() async => true;
+
+  @override
+  Future<bool> openLocationSettings() async => true;
+}
+
+class _FakeMobileScannerController extends MobileScannerController {
+  _FakeMobileScannerController() : super(autoStart: false);
+
+  int startCalls = 0;
+  int toggleTorchCalls = 0;
+
+  void emitPermissionDenied() {
+    value = const MobileScannerState(
+      availableCameras: 1,
+      cameraDirection: CameraFacing.back,
+      cameraLensType: CameraLensType.any,
+      isInitialized: true,
+      isStarting: false,
+      isRunning: false,
+      size: Size.zero,
+      torchState: TorchState.unavailable,
+      zoomScale: 1,
+      deviceOrientation: DeviceOrientation.portraitUp,
+      error: MobileScannerException(
+        errorCode: MobileScannerErrorCode.permissionDenied,
+      ),
+    );
+  }
+
+  @override
+  Future<void> start({
+    CameraFacing? cameraDirection,
+    CameraLensType? cameraLensType,
+  }) async {
+    startCalls++;
+    value = const MobileScannerState(
+      availableCameras: 1,
+      cameraDirection: CameraFacing.back,
+      cameraLensType: CameraLensType.any,
+      isInitialized: true,
+      isStarting: false,
+      isRunning: true,
+      size: Size(640, 480),
+      torchState: TorchState.off,
+      zoomScale: 1,
+      deviceOrientation: DeviceOrientation.portraitUp,
+    );
+  }
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Future<void> toggleTorch() async {
+    toggleTorchCalls++;
+    value = value.copyWith(
+      torchState: value.torchState == TorchState.on
+          ? TorchState.off
+          : TorchState.on,
+    );
+  }
+
+  @override
+  Widget buildCameraView() => const SizedBox.expand();
+
+  @override
+  // ignore: must_call_super
+  Future<void> dispose() async {
+    // Skip platform channel cleanup in unit tests.
+  }
 }
 
 class _FakeFilePicker extends FilePicker {

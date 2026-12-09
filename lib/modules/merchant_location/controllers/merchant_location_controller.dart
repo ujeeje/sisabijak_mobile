@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
@@ -8,6 +9,7 @@ import '../models/merchant_location.dart';
 import '../models/merchant_menu_item.dart';
 import '../models/user_area.dart';
 import '../repositories/merchant_location_repository.dart';
+import '../services/device_location_service.dart';
 import '../services/google_maps_api_service.dart';
 
 /// Filter cepat yang dapat dipilih pengguna pada halaman Merchant Location.
@@ -27,9 +29,16 @@ enum MerchantQuickFilter {
 /// pin merchant aktif, pencarian/filter, serta daftar menu diskon & reguler.
 class MerchantLocationController extends ChangeNotifier {
   final IMerchantLocationRepository _repository;
+  final IDeviceLocationService _locationService;
+  final bool autoDetectLocation;
 
-  MerchantLocationController({IMerchantLocationRepository? repository})
-    : _repository = repository ?? MerchantLocationRepository() {
+  MerchantLocationController({
+    IMerchantLocationRepository? repository,
+    IDeviceLocationService? locationService,
+    this.autoDetectLocation = true,
+  }) : _repository = repository ?? MerchantLocationRepository(),
+       _locationService =
+           locationService ?? const GeolocatorDeviceLocationService() {
     final presets = _repository.getPresetAreas();
     _selectedArea = presets.first;
   }
@@ -50,6 +59,8 @@ class MerchantLocationController extends ChangeNotifier {
 
   bool _isLoading = false;
   bool _isRefreshing = false;
+  bool _isDetectingLocation = false;
+  bool _hasAttemptedAutoLocation = false;
   bool _isUsingFallbackData = false;
   bool _isDisposed = false;
   String? _errorMessage;
@@ -83,6 +94,7 @@ class MerchantLocationController extends ChangeNotifier {
   double get selectedRadiusMeters => _selectedRadiusKm * 1000.0;
   bool get isLoading => _isLoading;
   bool get isRefreshing => _isRefreshing;
+  bool get isDetectingLocation => _isDetectingLocation;
   bool get isUsingFallbackData => _isUsingFallbackData;
   String? get errorMessage => _errorMessage;
 
@@ -219,7 +231,69 @@ class MerchantLocationController extends ChangeNotifier {
 
     _isLoading = false;
     notifyListeners();
+
+    if (autoDetectLocation && !_hasAttemptedAutoLocation && !_isDisposed) {
+      _hasAttemptedAutoLocation = true;
+      unawaited(useCurrentLocation(silent: true));
+    }
   }
+
+  /// Meminta izin lokasi & mendeteksi koordinat GPS pengguna saat ini,
+  /// lalu memperbarui nama area (via reverse geocoding), fokus peta, dan jarak merchant.
+  Future<DeviceLocationResult> useCurrentLocation({bool silent = false}) async {
+    if (_isDetectingLocation) {
+      return const DeviceLocationResult(
+        status: DeviceLocationStatus.failed,
+        message: 'Detecting location is already in progress.',
+      );
+    }
+
+    _isDetectingLocation = true;
+    notifyListeners();
+
+    try {
+      final result = await _locationService.getCurrentLocation();
+      if (_isDisposed) return result;
+
+      if (!result.isSuccess || result.coordinates == null) {
+        return result;
+      }
+
+      final coords = result.coordinates!;
+      final resolvedLabel = await _repository.reverseGeocode(coords);
+      if (_isDisposed) return result;
+
+      final label = (resolvedLabel != null && resolvedLabel.trim().isNotEmpty)
+          ? resolvedLabel.trim()
+          : 'Current Location';
+      final area = UserArea(
+        id: 'gps-current',
+        label: label,
+        sublabel:
+            'GPS (${coords.latitude.toStringAsFixed(4)}, ${coords.longitude.toStringAsFixed(4)})',
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+      );
+
+      _selectedArea = area;
+      _selectedMerchant = null;
+      _selectedMerchantRoute = null;
+      _filterMenusBySelectedMerchant = false;
+      notifyListeners();
+
+      await _loadOverview();
+      notifyListeners();
+      return result;
+    } finally {
+      _isDetectingLocation = false;
+      notifyListeners();
+    }
+  }
+
+  Future<bool> openLocationSettings() =>
+      _locationService.openLocationSettings();
+
+  Future<bool> openAppSettings() => _locationService.openAppSettings();
 
   Future<void> refresh() async {
     _isRefreshing = true;

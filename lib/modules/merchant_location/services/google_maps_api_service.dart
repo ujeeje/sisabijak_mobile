@@ -37,7 +37,8 @@ class OsmMapsApiService {
 
   Map<String, String> get _osmHeaders => const {
     'Accept': 'application/json',
-    'Accept-Language': 'id',
+    'Accept-Language': 'id,en',
+    'User-Agent': 'SisaBijakMobile/1.0 (https://sisabijak.app)',
   };
 
   /// Mencari koordinat dari kata kunci alamat menggunakan OpenStreetMap Nominatim.
@@ -105,16 +106,26 @@ class OsmMapsApiService {
 
       final address = decoded['address'];
       if (address is Map<String, dynamic>) {
+        final district =
+            address['suburb'] ??
+            address['city_district'] ??
+            address['village'] ??
+            address['neighbourhood'];
         final city =
             address['city'] ??
             address['town'] ??
-            address['county'] ??
-            address['suburb'];
+            address['municipality'] ??
+            address['county'];
         final state = address['state'];
+
+        if (district != null && city != null && district != city) {
+          return '$district, $city';
+        }
         if (city != null && state != null) {
           return '$city, $state';
         }
         if (city != null) return city.toString();
+        if (district != null) return district.toString();
       }
 
       final displayName = (decoded['display_name'] ?? '').toString();
