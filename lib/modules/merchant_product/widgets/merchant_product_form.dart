@@ -1,11 +1,101 @@
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
 import '../../authentication/widgets/auth_ui_components.dart';
 import '../models/merchant_product.dart';
 import 'merchant_product_ui.dart';
+
+/// Hasil pemilihan foto produk dari perangkat via `file_picker`.
+class PickedProductPhoto {
+  final Uint8List bytes;
+  final String filename;
+
+  const PickedProductPhoto({required this.bytes, required this.filename});
+}
+
+/// Membuka pemilih foto produk dari galeri/perangkat
+/// (`.jpg`, `.jpeg`, `.png`, `.webp`, `.heic`, `.heif`, maks 5 MB).
+/// Memakai [FileType.image] + `allowCompression: true` agar di Android membuka
+/// Photo Picker/Galeri dan di iOS membuka Photos (`PHPickerViewController`)
+/// yang otomatis mengonversi foto HEIC ke format JPEG kompatibel.
+Future<PickedProductPhoto?> pickMerchantProductPhoto(
+  BuildContext context,
+) async {
+  final messenger = ScaffoldMessenger.of(context);
+  const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp', 'heic', 'heif'];
+  const maxBytes = 5 * 1024 * 1024;
+
+  try {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      allowCompression: true,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return null;
+
+    final file = result.files.first;
+    final bytes = file.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not read the selected image file.'),
+            backgroundColor: AppColors.figmaDangerRed,
+          ),
+        );
+      return null;
+    }
+
+    final lowerName = file.name.trim().toLowerCase();
+    final hasValidExt = allowedExtensions.any(
+      (ext) => lowerName.endsWith('.$ext'),
+    );
+    if (!hasValidExt) {
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Please choose a .jpg, .jpeg, .png, .webp, or .heic image.',
+            ),
+            backgroundColor: AppColors.figmaDangerRed,
+          ),
+        );
+      return null;
+    }
+
+    if (bytes.length > maxBytes) {
+      messenger
+        ..removeCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Maximum product photo size is 5 MB.'),
+            backgroundColor: AppColors.figmaDangerRed,
+          ),
+        );
+      return null;
+    }
+
+    return PickedProductPhoto(
+      bytes: bytes,
+      filename: file.name.trim().isNotEmpty ? file.name.trim() : 'product.jpg',
+    );
+  } catch (_) {
+    messenger
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Could not open the photo picker. Please try again.'),
+          backgroundColor: AppColors.figmaDangerRed,
+        ),
+      );
+    return null;
+  }
+}
 
 /// Data tervalidasi yang dihasilkan oleh [MerchantProductForm].
 class MerchantProductFormResult {
@@ -96,18 +186,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
                       isSubmitting: isSubmitting,
                       selectedPhotoBytes: selectedPhotoBytes,
                       selectedPhotoName: selectedPhotoName,
-                      onPickPhoto:
-                          onPickPhoto ??
-                          () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Choosing a photo from your device requires the image_picker package.',
-                                ),
-                                backgroundColor: AppColors.figmaPinePrimary,
-                              ),
-                            );
-                          },
+                      onPickPhoto: onPickPhoto,
                       onCancel: onCancel,
                       onSubmit: onSubmit,
                     ),
@@ -547,6 +626,27 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                           height: 64,
                           width: 64,
                           fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.image_outlined,
+                            size: 26,
+                            color: AppColors.figmaPinePrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ] else if (existingUrl.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(8),
+                        child: Image.network(
+                          existingUrl,
+                          height: 64,
+                          width: 64,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const Icon(
+                            Icons.image_outlined,
+                            size: 26,
+                            color: AppColors.figmaPinePrimary,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -561,8 +661,8 @@ class _MerchantProductFormState extends State<MerchantProductForm> {
                     const SizedBox(height: 6),
                     Text(
                       hasPhoto
-                          ? '${displayPhotoName.isNotEmpty ? '$displayPhotoName\n' : ''}Tap to replace picture (.jpg, .jpeg, .png)'
-                          : 'Upload your product picture here\n(format: .jpg, .jpeg, .png)',
+                          ? '${displayPhotoName.isNotEmpty ? '$displayPhotoName\n' : ''}Tap to replace picture (.jpg, .jpeg, .png, .heic)'
+                          : 'Upload your product picture here\n(format: .jpg, .jpeg, .png, .heic)',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,

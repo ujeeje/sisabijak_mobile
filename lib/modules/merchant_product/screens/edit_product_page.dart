@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
@@ -18,6 +20,17 @@ class EditProductPage extends StatefulWidget {
 
 class _EditProductPageState extends State<EditProductPage> {
   bool _isSubmitting = false;
+  Uint8List? _selectedPhotoBytes;
+  String? _selectedPhotoName;
+
+  Future<void> _handlePickPhoto() async {
+    final picked = await pickMerchantProductPhoto(context);
+    if (picked == null || !mounted) return;
+    setState(() {
+      _selectedPhotoBytes = picked.bytes;
+      _selectedPhotoName = picked.filename;
+    });
+  }
 
   Future<void> _handleSubmit(MerchantProductFormResult data) async {
     setState(() => _isSubmitting = true);
@@ -31,6 +44,8 @@ class _EditProductPageState extends State<EditProductPage> {
         discountRate: data.discountRate,
         startPickup: data.startPickup,
         endPickup: data.endPickup,
+        photoBytes: _selectedPhotoBytes,
+        photoFilename: _selectedPhotoName,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -59,6 +74,9 @@ class _EditProductPageState extends State<EditProductPage> {
       subtitle: 'Edit your product details, set pricing and discounts, and define the pickup schedule.',
       initialProduct: widget.product,
       isSubmitting: _isSubmitting,
+      onPickPhoto: _handlePickPhoto,
+      selectedPhotoBytes: _selectedPhotoBytes,
+      selectedPhotoName: _selectedPhotoName,
       onCancel: () => Navigator.pop(context),
       onSubmit: _handleSubmit,
       bottomNavigationBar: MerchantBottomNav(

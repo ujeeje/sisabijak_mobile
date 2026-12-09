@@ -17,6 +17,10 @@ import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/consumer_profile/screens/consumer_profile_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_product/models/merchant_product.dart';
+import 'package:sisabijak_mobile/modules/merchant_product/screens/add_product_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_product/screens/edit_product_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_product/services/merchant_product_service.dart';
 import 'package:sisabijak_mobile/modules/order/models/cart_draft.dart';
 import 'package:sisabijak_mobile/modules/order/screens/cart_checkout_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/merchant_orders_page.dart';
@@ -66,7 +70,13 @@ void main() {
   int orderStatusCode = 200;
   int orderRequests = 0;
   String mockUsername = 'Consumer';
+  String mockRole = 'consumer';
+  String mockPhoneNumber = '+628123456789';
+  int mockCompletedOrders = 0;
   int accountProfileRequests = 0;
+  int accountProfilePostRequests = 0;
+  bool lastProductUploadWasMultipart = false;
+  String lastProductUploadBody = '';
 
   http.Client mockClient() => MockClient((request) async {
     final path = request.url.path;
@@ -82,29 +92,51 @@ void main() {
         'message': 'Welcome!',
         'token': 'test-token-123',
         'username': mockUsername,
-        'role': 'consumer',
+        'role': mockRole,
         'user': {
           'id': 1,
           'username': mockUsername,
           'email': 'test@sisabijak.id',
           'first_name': '',
           'last_name': '',
-          'role': 'consumer',
+          'role': mockRole,
           'is_staff': false,
           'is_superuser': false,
         },
       };
-    } else if (path == Uri.parse(ApiEndpoints.consumerEditProfile).path) {
-      final body = jsonDecode(request.body) as Map<String, dynamic>;
-      final nextUsername = body['username']?.toString().trim();
-      if (nextUsername != null && nextUsername.isNotEmpty) {
-        mockUsername = nextUsername;
+    } else if (path == Uri.parse(ApiEndpoints.consumerEditProfile).path ||
+        (path == Uri.parse(ApiEndpoints.accountProfile).path &&
+            request.method == 'POST')) {
+      if (path == Uri.parse(ApiEndpoints.accountProfile).path) {
+        accountProfilePostRequests++;
       }
-      payload = {
-        'success': true,
-        'message': 'Profile updated successfully.',
-        'profile': {'username': mockUsername, 'phone_number': '+628123456789'},
-      };
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      if (body.containsKey('new_password')) {
+        payload = {
+          'success': true,
+          'message': 'Password updated successfully.',
+        };
+      } else {
+        final nextUsername = body['username']?.toString().trim();
+        if (nextUsername != null && nextUsername.isNotEmpty) {
+          mockUsername = nextUsername;
+        }
+        if (body.containsKey('phone_number')) {
+          final rawPhone = body['phone_number'].toString().trim();
+          mockPhoneNumber = rawPhone.isEmpty
+              ? ''
+              : (rawPhone.startsWith('+62') ? rawPhone : '+62$rawPhone');
+        }
+        payload = {
+          'success': true,
+          'message': 'Profile updated successfully.',
+          'profile': {
+            'username': mockUsername,
+            'phone_number': mockPhoneNumber,
+            'total_orders_completed': mockCompletedOrders,
+          },
+        };
+      }
     } else if (path == Uri.parse(ApiEndpoints.profile).path ||
         path == Uri.parse(ApiEndpoints.accountProfile).path) {
       if (path == Uri.parse(ApiEndpoints.accountProfile).path) {
@@ -113,14 +145,22 @@ void main() {
       payload = {
         'status': true,
         'is_authenticated': true,
-        'profile': {'username': mockUsername},
+        'role': mockRole,
+        'username': mockUsername,
+        'phone_number': mockPhoneNumber,
+        'total_orders_completed': mockCompletedOrders,
+        'profile': {
+          'username': mockUsername,
+          'phone_number': mockPhoneNumber,
+          'total_orders_completed': mockCompletedOrders,
+        },
         'user': {
           'id': 1,
           'username': mockUsername,
           'email': 'test@sisabijak.id',
           'first_name': '',
           'last_name': '',
-          'role': 'consumer',
+          'role': mockRole,
           'is_staff': false,
           'is_superuser': false,
         },
@@ -162,6 +202,13 @@ void main() {
       payload = productPayload;
     } else if (path == Uri.parse(ApiEndpoints.catalogReviews(productId)).path) {
       payload = [];
+    } else if (path == Uri.parse(ApiEndpoints.merchantProductCreate).path ||
+        path == Uri.parse(ApiEndpoints.merchantProductUpdate(productId)).path) {
+      lastProductUploadWasMultipart =
+          request.headers['content-type']?.contains('multipart/form-data') ??
+          false;
+      lastProductUploadBody = String.fromCharCodes(request.bodyBytes);
+      payload = {'status': true, 'data': productPayload};
     } else {
       return http.Response('{"error":"Unexpected endpoint"}', 404);
     }
@@ -175,17 +222,23 @@ void main() {
   // AuthService retains its HTTP client, so initialize it with a mock before
   // any screen uses it. Guest catalog calls also use the mock in a scoped zone.
   setUpAll(() {
-    http.runWithClient(
-      () => expect(AuthService.instance.isAuthenticated, isFalse),
-      mockClient,
-    );
+    http.runWithClient(() {
+      expect(AuthService.instance.isAuthenticated, isFalse);
+      expect(MerchantProductService.instance, isNotNull);
+    }, mockClient);
   });
   setUp(() {
     orderPayload = [];
     orderStatusCode = 200;
     orderRequests = 0;
     mockUsername = 'Consumer';
+    mockRole = 'consumer';
+    mockPhoneNumber = '+628123456789';
+    mockCompletedOrders = 0;
     accountProfileRequests = 0;
+    accountProfilePostRequests = 0;
+    lastProductUploadWasMultipart = false;
+    lastProductUploadBody = '';
     AuthService.instance.clearSession();
   });
 
@@ -585,7 +638,19 @@ void main() {
       fakePicker.onSaveFile = () async => savedFile.path;
       await tester.runAsync(() async {
         await tester.tap(find.text('Download Claim QR'));
-        await Future<void>.delayed(const Duration(milliseconds: 50));
+        for (var i = 0; i < 40; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 25));
+          if (savedFile.existsSync()) {
+            try {
+              final probe = savedFile.openSync(mode: FileMode.append);
+              probe.closeSync();
+              break;
+            } on FileSystemException {
+              // File is still being flushed/closed by writeAsBytes.
+            }
+          }
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 25));
       });
       await tester.pumpAndSettle();
       expect(savedFile.existsSync(), isTrue);
@@ -660,10 +725,186 @@ void main() {
       expect(navigator.canPop(), isFalse);
     },
   );
+
+  testWidgets(
+    'AddProductPage and EditProductPage pick photo via FilePicker and upload multipart',
+    (tester) async {
+      // Minimal valid 1x1 transparent PNG bytes.
+      final pngBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+      FileType? capturedType;
+      final fakePicker = _FakeFilePicker()
+        ..onPickFiles = (type) async {
+          capturedType = type;
+          return FilePickerResult([
+            PlatformFile(
+              name: 'roti_iphone.heic',
+              size: pngBytes.length,
+              bytes: pngBytes,
+            ),
+          ]);
+        };
+      FilePicker.platform = fakePicker;
+
+      // 1. AddProductPage picks HEIC/gallery photo via FileType.image without placeholder SnackBar.
+      await tester.pumpWidget(const MaterialApp(home: AddProductPage()));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.textContaining('Upload your product picture here'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.textContaining('Upload your product picture here'));
+      await tester.pumpAndSettle();
+
+      expect(capturedType, FileType.image);
+      expect(find.textContaining('roti_iphone.heic'), findsOneWidget);
+      expect(find.textContaining('image_picker'), findsNothing);
+
+      // 2. EditProductPage picks replacement photo and submits multipart request.
+      fakePicker.onPickFiles = (type) async {
+        capturedType = type;
+        return FilePickerResult([
+          PlatformFile(
+            name: 'roti_baru.png',
+            size: pngBytes.length,
+            bytes: pngBytes,
+          ),
+        ]);
+      };
+      final initialMerchantProduct = MerchantProduct(
+        productId: productId,
+        productName: 'Roti Lama',
+        merchantName: 'Toko Katalog',
+        address: 'Jl. Melati',
+        productStock: 5,
+        productStatus: MerchantProduct.statusAvailable,
+        realPrice: 30000,
+        discountRate: 50,
+        discountPrice: 15000,
+        startPickup: DateTime(2099, 1, 1, 18),
+        endPickup: DateTime(2099, 1, 1, 21),
+        photoUrl: '',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(home: EditProductPage(product: initialMerchantProduct)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.textContaining('Upload your product picture here'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.textContaining('Upload your product picture here'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('roti_baru.png'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Save'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+
+      expect(lastProductUploadWasMultipart, isTrue);
+      expect(lastProductUploadBody, contains('name="product_photo"'));
+      expect(lastProductUploadBody, contains('filename="roti_baru.png"'));
+    },
+  );
+
+  testWidgets(
+    'Merchant profile displays phone and completed orders, and edits via /account-profile/',
+    (tester) async {
+      mockUsername = 'RotiKita';
+      mockRole = 'merchant';
+      mockPhoneNumber = '+628123456789';
+      mockCompletedOrders = 7;
+
+      await AuthService.instance.login(
+        username: 'RotiKita',
+        password: 'password123',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(home: ConsumerProfilePage(isMerchant: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('RotiKita'), findsOneWidget);
+      expect(find.text('+628123456789'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+
+      // Open EditProfilePage(isMerchant: true) -> should pre-fill phone & username.
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Current username: RotiKita'), findsOneWidget);
+      expect(find.widgetWithText(TextField, '+628123456789'), findsOneWidget);
+
+      // Save updated phone & username -> posts to /account-profile/ (not /consumer/edit-profile/).
+      await tester.enterText(
+        find.widgetWithText(TextField, '+628123456789'),
+        '8129998887',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'RotiKita'),
+        'RotiKitaBaru',
+      );
+      await tester.ensureVisible(find.text('Save profile'));
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+
+      expect(accountProfilePostRequests, 1);
+      expect(AuthService.instance.currentUser?.username, 'RotiKitaBaru');
+      expect(find.text('RotiKitaBaru'), findsOneWidget);
+      expect(find.text('+628129998887'), findsOneWidget);
+      expect(find.text('7'), findsOneWidget);
+
+      // Re-open EditProfilePage & change password via /account-profile/.
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Password'));
+      await tester.pumpAndSettle();
+
+      final passwordFields = find.byType(TextField);
+      await tester.enterText(passwordFields.at(0), 'OldPassword123!');
+      await tester.enterText(passwordFields.at(1), 'NewPassword456!');
+      await tester.enterText(passwordFields.at(2), 'NewPassword456!');
+      await tester.ensureVisible(find.text('Change password'));
+      await tester.tap(find.text('Change password'));
+      await tester.pumpAndSettle();
+
+      expect(accountProfilePostRequests, 2);
+      expect(find.text('Password changed successfully.'), findsOneWidget);
+    },
+  );
 }
 
 class _FakeFilePicker extends FilePicker {
   Future<String?> Function()? onSaveFile;
+  Future<FilePickerResult?> Function(FileType type)? onPickFiles;
+
+  @override
+  Future<FilePickerResult?> pickFiles({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Function(FilePickerStatus)? onFileLoading,
+    bool allowCompression = true,
+    int compressionQuality = 30,
+    bool allowMultiple = false,
+    bool withData = false,
+    bool withReadStream = false,
+    bool lockParentWindow = false,
+    bool readSequential = false,
+  }) async {
+    return onPickFiles?.call(type);
+  }
 
   @override
   Future<String?> saveFile({

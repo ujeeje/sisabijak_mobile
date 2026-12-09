@@ -71,7 +71,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void showMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+      ..removeCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   dynamic decodeResponseBody(String body) {
@@ -137,12 +138,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return normalizedMessage;
   }
 
+  String get _profileEndpoint => (widget.isMerchant || widget.isAdmin)
+      ? ApiEndpoints.accountProfile
+      : ApiEndpoints.profile;
+
+  String get _updateProfileEndpoint => (widget.isMerchant || widget.isAdmin)
+      ? ApiEndpoints.accountProfile
+      : ApiEndpoints.consumerEditProfile;
+
   Future<void> loadProfile() async {
     try {
-      final endpoint = (widget.isMerchant || widget.isAdmin)
-          ? ApiEndpoints.accountProfile
-          : ApiEndpoints.profile;
-      final response = await AuthService.instance.get(endpoint);
+      final response = await AuthService.instance.get(_profileEndpoint);
 
       if (response.statusCode < 200 || response.statusCode >= 300) return;
 
@@ -155,14 +161,19 @@ class _EditProfilePageState extends State<EditProfilePage> {
           root['data'] ??
           root['consumer_profile'] ??
           root['user'];
-      final profile = data is Map ? Map<String, dynamic>.from(data) : root;
+      final profile = data is Map
+          ? {...root, ...Map<String, dynamic>.from(data)}
+          : root;
 
       if (!mounted) return;
 
       final loadedUsername = profile['username']?.toString().trim() ?? '';
-      if (loadedUsername.isNotEmpty) username.text = loadedUsername;
-      phone.text = (profile['phone_number'] ?? profile['phone'] ?? '')
+      final loadedPhone = (profile['phone_number'] ?? profile['phone'] ?? '')
           .toString();
+      setState(() {
+        if (loadedUsername.isNotEmpty) username.text = loadedUsername;
+        phone.text = loadedPhone;
+      });
     } catch (_) {
       // Form tetap bisa digunakan jika data profil gagal dimuat.
     }
@@ -178,7 +189,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
 
     try {
       final response = await AuthService.instance.post(
-        ApiEndpoints.consumerEditProfile,
+        _updateProfileEndpoint,
         body: {
           'username': username.text.trim(),
           'phone_number': phone.text.trim(),
@@ -223,7 +234,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     setState(() => isChangingPassword = true);
     try {
       final response = await AuthService.instance.post(
-        ApiEndpoints.consumerEditProfile,
+        _updateProfileEndpoint,
         body: {
           'old_password': oldPassword.text,
           'new_password': newPassword.text,

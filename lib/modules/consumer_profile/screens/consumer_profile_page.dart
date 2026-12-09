@@ -87,7 +87,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
       if (!mounted) return;
 
       setState(() {
-        profile = data.isNotEmpty ? data : root;
+        profile = data.isNotEmpty ? {...root, ...data} : root;
         isLoading = false;
       });
     } catch (e) {
