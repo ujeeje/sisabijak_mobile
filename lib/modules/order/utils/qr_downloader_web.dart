@@ -2,12 +2,21 @@
 import 'dart:html' as html;
 import 'dart:typed_data';
 
-bool downloadQrBytes(Uint8List bytes, String filename) {
-  final blob = html.Blob([bytes], 'image/png');
-  final url = html.Url.createObjectUrlFromBlob(blob);
-  html.AnchorElement(href: url)
-    ..setAttribute('download', filename)
-    ..click();
-  html.Url.revokeObjectUrl(url);
-  return true;
+import 'qr_downloader_result.dart';
+
+Future<QrDownloadStatus> downloadQrBytes(
+  Uint8List bytes,
+  String filename,
+) async {
+  try {
+    final blob = html.Blob([bytes], 'image/png');
+    final url = html.Url.createObjectUrlFromBlob(blob);
+    html.AnchorElement(href: url)
+      ..setAttribute('download', filename)
+      ..click();
+    html.Url.revokeObjectUrl(url);
+    return QrDownloadStatus.saved;
+  } catch (_) {
+    return QrDownloadStatus.failed;
+  }
 }

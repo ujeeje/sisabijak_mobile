@@ -1,6 +1,9 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -463,4 +466,111 @@ void main() {
       );
     }
   });
+
+  testWidgets(
+    'Claim QR download saves PNG via FilePicker and falls back to clipboard on failure',
+    (tester) async {
+      final copiedTexts = <String>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+            if (call.method == 'Clipboard.setData') {
+              final args = call.arguments as Map?;
+              final text = args?['text']?.toString();
+              if (text != null) copiedTexts.add(text);
+            }
+            return null;
+          });
+      addTearDown(() {
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(SystemChannels.platform, null);
+      });
+
+      final tempDir = Directory.systemTemp.createTempSync('sisabijak_qr_');
+      addTearDown(() {
+        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      });
+      final savedFile = File('${tempDir.path}/SBQR-TEST1234.png');
+
+      final fakePicker = _FakeFilePicker();
+      FilePicker.platform = fakePicker;
+
+      orderPayload = [
+        {
+          'id': 42,
+          'payment_status': 'paid',
+          'product_name': 'Roti siap klaim',
+          'order_number': 'SB-paid',
+          'merchant_name': 'Toko Katalog',
+          'quantity': 1,
+          'total_price': '15000.00',
+          'claim_qr_code': 'SBQR-TEST1234',
+          'created_at': '2099-01-01T18:00:00+07:00',
+          'address': 'Jl. Melati No. 12, Bandung',
+          'pickup_deadline': '2099-01-01T21:00:00+07:00',
+        },
+      ];
+
+      await tester.pumpWidget(const MaterialApp(home: MyOrdersPage()));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Show Claim QR'));
+      await tester.tap(find.text('Show Claim QR'));
+      await tester.pumpAndSettle();
+      expect(find.text('Claim QR Code'), findsOneWidget);
+
+      // 1. Failure path -> copies claim code to clipboard & shows feedback.
+      fakePicker.onSaveFile = () async => throw Exception('picker unavailable');
+      await tester.ensureVisible(find.text('Download Claim QR'));
+      await tester.tap(find.text('Download Claim QR'));
+      await tester.pumpAndSettle();
+      expect(copiedTexts, contains('SBQR-TEST1234'));
+      expect(find.text('Claim QR code copied to clipboard.'), findsWidgets);
+
+      // 2. Cancelled path -> shows cancelled notice without overwriting clipboard.
+      copiedTexts.clear();
+      fakePicker.onSaveFile = () async => null;
+      await tester.tap(find.text('Download Claim QR'));
+      await tester.pumpAndSettle();
+      expect(copiedTexts, isEmpty);
+      expect(find.text('Download cancelled.'), findsOneWidget);
+
+      // 3. Saved path -> writes valid PNG file & shows confirmation.
+      fakePicker.onSaveFile = () async => savedFile.path;
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Download Claim QR'));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await tester.pumpAndSettle();
+      expect(savedFile.existsSync(), isTrue);
+      final bytes = savedFile.readAsBytesSync();
+      expect(bytes.take(8).toList(), [
+        0x89,
+        0x50,
+        0x4E,
+        0x47,
+        0x0D,
+        0x0A,
+        0x1A,
+        0x0A,
+      ]);
+      expect(find.text('Downloaded SBQR-TEST1234.png'), findsWidgets);
+    },
+  );
+}
+
+class _FakeFilePicker extends FilePicker {
+  Future<String?> Function()? onSaveFile;
+
+  @override
+  Future<String?> saveFile({
+    String? dialogTitle,
+    String? fileName,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    Uint8List? bytes,
+    bool lockParentWindow = false,
+  }) async {
+    return onSaveFile?.call();
+  }
 }

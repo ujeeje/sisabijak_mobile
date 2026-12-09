@@ -1,7 +1,7 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/constants/api_endpoints.dart';
@@ -303,73 +303,116 @@ class _MyOrdersPageState extends State<MyOrdersPage>
         ),
       ),
     );
+    final messenger = ScaffoldMessenger.of(context);
+    var isDownloading = false;
+    String? feedbackMessage;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: OrderColors.white,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const OrderText(
-                'Claim QR Code',
-                size: 20,
-                bold: true,
-                color: OrderColors.dark,
-                align: TextAlign.center,
-              ),
-              const SizedBox(height: 8),
-              const OrderText(
-                'Show this QR code to the merchant at pickup.',
-                size: 13,
-                color: OrderColors.muted,
-                align: TextAlign.center,
-              ),
-              const SizedBox(height: 16),
-              qrWidget,
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 14,
-                  horizontal: 12,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const OrderText(
+                  'Claim QR Code',
+                  size: 20,
+                  bold: true,
+                  color: OrderColors.dark,
+                  align: TextAlign.center,
                 ),
-                decoration: BoxDecoration(
-                  color: OrderColors.soft,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: OrderColors.border),
+                const SizedBox(height: 8),
+                const OrderText(
+                  'Show this QR code to the merchant at pickup.',
+                  size: 13,
+                  color: OrderColors.muted,
+                  align: TextAlign.center,
                 ),
-                child: SelectableText(
-                  code,
-                  textAlign: TextAlign.center,
-                  style: OrderTypography.style(
-                    size: 20,
-                    weight: FontWeight.w700,
-                    color: OrderColors.dark,
+                const SizedBox(height: 16),
+                qrWidget,
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
+                    horizontal: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: OrderColors.soft,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: OrderColors.border),
+                  ),
+                  child: SelectableText(
+                    code,
+                    textAlign: TextAlign.center,
+                    style: OrderTypography.style(
+                      size: 20,
+                      weight: FontWeight.w700,
+                      color: OrderColors.dark,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 12),
-              OrderButton(
-                'Download Claim QR',
-                outline: true,
-                onPressed: () {
-                  final ok = downloadQrBytes(qrBytes!, '$code.png');
-                  if (ok && context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Downloaded $code.png')),
-                    );
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              ConsumerOrderButton(
-                'Close',
-                onPressed: () => Navigator.pop(context),
-              ),
-            ],
+                if (feedbackMessage != null) ...[
+                  const SizedBox(height: 10),
+                  OrderText(
+                    feedbackMessage!,
+                    size: 12.5,
+                    bold: true,
+                    color: OrderColors.primary,
+                    align: TextAlign.center,
+                  ),
+                ],
+                const SizedBox(height: 12),
+                OrderButton(
+                  isDownloading ? 'Downloading...' : 'Download Claim QR',
+                  outline: true,
+                  onPressed: isDownloading
+                      ? null
+                      : () async {
+                          setSheetState(() {
+                            isDownloading = true;
+                            feedbackMessage = null;
+                          });
+                          final status = await downloadQrBytes(
+                            qrBytes!,
+                            '$code.png',
+                          );
+                          String nextFeedback;
+                          var showSnack = true;
+                          if (status == QrDownloadStatus.saved) {
+                            nextFeedback = 'Downloaded $code.png';
+                          } else if (status == QrDownloadStatus.cancelled) {
+                            nextFeedback = 'Download cancelled.';
+                            showSnack = false;
+                          } else {
+                            await Clipboard.setData(ClipboardData(text: code));
+                            nextFeedback = 'Claim QR code copied to clipboard.';
+                          }
+                          if (sheetContext.mounted) {
+                            setSheetState(() {
+                              isDownloading = false;
+                              feedbackMessage = nextFeedback;
+                            });
+                          }
+                          if (showSnack && mounted) {
+                            messenger
+                              ..removeCurrentSnackBar()
+                              ..showSnackBar(
+                                SnackBar(content: Text(nextFeedback)),
+                              );
+                          }
+                        },
+                ),
+                const SizedBox(height: 12),
+                ConsumerOrderButton(
+                  'Close',
+                  onPressed: () => Navigator.pop(sheetContext),
+                ),
+              ],
+            ),
           ),
         ),
       ),

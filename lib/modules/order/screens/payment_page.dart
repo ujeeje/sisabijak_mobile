@@ -445,28 +445,38 @@ class _PaymentQrCard extends StatelessWidget {
         outline: true,
         onPressed: preview
             ? null
-            : () {
+            : () async {
+                final messenger = ScaffoldMessenger.of(context);
                 if (qrDataUri != null && qrDataUri!.contains(',')) {
-                  final bytes = base64Decode(qrDataUri!.split(',').last);
-                  final downloaded = downloadQrBytes(
-                    bytes,
-                    '$paymentReference.png',
-                  );
-                  if (downloaded) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('Downloaded $paymentReference.png'),
-                      ),
+                  try {
+                    final bytes = base64Decode(qrDataUri!.split(',').last);
+                    final status = await downloadQrBytes(
+                      bytes,
+                      '$paymentReference.png',
                     );
-                    return;
-                  }
+                    if (status == QrDownloadStatus.saved) {
+                      messenger
+                        ..removeCurrentSnackBar()
+                        ..showSnackBar(
+                          SnackBar(
+                            content: Text('Downloaded $paymentReference.png'),
+                          ),
+                        );
+                      return;
+                    }
+                    if (status == QrDownloadStatus.cancelled) {
+                      return;
+                    }
+                  } catch (_) {}
                 }
-                Clipboard.setData(ClipboardData(text: paymentReference));
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Payment QR ID copied to clipboard.'),
-                  ),
-                );
+                await Clipboard.setData(ClipboardData(text: paymentReference));
+                messenger
+                  ..removeCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('Payment QR ID copied to clipboard.'),
+                    ),
+                  );
               },
         minHeight: 34,
         fontSize: 12.5,
