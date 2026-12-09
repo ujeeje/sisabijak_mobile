@@ -51,6 +51,8 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `POST /api/v1/catalog/products/<product_id>/reviews/` : menulis ulasan untuk pesanan yang sudah selesai (*Auth: Consumer*)
   * `PATCH/DELETE /api/v1/catalog/reviews/<review_id>/` : mengubah atau menghapus ulasan milik sendiri (*Auth: Consumer*)
 * **Alur Integrasi Data**: halaman Katalog di Flutter memanggil endpoint DRF di atas secara asinkron, Django mengambil data `MerchantProduct` dan `Review` dari database lalu mengubahnya jadi JSON lewat serializer, kemudian Flutter mengubah JSON tersebut menjadi model `Product` dan `Review` untuk ditampilkan.
+  
+* * **AI Declaration**: Saya menggunakan Claude untuk membantu memahami konsep Django REST Framework dan token authentication, membuat draf kode endpoint DRF dan halaman Flutter modul Catalog, debugging, serta penyusunan unit test. Saya juga selalu berdiskusi mengenai implementasi fitur dan perbaikan kode dengan tetap mengacu pada tutorial dan tugas individu PBP. Hasil diskusi tersebut saya adaptasi dan uji sesuai dengan kebutuhan.
 
 ---
 
