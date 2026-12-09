@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -106,11 +105,10 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
 
   @override
   Widget build(BuildContext context) {
-    final rawUsername = AuthService.instance.currentUser?.username.trim();
-    final username = (rawUsername != null && rawUsername.isNotEmpty)
-        ? rawUsername
-        : 'Merchant';
-
+    const heading = OrderPageHeading(
+      'Incoming Orders',
+      'Manage orders and validate QR codes at pickup.',
+    );
     return DefaultTabController(
       length: 2,
       child: OrderScaffold(
@@ -123,52 +121,187 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   MaterialPageRoute(builder: (_) => const LogoutPage()),
                 ),
               ),
-        body: Column(
-          children: [
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 520),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                        child: Text(
-                          'Hello, $username',
-                          style: const TextStyle(
-                            fontSize: 24,
-                            height: 1.2,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.figmaInkDark,
-                          ),
-                        ),
-                      ),
-                      const Padding(
-                        padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
-                        child: OrderTabs(
-                          tabs: [
-                            Tab(height: 38, text: 'Incoming'),
-                            Tab(height: 38, text: 'History'),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: TabBarView(
-                          children: [
-                            _buildIncomingTab(context),
-                            _buildHistoryTab(context),
-                          ],
-                        ),
-                      ),
-                    ],
+        body: widget.preview
+            ? OrderBody(
+                children: [
+                  heading,
+                  const SizedBox(height: 4),
+                  const _BalanceCard(preview: true),
+                  const SizedBox(height: 12),
+                  _OrderListHeading(onInput: () => _openValidator(context)),
+                  const SizedBox(height: 8),
+                  _PreviewIncomingOrder(onOpen: () => _openValidator(context)),
+                  const SizedBox(height: 12),
+                  _PreviewOrderDetail(
+                    onValidate: () => _openValidator(context),
                   ),
-                ),
+                  const SizedBox(height: 10),
+                  const OrderText(
+                    'Design preview · sample order data.',
+                    align: TextAlign.center,
+                    size: 11,
+                    color: OrderColors.muted,
+                  ),
+                ],
+              )
+            : Column(
+                children: [
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 520),
+                    child: const Padding(
+                      padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          heading,
+                          OrderTabs(
+                            tabs: [
+                              Tab(height: 36, text: 'Incoming'),
+                              Tab(height: 36, text: 'History'),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: TabBarView(
+                      children: [
+                        OrderBody(
+                          children: [
+                            _BalanceCard(
+                              preview: false,
+                              balance: _balance,
+                              onWithdraw: _balance > 0 && !_isWithdrawing
+                                  ? _withdraw
+                                  : null,
+                            ),
+                            const SizedBox(height: 14),
+                            _OrderListHeading(
+                              onInput: () => _openValidator(context),
+                            ),
+                            const SizedBox(height: 8),
+                            if (_isLoading)
+                              const Center(child: CircularProgressIndicator())
+                            else if (_errorMessage != null)
+                              OrderNotice(_errorMessage!)
+                            else if (_incomingOrders.isEmpty)
+                              OrderPanel(
+                                color: OrderColors.soft,
+                                outlined: true,
+                                children: [
+                                  OrderEmptyState(
+                                    icon: Icons.inbox_outlined,
+                                    title: 'No incoming orders yet',
+                                    message: 'Paid orders awaiting pickup will appear here.',
+                                    action: OrderButton(
+                                      'Validate Claim QR',
+                                      icon: Icons.qr_code_scanner,
+                                      onPressed: () => _openValidator(context),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            else
+                              for (final o in _incomingOrders) ...[
+                                OrderPanel(
+                                  title: (o['order_number'] ?? '').toString(),
+                                  trailing: const OrderBadge(
+                                    'Ready for pickup',
+                                  ),
+                                  children: [
+                                    OrderDetailRow(
+                                      'Buyer',
+                                      (o['buyer_name'] ?? '-').toString(),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Item',
+                                      '${o['product_name']} × ${o['quantity']}',
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Total',
+                                      formatRupiah(
+                                        (o['total_price'] as num?) ?? 0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                          ],
+                        ),
+                        OrderBody(
+                          children: [
+                            OrderPanel(
+                              title: 'Sales balance',
+                              children: [
+                                OrderText(
+                                  formatRupiah(_balance),
+                                  size: 22,
+                                  bold: true,
+                                  color: OrderColors.dark,
+                                ),
+                                const SizedBox(height: 12),
+                                OrderButton(
+                                  _isWithdrawing
+                                      ? 'Processing...'
+                                      : 'Withdraw balance',
+                                  onPressed: _balance > 0 && !_isWithdrawing
+                                      ? _withdraw
+                                      : null,
+                                  outline: true,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            OrderButton(
+                              'Validate Claim QR',
+                              icon: Icons.qr_code_scanner,
+                              onPressed: () => _openValidator(context),
+                            ),
+                            const SizedBox(height: 14),
+                            if (_historyOrders.isEmpty)
+                              const OrderPanel(
+                                color: OrderColors.soft,
+                                outlined: true,
+                                children: [
+                                  OrderEmptyState(
+                                    icon: Icons.task_alt,
+                                    title: 'No claim history yet',
+                                    message: 'Orders successfully claimed by customers will appear here.',
+                                  ),
+                                ],
+                              )
+                            else
+                              for (final o in _historyOrders) ...[
+                                OrderPanel(
+                                  title: (o['order_number'] ?? '').toString(),
+                                  trailing: const OrderBadge('Completed'),
+                                  children: [
+                                    OrderDetailRow(
+                                      'Buyer',
+                                      (o['buyer_name'] ?? '-').toString(),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    OrderDetailRow(
+                                      'Total',
+                                      formatRupiah(
+                                        (o['total_price'] as num?) ?? 0,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                              ],
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
-        ),
         bottomNavigationBar: widget.preview
             ? null
             : MerchantBottomNav(
@@ -191,126 +324,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
       ),
     );
   }
-
-  Widget _buildIncomingTab(BuildContext context) {
-    if (widget.preview) {
-      return OrderBody(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        children: [
-          const _BalanceCard(preview: true),
-          const SizedBox(height: 14),
-          _OrderListHeading(onInput: () => _openValidator(context)),
-          const SizedBox(height: 8),
-          _PreviewIncomingOrder(onOpen: () => _openValidator(context)),
-          const SizedBox(height: 12),
-          _PreviewOrderDetail(onValidate: () => _openValidator(context)),
-        ],
-      );
-    }
-
-    return RefreshIndicator(
-      color: AppColors.figmaPinePrimary,
-      onRefresh: _loadOrders,
-      child: OrderBody(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        children: [
-          _BalanceCard(
-            preview: false,
-            balance: _balance,
-            onWithdraw: _balance > 0 && !_isWithdrawing ? _withdraw : null,
-          ),
-          const SizedBox(height: 14),
-          _OrderListHeading(onInput: () => _openValidator(context)),
-          const SizedBox(height: 8),
-          if (_isLoading)
-            const SizedBox(
-              height: 220,
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: AppColors.figmaPinePrimary,
-                ),
-              ),
-            )
-          else if (_errorMessage != null)
-            OrderNotice(_errorMessage!)
-          else if (_incomingOrders.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
-              decoration: BoxDecoration(
-                color: AppColors.figmaSageCard,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.figmaBorderMuted),
-              ),
-              child: const OrderEmptyState(
-                icon: Icons.inbox_outlined,
-                title: 'No incoming orders yet',
-                message: 'Paid orders awaiting pickup will appear here.',
-              ),
-            )
-          else
-            for (final order in _incomingOrders) ...[
-              _MerchantOrderCard(order: order),
-              const SizedBox(height: 10),
-            ],
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHistoryTab(BuildContext context) {
-    if (widget.preview) {
-      return OrderBody(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        children: const [_HistoryEmptyPreview()],
-      );
-    }
-
-    return RefreshIndicator(
-      color: AppColors.figmaPinePrimary,
-      onRefresh: _loadOrders,
-      child: OrderBody(
-        padding: const EdgeInsets.fromLTRB(16, 2, 16, 24),
-        children: [
-          OrderButton(
-            'Validate Claim QR',
-            icon: Icons.qr_code_scanner,
-            onPressed: () => _openValidator(context),
-          ),
-          const SizedBox(height: 14),
-          if (_isLoading)
-            const SizedBox(
-              height: 220,
-              child: Center(
-                child: CircularProgressIndicator(
-                  color: AppColors.figmaPinePrimary,
-                ),
-              ),
-            )
-          else if (_errorMessage != null)
-            OrderNotice(_errorMessage!)
-          else if (_historyOrders.isEmpty)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
-              decoration: BoxDecoration(
-                color: AppColors.figmaSageCard,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.figmaBorderMuted),
-              ),
-              child: const OrderEmptyState(
-                icon: Icons.task_alt,
-                title: 'No claim history yet',
-                message: 'Orders successfully claimed by customers will appear here.',
-              ),
-            )
-          else
-            for (final order in _historyOrders) ...[
-              _MerchantOrderCard(order: order, completed: true),
-              const SizedBox(height: 10),
-            ],
-        ],
-      ),
-    );
-  }
 }
 
 class _BalanceCard extends StatelessWidget {
@@ -325,65 +338,50 @@ class _BalanceCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-    decoration: BoxDecoration(
-      color: AppColors.figmaSageCard,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.figmaAvailableBorder),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 38,
-          height: 38,
-          decoration: const BoxDecoration(
-            color: AppColors.figmaWhite,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(
+  Widget build(BuildContext context) => OrderPanel(
+    gradient: OrderColors.balance,
+    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+    children: [
+      Row(
+        children: [
+          const OrderRoundIcon(
             Icons.account_balance_wallet_outlined,
-            size: 20,
-            color: AppColors.figmaPinePrimary,
+            size: 38,
+            background: OrderColors.white,
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Available balance',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppColors.figmaPinePrimary,
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const OrderText(
+                  'Available balance',
+                  size: 12,
+                  color: OrderColors.dark,
                 ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                formatRupiah(balance),
-                style: const TextStyle(
-                  fontSize: 22,
-                  height: 1.1,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.figmaPinePrimary,
+                const SizedBox(height: 2),
+                OrderText(
+                  formatRupiah(balance),
+                  size: 22,
+                  bold: true,
+                  color: OrderColors.dark,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        SizedBox(
-          width: 86,
-          child: OrderButton(
-            'Withdraw',
-            onPressed: onWithdraw,
-            minHeight: 34,
-            fontSize: 12.5,
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 83,
+            child: OrderButton(
+              'Withdraw',
+              onPressed: onWithdraw,
+              minHeight: 34,
+              fontSize: 12.5,
+            ),
           ),
-        ),
-      ],
-    ),
+        ],
+      ),
+    ],
   );
 }
 
@@ -585,99 +583,4 @@ class _PreviewOrderDetail extends StatelessWidget {
       ],
     );
   }
-}
-
-class _MerchantOrderCard extends StatelessWidget {
-  final Map<String, dynamic> order;
-  final bool completed;
-
-  const _MerchantOrderCard({required this.order, this.completed = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final orderNumber = (order['order_number'] ?? '-').toString();
-    final buyer = (order['buyer_name'] ?? '-').toString();
-    final item = (order['product_name'] ?? '-').toString();
-    final quantity = (order['quantity'] ?? 0).toString();
-    final total = (order['total_price'] as num?) ?? 0;
-
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-      decoration: BoxDecoration(
-        color: AppColors.figmaCreamSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: completed
-              ? AppColors.figmaBorderMuted
-              : AppColors.figmaAvailableBorder,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  orderNumber,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.figmaInkDark,
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: completed
-                      ? AppColors.figmaSageCard
-                      : AppColors.figmaAvailableBorder,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                child: Text(
-                  completed ? 'Completed' : 'Ready for pickup',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: completed
-                        ? AppColors.figmaPinePrimary
-                        : AppColors.figmaWhite,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          OrderDetailRow('Buyer', buyer, size: 12.5),
-          const SizedBox(height: 4),
-          OrderDetailRow('Item', '$item × $quantity', size: 12.5),
-          const SizedBox(height: 4),
-          OrderDetailRow('Total', formatRupiah(total), size: 12.5),
-        ],
-      ),
-    );
-  }
-}
-
-class _HistoryEmptyPreview extends StatelessWidget {
-  const _HistoryEmptyPreview();
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 28),
-    decoration: BoxDecoration(
-      color: AppColors.figmaSageCard,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.figmaBorderMuted),
-    ),
-    child: const OrderEmptyState(
-      icon: Icons.task_alt,
-      title: 'No claim history yet',
-      message: 'Orders successfully claimed by customers will appear here.',
-    ),
-  );
 }
