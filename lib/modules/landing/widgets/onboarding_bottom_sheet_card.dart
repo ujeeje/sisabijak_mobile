@@ -105,7 +105,7 @@ class OnboardingBottomSheetCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _PrimaryLandingButton(
-                      label: 'Daftar',
+                      label: 'Register',
                       backgroundColor: _brandGreen,
                       pressedColor: _brandGreenPressed,
                       onPressed: onRegisterTap,
@@ -114,7 +114,7 @@ class OnboardingBottomSheetCard extends StatelessWidget {
                   const SizedBox(width: 22),
                   Expanded(
                     child: _PrimaryLandingButton(
-                      label: 'Masuk',
+                      label: 'Login',
                       backgroundColor: _brandGreen,
                       pressedColor: _brandGreenPressed,
                       onPressed: onLoginTap,

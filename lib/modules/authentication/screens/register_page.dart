@@ -40,7 +40,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (username.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
       _showSnackBar(
-        'Username, password, dan konfirmasi password wajib diisi.',
+        'Username, password, and password confirmation are required.',
         isError: true,
       );
       return;
@@ -48,7 +48,7 @@ class _RegisterPageState extends State<RegisterPage> {
 
     if (password != confirmPassword) {
       _showSnackBar(
-        'Password dan konfirmasi password tidak cocok.',
+        'Password and password confirmation do not match.',
         isError: true,
       );
       return;

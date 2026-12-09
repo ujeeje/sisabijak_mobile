@@ -11,7 +11,7 @@ import '../../authentication/services/auth_service.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
-import '../../order/screens/cart_checkout_page.dart';
+import '../../order/screens/cart_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../models/product.dart';
 import '../widgets/catalog_ui.dart';
@@ -147,7 +147,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 onSearch: (_) => _cariUlang(),
                 buttonIcon: guest ? Icons.login : Icons.shopping_cart_outlined,
                 onButtonTap: () =>
-                    _buka(guest ? const LoginPage() : const CartCheckoutPage()),
+                    _buka(guest ? const LoginPage() : const CartPage()),
               ),
             Expanded(
               child: FutureBuilder<List<Product>>(

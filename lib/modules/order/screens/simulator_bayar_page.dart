@@ -80,7 +80,7 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
     final token = (_paymentToken ?? '').trim();
     if (token.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Upload SisaBayarQR terlebih dahulu.')),
+        const SnackBar(content: Text('Please upload SisaBayarQR first.')),
       );
       return;
     }

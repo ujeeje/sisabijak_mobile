@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'common/constants/colors.dart';
 import 'modules/landing/screens/landing_guest_page.dart';
 import 'modules/order/screens/cart_checkout_page.dart';
+import 'modules/order/screens/cart_page.dart';
 import 'modules/order/screens/payment_page.dart';
 import 'modules/order/screens/my_orders_page.dart';
 import 'modules/order/screens/merchant_orders_page.dart';
@@ -39,7 +40,8 @@ class SisaBijakApp extends StatelessWidget {
       ),
       routes: {
         '/': (_) => const LandingGuestPage(),
-        '/orders/cart': (_) => const CartCheckoutPage(),
+        '/orders/cart': (_) => const CartPage(),
+        '/orders/checkout': (_) => const CartCheckoutPage(),
         '/orders/payment': (_) => const PaymentPage(),
         '/orders/my-orders': (_) => const MyOrdersPage(),
         '/orders/merchant': (_) => const MerchantOrdersPage(),

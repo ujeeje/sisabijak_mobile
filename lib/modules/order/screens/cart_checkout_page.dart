@@ -1,15 +1,15 @@
 import 'package:flutter/material.dart';
 
 import '../../authentication/services/auth_service.dart';
+import '../../authentication/widgets/auth_ui_components.dart';
 import '../../catalog/models/product.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../catalog/widgets/product_card.dart';
-import '../../landing/screens/home_consumer_page.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
-import 'my_orders_page.dart';
+import 'cart_page.dart';
 import 'payment_page.dart';
 
 class CartCheckoutPage extends StatefulWidget {
@@ -102,27 +102,15 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
     }
   }
 
-  void _openOrders() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => MyOrdersPage(preview: widget.preview)),
-    );
-  }
-
   @override
   Widget build(BuildContext context) => OrderScaffold(
-    onBack: () => orderGoBack(context, const HomeConsumerPage()),
-    headerAction: widget.preview
-        ? null
-        : IconButton(
-            tooltip: 'My Orders',
-            icon: const Icon(
-              Icons.receipt_long_outlined,
-              color: OrderColors.dark,
-              size: 21,
-            ),
-            onPressed: _openOrders,
-          ),
+    backLabel: 'Back',
+    onBack: () => orderGoBack(context, CartPage(preview: widget.preview)),
+    topBar: AuthTopBar(
+      backLabel: '← Back',
+      onBackPressed: () =>
+          orderGoBack(context, CartPage(preview: widget.preview)),
+    ),
     body: AnimatedBuilder(
       animation: cart,
       builder: (context, _) => OrderBody(
@@ -185,7 +173,9 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
             ),
             const SizedBox(height: 10),
             OrderText(
-              widget.preview ? 'Design preview · sample data.' : 'Cart saved temporarily. Your order has not been sent to the store.',
+              widget.preview
+                  ? 'Design preview · sample data.'
+                  : 'Stock is deducted when you place your order.',
               align: TextAlign.center,
               size: 11,
               color: OrderColors.muted,

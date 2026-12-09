@@ -10,7 +10,7 @@ import '../models/order_preview.dart';
 import '../services/order_service.dart';
 import '../utils/qr_downloader.dart';
 import '../widgets/order_widgets.dart';
-import 'cart_checkout_page.dart';
+import 'cart_page.dart';
 import 'my_orders_page.dart';
 import 'simulator_bayar_page.dart';
 
@@ -120,7 +120,7 @@ class _PaymentPageState extends State<PaymentPage> {
     return OrderScaffold(
       backLabel: 'Back',
       onBack: () =>
-          orderGoBack(context, CartCheckoutPage(preview: widget.preview)),
+          orderGoBack(context, CartPage(preview: widget.preview)),
       body: OrderBody(
         children: [
           OrderPageHeading(
@@ -185,7 +185,7 @@ class _PaymentPageState extends State<PaymentPage> {
               outline: true,
               onPressed: () => orderGoBack(
                 context,
-                CartCheckoutPage(preview: widget.preview),
+                CartPage(preview: widget.preview),
               ),
             ),
           ],

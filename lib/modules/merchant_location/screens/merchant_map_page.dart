@@ -6,7 +6,7 @@ import '../../../common/constants/colors.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../order/models/cart_draft.dart';
-import '../../order/screens/cart_checkout_page.dart';
+import '../../order/screens/cart_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../config/maps_config.dart';
 import '../controllers/merchant_location_controller.dart';
@@ -191,7 +191,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
   void _openCart() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const CartCheckoutPage()),
+      MaterialPageRoute(builder: (_) => const CartPage()),
     );
   }
 

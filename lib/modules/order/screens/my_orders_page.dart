@@ -13,7 +13,7 @@ import '../models/order_preview.dart';
 import '../utils/qr_downloader.dart';
 import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
-import 'cart_checkout_page.dart';
+import 'cart_page.dart';
 import 'payment_page.dart';
 
 class MyOrdersPage extends StatefulWidget {
@@ -183,7 +183,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
   void _openCart() => Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => CartCheckoutPage(preview: widget.preview),
+      builder: (_) => CartPage(preview: widget.preview),
     ),
   );
 

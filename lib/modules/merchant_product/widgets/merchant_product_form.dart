@@ -102,7 +102,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
                                 content: Text(
-                                  'Pilih foto dari perangkat membutuhkan package image_picker.',
+                                  'Choosing a photo from your device requires the image_picker package.',
                                 ),
                                 backgroundColor: AppColors.figmaPinePrimary,
                               ),

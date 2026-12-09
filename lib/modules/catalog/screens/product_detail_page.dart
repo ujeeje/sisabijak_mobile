@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
-import '../../order/screens/cart_checkout_page.dart';
+import '../../order/screens/cart_page.dart';
 import '../models/product.dart';
 import '../models/review.dart';
 import '../widgets/catalog_ui.dart';
@@ -149,7 +149,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CartCheckoutPage(initialProduct: product),
+        builder: (_) => CartPage(initialProduct: product),
       ),
     );
   }

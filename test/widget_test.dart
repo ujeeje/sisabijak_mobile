@@ -173,8 +173,8 @@ void main() {
     expect(find.byType(LandingGuestPage), findsOneWidget);
     await tester.pump(const Duration(seconds: 2));
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Daftar'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
+    expect(find.text('Register'), findsOneWidget);
+    expect(find.text('Login'), findsOneWidget);
   });
 
   testWidgets('Consumer can open orders, switch tabs, open cart and return', (
@@ -232,12 +232,15 @@ void main() {
     await tester.ensureVisible(find.text('Add to Cart'));
     await tester.tap(find.text('Add to Cart'));
     await tester.pumpAndSettle();
-    expect(find.text('Checkout'), findsOneWidget);
+    expect(find.text('Cart'), findsOneWidget);
     expect(CartDraft.instance.items.single.product.productId, productId);
     expect(
       CartDraft.instance.items.single.product.merchantName,
       'Toko Katalog',
     );
+    await tester.tap(find.text('Checkout (1)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Checkout'), findsOneWidget);
   });
 
   testWidgets('Real consumer orders use the API, tabs and status filter', (

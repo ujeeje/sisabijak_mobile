@@ -39,7 +39,7 @@ class _LoginPageState extends State<LoginPage> {
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
     if (username.isEmpty || password.isEmpty) {
-      _showSnackBar('Username dan password wajib diisi.', isError: true);
+      _showSnackBar('Username and password are required.', isError: true);
       return;
     }
 
@@ -70,7 +70,7 @@ class _LoginPageState extends State<LoginPage> {
         _showSnackBar(
           res.message.isNotEmpty
               ? res.message
-              : 'Username atau password salah.',
+              : 'Invalid username or password.',
           isError: true,
         );
       }

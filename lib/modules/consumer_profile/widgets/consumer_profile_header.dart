@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../authentication/screens/logout_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
-import '../../order/screens/cart_checkout_page.dart';
+import '../../order/screens/cart_page.dart';
 
 class ConsumerProfileHeader extends StatelessWidget {
   final bool showLogout;
@@ -20,7 +20,7 @@ class ConsumerProfileHeader extends StatelessWidget {
         context,
         MaterialPageRoute(
           builder: (_) =>
-              showLogout ? const LogoutPage() : const CartCheckoutPage(),
+              showLogout ? const LogoutPage() : const CartPage(),
         ),
       ),
     );
