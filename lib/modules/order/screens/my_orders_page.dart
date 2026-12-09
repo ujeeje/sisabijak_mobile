@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 
@@ -10,6 +11,7 @@ import '../../catalog/widgets/catalog_ui.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../models/order_preview.dart';
+import '../utils/claim_qr_generator.dart';
 import '../utils/qr_downloader.dart';
 import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
@@ -274,25 +276,35 @@ class _MyOrdersPageState extends State<MyOrdersPage>
   void _showClaimQrSheet(Map<String, dynamic> order) {
     final code = _text(order, 'claim_qr_code', 'SBQR-UNAVAILABLE');
     final qrDataUri = _text(order, 'claim_qr_image', '');
-    Widget? qrWidget;
+    Uint8List? qrBytes;
     if (qrDataUri.contains(',')) {
       try {
-        final bytes = base64Decode(qrDataUri.split(',').last);
-        qrWidget = Center(
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.memory(
-              bytes,
-              width: 180,
-              height: 180,
-              filterQuality: FilterQuality.none,
-            ),
-          ),
-        );
+        qrBytes = base64Decode(qrDataUri.split(',').last);
       } catch (_) {}
     }
+    qrBytes ??= generateClaimQrPng(code);
+    final Widget qrWidget = Center(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: OrderColors.white,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: OrderColors.border),
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(6),
+          child: Image.memory(
+            qrBytes,
+            width: 180,
+            height: 180,
+            filterQuality: FilterQuality.none,
+          ),
+        ),
+      ),
+    );
     showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: OrderColors.white,
       builder: (context) => SafeArea(
         child: Padding(
@@ -310,16 +322,17 @@ class _MyOrdersPageState extends State<MyOrdersPage>
               ),
               const SizedBox(height: 8),
               const OrderText(
-                'Show this code to the merchant at pickup.',
+                'Show this QR code to the merchant at pickup.',
                 size: 13,
                 color: OrderColors.muted,
                 align: TextAlign.center,
               ),
-              if (qrWidget != null) ...[const SizedBox(height: 16), qrWidget],
+              const SizedBox(height: 16),
+              qrWidget,
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(
-                  vertical: 16,
+                  vertical: 14,
                   horizontal: 12,
                 ),
                 decoration: BoxDecoration(
@@ -337,22 +350,19 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                   ),
                 ),
               ),
-              if (qrDataUri.contains(',')) ...[
-                const SizedBox(height: 12),
-                OrderButton(
-                  'Download Claim QR',
-                  outline: true,
-                  onPressed: () {
-                    final bytes = base64Decode(qrDataUri.split(',').last);
-                    final ok = downloadQrBytes(bytes, '$code.png');
-                    if (ok && context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Downloaded $code.png')),
-                      );
-                    }
-                  },
-                ),
-              ],
+              const SizedBox(height: 12),
+              OrderButton(
+                'Download Claim QR',
+                outline: true,
+                onPressed: () {
+                  final ok = downloadQrBytes(qrBytes!, '$code.png');
+                  if (ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Downloaded $code.png')),
+                    );
+                  }
+                },
+              ),
               const SizedBox(height: 12),
               ConsumerOrderButton(
                 'Close',

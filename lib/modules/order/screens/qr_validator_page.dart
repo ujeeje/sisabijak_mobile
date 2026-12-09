@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
@@ -78,6 +81,41 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
     await _checkCode();
   }
 
+  String? _extractClaimCodeFromBytesOrName(Uint8List bytes, String filename) {
+    final marker = utf8.encode('tEXtSisaBijakClaim\x00');
+    final prefixLen = 'SisaBijakClaim\x00'.length;
+    for (var i = 4; i <= bytes.length - marker.length; i++) {
+      var match = true;
+      for (var j = 0; j < marker.length; j++) {
+        if (bytes[i + j] != marker[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        final chunkLen =
+            (bytes[i - 4] << 24) |
+            (bytes[i - 3] << 16) |
+            (bytes[i - 2] << 8) |
+            bytes[i - 1];
+        final dataStart = i + 4;
+        final dataEnd = dataStart + chunkLen;
+        if (chunkLen > prefixLen && dataEnd <= bytes.length) {
+          final rawCode = String.fromCharCodes(
+            bytes.sublist(dataStart + prefixLen, dataEnd),
+          ).trim().toUpperCase();
+          if (RegExp(r'^SBQR-[A-Z0-9-]+$').hasMatch(rawCode)) {
+            return rawCode;
+          }
+        }
+      }
+    }
+    final fromName = RegExp(
+      r'SBQR-[A-Z0-9-]+',
+    ).firstMatch(filename.toUpperCase());
+    return fromName?.group(0);
+  }
+
   Future<void> _uploadQrImage() async {
     final result = await FilePicker.platform.pickFiles(
       type: FileType.image,
@@ -85,19 +123,33 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
     );
     if (result == null || result.files.isEmpty) return;
     final file = result.files.first;
-    if (file.bytes == null) return;
+    final bytes = file.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      setState(() {
+        _errorMessage = 'Could not read the selected image file.';
+      });
+      return;
+    }
     setState(() {
       _isLoading = true;
       _errorMessage = null;
       _claimData = null;
     });
     try {
-      final data = await OrderService.instance.uploadClaimQrImage(
-        file.bytes!,
-        file.name,
-      );
+      final extracted = _extractClaimCodeFromBytesOrName(bytes, file.name);
+      final Map<String, dynamic> data = extracted != null
+          ? await OrderService.instance.checkClaimCode(extracted)
+          : await OrderService.instance.uploadClaimQrImage(bytes, file.name);
       if (!mounted) return;
-      final detected = (data['claim_code'] ?? '').toString();
+      final detected =
+          (data['claim_code'] ?? extracted ?? '').toString().trim().toUpperCase();
+      if (detected.isEmpty) {
+        setState(() {
+          _errorMessage = 'No valid claim code found in the uploaded QR image.';
+          _isLoading = false;
+        });
+        return;
+      }
       _code.text = detected;
       setState(() {
         _previewCode = detected;
@@ -268,7 +320,25 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
           ),
         ),
         const SizedBox(height: 15),
-        if (_previewCode == null)
+        if (_isLoading && _claimData == null)
+          const OrderPanel(
+            color: OrderColors.soft,
+            outlined: true,
+            children: [
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 48),
+                child: Center(
+                  child: CircularProgressIndicator(
+                    color: AppColors.figmaPinePrimary,
+                  ),
+                ),
+              ),
+            ],
+          )
+        else if (_errorMessage != null) ...[
+          OrderNotice(_errorMessage!),
+          const SizedBox(height: 12),
+        ] else if (_previewCode == null)
           const OrderPanel(
             color: OrderColors.soft,
             outlined: true,
@@ -281,10 +351,7 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
               ),
             ],
           )
-        else if (_errorMessage != null) ...[
-          OrderNotice(_errorMessage!),
-          const SizedBox(height: 12),
-        ] else ...[
+        else ...[
           OrderPanel(
             title: _claimData != null ? 'Order details' : 'Code to verify',
             children: [
@@ -299,10 +366,29 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
                   (_claimData!['buyer_name'] ?? '—').toString(),
                   size: 13,
                 ),
+                if (_claimData!['items'] is List &&
+                    (_claimData!['items'] as List).isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  OrderDetailRow(
+                    'Item',
+                    (_claimData!['items'] as List)
+                        .map((e) => (e['product_name'] ?? '').toString())
+                        .join(', '),
+                    size: 13,
+                  ),
+                  const SizedBox(height: 6),
+                  OrderDetailRow(
+                    'Quantity',
+                    '${(_claimData!['items'] as List).fold<int>(0, (s, e) => s + ((e['quantity'] as num?)?.toInt() ?? 0))}',
+                    size: 13,
+                  ),
+                ],
                 const SizedBox(height: 6),
                 OrderDetailRow(
                   'Total',
-                  'Rp${_claimData!['total_price'] ?? 0}',
+                  formatMerchantRupiah(
+                    (_claimData!['total_price'] as num?) ?? 0,
+                  ),
                   size: 13,
                 ),
               ] else
