@@ -1,4 +1,8 @@
-﻿import 'package:flutter/material.dart';
+﻿import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
@@ -12,7 +16,7 @@ import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
-import 'qr_validator_page.dart';
+import 'qr_scanner_page.dart';
 
 class MerchantOrdersPage extends StatefulWidget {
   final bool preview;
@@ -33,6 +37,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
   String? _errorMessage;
   String? _claimError;
   int _balance = 0;
+  List<Map<String, dynamic>> _incomingOrders = [];
   List<Map<String, dynamic>> _historyOrders = [];
   Map<String, dynamic>? _checkedClaim;
   Map<String, dynamic>? _selectedHistoryOrder;
@@ -60,14 +65,22 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     try {
       final data = await OrderService.instance.fetchMerchantOrders();
       if (!mounted) return;
+      final incoming = (data['incoming_orders'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
       final history = (data['history_orders'] as List? ?? [])
           .whereType<Map>()
           .map((e) => Map<String, dynamic>.from(e))
           .toList();
       setState(() {
         _balance = (data['balance'] as num?)?.toInt() ?? 0;
+        _incomingOrders = incoming;
         _historyOrders = history;
-        if (_selectedHistoryOrder == null && history.isNotEmpty) {
+        if (history.isEmpty) {
+          _selectedHistoryOrder = null;
+        } else if (_selectedHistoryOrder == null ||
+            !history.any((o) => o['id'] == _selectedHistoryOrder?['id'])) {
           _selectedHistoryOrder = history.first;
         }
         _isLoading = false;
@@ -91,6 +104,10 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     final code = _claimCodeController.text.trim().toUpperCase();
     if (code.isEmpty) {
       setState(() => _claimError = 'Enter a customer claim code.');
+      return;
+    }
+    if (!RegExp(r'^SBQR-[A-Z0-9-]+$').hasMatch(code)) {
+      setState(() => _claimError = 'Claim codes must start with SBQR-.');
       return;
     }
     FocusScope.of(context).unfocus();
@@ -257,15 +274,103 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     }
   }
 
-  void _openValidator(BuildContext context) {
-    Navigator.push(
+  Future<void> _scanQrDirect(BuildContext context) async {
+    final scanned = await Navigator.push<String>(
       context,
-      MaterialPageRoute(
-        builder: (_) => QrValidatorPage(preview: widget.preview),
-      ),
-    ).then((_) {
-      if (!widget.preview) _loadOrders();
+      MaterialPageRoute(builder: (_) => const QrScannerPage()),
+    );
+    if (scanned == null || scanned.trim().isEmpty || !mounted) return;
+    _claimCodeController.text = scanned.trim().toUpperCase();
+    await _submitClaimCode();
+  }
+
+  String? _extractClaimCodeFromBytesOrName(Uint8List bytes, String filename) {
+    final marker = utf8.encode('tEXtSisaBijakClaim\x00');
+    final prefixLen = 'SisaBijakClaim\x00'.length;
+    for (var i = 4; i <= bytes.length - marker.length; i++) {
+      var match = true;
+      for (var j = 0; j < marker.length; j++) {
+        if (bytes[i + j] != marker[j]) {
+          match = false;
+          break;
+        }
+      }
+      if (match) {
+        final chunkLen =
+            (bytes[i - 4] << 24) |
+            (bytes[i - 3] << 16) |
+            (bytes[i - 2] << 8) |
+            bytes[i - 1];
+        final dataStart = i + 4;
+        final dataEnd = dataStart + chunkLen;
+        if (chunkLen > prefixLen && dataEnd <= bytes.length) {
+          final rawCode = String.fromCharCodes(
+            bytes.sublist(dataStart + prefixLen, dataEnd),
+          ).trim().toUpperCase();
+          if (RegExp(r'^SBQR-[A-Z0-9-]+$').hasMatch(rawCode)) {
+            return rawCode;
+          }
+        }
+      }
+    }
+    final fromName = RegExp(
+      r'SBQR-[A-Z0-9-]+',
+    ).firstMatch(filename.toUpperCase());
+    return fromName?.group(0);
+  }
+
+  Future<void> _uploadQrClaim() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.first;
+    final bytes = file.bytes;
+    if (bytes == null || bytes.isEmpty) {
+      setState(() => _claimError = 'Could not read the selected image file.');
+      return;
+    }
+    setState(() {
+      _isChecking = true;
+      _claimError = null;
+      _checkedClaim = null;
     });
+    try {
+      final extracted = _extractClaimCodeFromBytesOrName(bytes, file.name);
+      final Map<String, dynamic> data = extracted != null
+          ? await OrderService.instance.checkClaimCode(extracted)
+          : await OrderService.instance.uploadClaimQrImage(bytes, file.name);
+      if (!mounted) return;
+      final detected = (data['claim_code'] ?? extracted ?? '')
+          .toString()
+          .trim()
+          .toUpperCase();
+      if (detected.isEmpty) {
+        setState(() {
+          _claimError = 'No valid claim code found in the uploaded QR image.';
+          _isChecking = false;
+        });
+        return;
+      }
+      _claimCodeController.text = detected;
+      setState(() {
+        _checkedClaim = data;
+        _isChecking = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _claimError = e.message;
+        _isChecking = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _claimError = 'Could not read Claim QR image.';
+        _isChecking = false;
+      });
+    }
   }
 
   @override
@@ -293,13 +398,11 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   const SizedBox(height: 4),
                   const _BalanceCard(),
                   const SizedBox(height: 12),
-                  _OrderListHeading(onInput: () => _openValidator(context)),
+                  _OrderListHeading(onInput: () {}),
                   const SizedBox(height: 8),
-                  _PreviewIncomingOrder(onOpen: () => _openValidator(context)),
+                  _PreviewIncomingOrder(onOpen: () {}),
                   const SizedBox(height: 12),
-                  _PreviewOrderDetail(
-                    onValidate: () => _openValidator(context),
-                  ),
+                  _PreviewOrderDetail(onValidate: () {}),
                   const SizedBox(height: 10),
                   const OrderText(
                     'Design preview · sample order data.',
@@ -553,9 +656,18 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   )
                 else if (_errorMessage != null)
                   OrderNotice(_errorMessage!)
-                else
+                else ...[
                   _buildOrderDetailsCard(
                     code: activeCode.isNotEmpty ? activeCode : '—',
+                    orderNumber: (activeOrder?['order_number'] ?? '')
+                        .toString()
+                        .trim(),
+                    statusText: activeOrder == null
+                        ? null
+                        : (canClaim
+                              ? 'Ready to claim'
+                              : 'Already claimed / unavailable'),
+                    statusHighlight: canClaim,
                     buyer: activeOrder != null
                         ? (activeOrder['buyer_name'] ?? '—').toString()
                         : '—',
@@ -566,6 +678,12 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                             (activeOrder['total_price'] as num?) ?? 0,
                           )
                         : '—',
+                    pickupDeadline:
+                        (activeOrder?['pickup_deadline'] ?? '')
+                            .toString()
+                            .isNotEmpty
+                        ? _formatDate(activeOrder!['pickup_deadline'].toString())
+                        : null,
                     trailingAction: Align(
                       alignment: Alignment.centerRight,
                       child: SizedBox(
@@ -592,6 +710,102 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                       ),
                     ),
                   ),
+                  if (_incomingOrders.isNotEmpty) ...[
+                    const SizedBox(height: 14),
+                    Text(
+                      'Incoming Orders (${_incomingOrders.length})',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    for (final incoming in _incomingOrders) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFDCE4DC)),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${incoming['product_name']} (${incoming['quantity']})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${incoming['order_number'] ?? '—'} · ${incoming['buyer_name'] ?? '-'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.figmaTextMuted,
+                                    ),
+                                  ),
+                                  if ((incoming['pickup_deadline'] ?? '')
+                                      .toString()
+                                      .isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      'Pickup by ${_formatDate(incoming['pickup_deadline'].toString())}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 10.5,
+                                        color: AppColors.figmaTextMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  formatMerchantRupiah(
+                                    (incoming['total_price'] as num?) ?? 0,
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                const Text(
+                                  'Ready to claim',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.figmaPinePrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                  ],
+                ],
               ],
             ),
           ),
@@ -600,7 +814,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
         SizedBox(
           height: 44,
           child: FilledButton.icon(
-            onPressed: () => _openValidator(context),
+            onPressed: _isChecking ? null : () => _scanQrDirect(context),
             icon: const Icon(Icons.qr_code_scanner, size: 18),
             label: const Text(
               'Scan QR Claim',
@@ -608,6 +822,26 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
             ),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.figmaPinePrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        SizedBox(
+          height: 44,
+          child: OutlinedButton.icon(
+            onPressed: _isChecking ? null : _uploadQrClaim,
+            icon: const Icon(Icons.upload_file_outlined, size: 18),
+            label: const Text(
+              'Upload QR Claim',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: AppColors.figmaPinePrimary,
+              backgroundColor: Colors.white,
+              side: const BorderSide(color: AppColors.figmaPinePrimary),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -691,22 +925,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
               ],
             ),
           ),
-          if (selected != null) ...[
-            const SizedBox(height: 12),
-            _buildOrderDetailsCard(
-              code: (selected['claim_qr_code'] ??
-                      selected['order_number'] ??
-                      '—')
-                  .toString(),
-              buyer: (selected['buyer_name'] ?? '—').toString(),
-              item: (selected['product_name'] ?? '—').toString(),
-              quantity: '${selected['quantity'] ?? '—'}',
-              totalPrice: formatMerchantRupiah(
-                (selected['total_price'] as num?) ?? 0,
-              ),
-              claimDate: _formatDate(selected['created_at']?.toString()),
-            ),
-          ],
           const SizedBox(height: 12),
           Container(
             decoration: BoxDecoration(
@@ -872,6 +1090,23 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
               ],
             ),
           ),
+          if (selected != null) ...[
+            const SizedBox(height: 12),
+            _buildOrderDetailsCard(
+              code: (selected['claim_qr_code'] ??
+                      selected['order_number'] ??
+                      '—')
+                  .toString(),
+              orderNumber: (selected['order_number'] ?? '').toString().trim(),
+              buyer: (selected['buyer_name'] ?? '—').toString(),
+              item: (selected['product_name'] ?? '—').toString(),
+              quantity: '${selected['quantity'] ?? '—'}',
+              totalPrice: formatMerchantRupiah(
+                (selected['total_price'] as num?) ?? 0,
+              ),
+              claimDate: _formatDate(selected['created_at']?.toString()),
+            ),
+          ],
         ],
       ),
     );
@@ -879,10 +1114,14 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
 
   Widget _buildOrderDetailsCard({
     required String code,
+    String? orderNumber,
+    String? statusText,
+    bool statusHighlight = false,
     required String buyer,
     required String item,
     required String quantity,
     required String totalPrice,
+    String? pickupDeadline,
     String? claimDate,
     Widget? trailingAction,
   }) {
@@ -912,6 +1151,21 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
             padding: const EdgeInsets.all(14),
             child: Column(
               children: [
+                if (orderNumber != null && orderNumber.isNotEmpty) ...[
+                  OrderDetailRow('Order Number', orderNumber, size: 12.5),
+                  const SizedBox(height: 6),
+                ],
+                if (statusText != null && statusText.isNotEmpty) ...[
+                  OrderDetailRow(
+                    'Status',
+                    statusText,
+                    valueColor: statusHighlight
+                        ? AppColors.figmaPinePrimary
+                        : AppColors.figmaTextMuted,
+                    size: 12.5,
+                  ),
+                  const SizedBox(height: 6),
+                ],
                 OrderDetailRow('Buyers', buyer, size: 12.5),
                 const SizedBox(height: 6),
                 OrderDetailRow('Item', item, size: 12.5),
@@ -919,6 +1173,14 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                 OrderDetailRow('Quantity', quantity, size: 12.5),
                 const SizedBox(height: 6),
                 OrderDetailRow('Total Price', totalPrice, size: 12.5),
+                if (pickupDeadline != null) ...[
+                  const SizedBox(height: 6),
+                  OrderDetailRow(
+                    'Pickup Deadline',
+                    pickupDeadline,
+                    size: 12.5,
+                  ),
+                ],
                 if (claimDate != null) ...[
                   const SizedBox(height: 6),
                   OrderDetailRow('Claim Date', claimDate, size: 12.5),

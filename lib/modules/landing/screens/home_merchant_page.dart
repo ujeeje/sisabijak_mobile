@@ -17,7 +17,6 @@ import '../../merchant_location/widgets/merchant_stats_banner.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/merchant_orders_page.dart';
-import '../../order/screens/qr_validator_page.dart';
 
 /// Homepage khusus untuk role **Merchant** (tab `Home` pada `MerchantBottomNav`).
 /// Menampilkan ringkasan mitra, akses cepat ke Products / Incoming Orders /
@@ -327,12 +326,7 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                                   icon: Icons.qr_code_scanner_rounded,
                                   title: 'Validate QR',
                                   subtitle: 'Verify consumer claims',
-                                  onTap: () => Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => const QrValidatorPage(),
-                                    ),
-                                  ),
+                                  onTap: () => _handleBottomTab(2),
                                 ),
                               ),
                               const SizedBox(width: 10),

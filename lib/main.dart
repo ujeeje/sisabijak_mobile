@@ -7,7 +7,6 @@ import 'modules/order/screens/cart_page.dart';
 import 'modules/order/screens/payment_page.dart';
 import 'modules/order/screens/my_orders_page.dart';
 import 'modules/order/screens/merchant_orders_page.dart';
-import 'modules/order/screens/qr_validator_page.dart';
 import 'modules/order/screens/simulator_bayar_page.dart';
 
 void main() {
@@ -45,7 +44,7 @@ class SisaBijakApp extends StatelessWidget {
         '/orders/payment': (_) => const PaymentPage(),
         '/orders/my-orders': (_) => const MyOrdersPage(),
         '/orders/merchant': (_) => const MerchantOrdersPage(),
-        '/orders/merchant/validate': (_) => const QrValidatorPage(),
+        '/orders/merchant/validate': (_) => const MerchantOrdersPage(),
         '/orders/simulator-bayar': (_) => const SimulatorBayarPage(),
       },
     );

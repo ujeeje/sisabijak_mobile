@@ -28,13 +28,13 @@ import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_stat
 import 'package:sisabijak_mobile/modules/merchant_product/models/merchant_product.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/screens/add_product_page.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/screens/edit_product_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_product/screens/my_products_page.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/services/merchant_product_service.dart';
 import 'package:sisabijak_mobile/modules/order/models/cart_draft.dart';
 import 'package:sisabijak_mobile/modules/order/screens/cart_checkout_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/merchant_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/my_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/payment_page.dart';
-import 'package:sisabijak_mobile/modules/order/screens/qr_validator_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/simulator_bayar_page.dart';
 import 'package:sisabijak_mobile/modules/order/widgets/consumer_order_card.dart';
 
@@ -75,6 +75,10 @@ void main() {
     'can_review': false,
   };
   List<Map<String, dynamic>> orderPayload = [];
+  List<Map<String, dynamic>> merchantIncomingPayload = [];
+  List<Map<String, dynamic>> merchantHistoryPayload = [];
+  int merchantBalance = 0;
+  bool merchantClaimReady = false;
   int orderStatusCode = 200;
   int orderRequests = 0;
   String mockUsername = 'Consumer';
@@ -198,21 +202,42 @@ void main() {
     } else if (path == Uri.parse(ApiEndpoints.orderMerchant).path) {
       payload = {
         'status': true,
-        'balance': 0,
-        'incoming_orders': [],
-        'history_orders': [],
+        'balance': merchantBalance,
+        'incoming_orders': merchantIncomingPayload,
+        'history_orders': merchantHistoryPayload,
       };
     } else if (path == Uri.parse(ApiEndpoints.orderMerchantValidate).path) {
-      final code = (request.url.queryParameters['code'] ?? 'SBQR-1234ABCD')
-          .toUpperCase();
-      payload = {
-        'status': true,
-        'claim_code': code,
-        'can_claim': false,
-        'buyer_name': 'Consumer',
-        'total_price': 15000,
-        'items': [],
-      };
+      if (request.method == 'POST') {
+        payload = {
+          'status': true,
+          'message': 'QR valid. Order completed and merchant balance updated.',
+          'claim_code': 'SBQR-READY99',
+        };
+      } else {
+        final code = (request.url.queryParameters['code'] ?? 'SBQR-1234ABCD')
+            .toUpperCase();
+        payload = {
+          'status': true,
+          'claim_code': code,
+          'order_number': 'SB-261209-099',
+          'payment_status': merchantClaimReady ? 'paid' : 'completed',
+          'pickup_deadline': '2099-01-01T21:00:00+07:00',
+          'can_claim': merchantClaimReady,
+          'buyer_name': 'Consumer',
+          'total_price': 15000,
+          'items': merchantClaimReady
+              ? [
+                  {
+                    'product_name': 'Roti siap klaim',
+                    'quantity': 1,
+                    'total_price': 15000,
+                  },
+                ]
+              : [],
+        };
+      }
+    } else if (path == Uri.parse(ApiEndpoints.merchantProductsList).path) {
+      payload = [productPayload];
     } else if (path == Uri.parse(ApiEndpoints.catalogProducts).path) {
       payload = [productPayload];
     } else if (path ==
@@ -248,6 +273,10 @@ void main() {
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     orderPayload = [];
+    merchantIncomingPayload = [];
+    merchantHistoryPayload = [];
+    merchantBalance = 0;
+    merchantClaimReady = false;
     orderStatusCode = 200;
     orderRequests = 0;
     mockUsername = 'Consumer';
@@ -498,7 +527,22 @@ void main() {
     expect(find.text('My profile'), findsOneWidget);
   });
 
-  testWidgets('Merchant tabs and claim page are connected', (tester) async {
+  testWidgets('Merchant tabs and direct Claim QR actions are connected', (
+    tester,
+  ) async {
+    final pngBytes = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+    );
+    final fakePicker = _FakeFilePicker()
+      ..onPickFiles = (type) async => FilePickerResult([
+        PlatformFile(
+          name: 'SBQR-UPLOAD99.png',
+          size: pngBytes.length,
+          bytes: pngBytes,
+        ),
+      ]);
+    FilePicker.platform = fakePicker;
+
     await tester.pumpWidget(const MaterialApp(home: MerchantOrdersPage()));
     await tester.pumpAndSettle();
     await tester.tap(find.text('History'));
@@ -514,37 +558,44 @@ void main() {
     );
     await tester.tap(find.text('Claim'));
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Scan QR Claim'));
-    await tester.tap(find.text('Scan QR Claim'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Check code'));
+
+    // Direct inline validation on Claim tab (no separate Validate Claim QR page).
+    await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
     expect(find.text('Enter a customer claim code.'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'SBPAY-ABC');
-    await tester.tap(find.text('Check code'));
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'SBQR-XXXXXXXX'),
+      'SBPAY-ABC',
+    );
+    await tester.tap(find.text('Submit'));
     await tester.pumpAndSettle();
     expect(find.text('Claim codes must start with SBQR-.'), findsOneWidget);
-    await tester.enterText(find.byType(TextFormField), 'sbqr-1234abcd');
-    await tester.tap(find.text('Check code'));
-    await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('SBQR-1234ABCD'));
-    expect(find.text('SBQR-1234ABCD'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Confirm claim'),
-      200,
-      scrollable: find.byType(Scrollable).first,
+
+    await tester.enterText(
+      find.widgetWithText(TextField, 'SBQR-XXXXXXXX'),
+      'sbqr-1234abcd',
     );
+    await tester.tap(find.text('Submit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Order Details: SBQR-1234ABCD'), findsOneWidget);
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Confirm claim'),
-          )
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Claim'))
           .onPressed,
       isNull,
     );
-    await tester.tap(find.text('← Back'));
+
+    // Scan QR Claim button sits directly above Upload QR Claim button.
+    final scanTop = tester.getTopLeft(find.text('Scan QR Claim')).dy;
+    final uploadTop = tester.getTopLeft(find.text('Upload QR Claim')).dy;
+    expect(scanTop, lessThan(uploadTop));
+
+    // Upload QR Claim extracts SBQR code from selected image and loads details inline.
+    await tester.tap(find.text('Upload QR Claim'));
     await tester.pumpAndSettle();
-    expect(find.text('Input Claim Code'), findsOneWidget);
+    expect(find.text('Order Details: SBQR-UPLOAD99'), findsOneWidget);
+    expect(find.text('Validate Claim QR'), findsNothing);
   });
 
   testWidgets('Admin uses Payment Simulator without bottom nav and can open logout', (
@@ -595,7 +646,6 @@ void main() {
       const PaymentPage(),
       const MyOrdersPage(),
       const MerchantOrdersPage(),
-      const QrValidatorPage(),
       const SimulatorBayarPage(),
     ]) {
       await tester.pumpWidget(MaterialApp(home: screen));
@@ -1201,6 +1251,93 @@ void main() {
       await tester.pump();
       expect(find.byType(LandingGuestPage), findsOneWidget);
       expect(find.byTooltip('Next slide'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Merchant Orders shows incoming_orders, Claim Success -> History order, and clears sub-page back stack',
+    (tester) async {
+      merchantBalance = 15000;
+      merchantClaimReady = true;
+      merchantIncomingPayload = [
+        {
+          'id': 99,
+          'order_number': 'SB-261209-099',
+          'buyer_name': 'Ayu',
+          'product_name': 'Roti siap klaim',
+          'quantity': 1,
+          'total_price': 15000,
+          'payment_status': 'paid',
+          'claim_qr_code': 'SBQR-READY99',
+          'pickup_deadline': '2099-01-01T21:00:00+07:00',
+          'created_at': '2099-01-01T18:00:00+07:00',
+        },
+      ];
+      merchantHistoryPayload = [
+        {
+          'id': 88,
+          'order_number': 'SB-261209-088',
+          'buyer_name': 'Budi',
+          'product_name': 'Croissant Selesai',
+          'quantity': 2,
+          'total_price': 30000,
+          'payment_status': 'completed',
+          'claim_qr_code': 'SBQR-DONE88',
+          'pickup_deadline': '2099-01-01T21:00:00+07:00',
+          'created_at': '2099-01-01T18:00:00+07:00',
+        },
+      ];
+
+      await tester.pumpWidget(const MaterialApp(home: MerchantOrdersPage()));
+      await tester.pumpAndSettle();
+
+      // 1. Incoming orders from API are visible on Claim tab.
+      expect(find.text('Incoming Orders (1)'), findsOneWidget);
+      expect(find.text('Roti siap klaim (1)'), findsOneWidget);
+
+      // 2. Submit claim code -> shows Order Number, Ready to claim, Pickup Deadline -> Claim -> Claim Success -> History.
+      await tester.enterText(
+        find.widgetWithText(TextField, 'SBQR-XXXXXXXX'),
+        'SBQR-READY99',
+      );
+      await tester.tap(find.text('Submit'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('SB-261209-099'), findsOneWidget);
+      expect(find.text('Ready to claim'), findsWidgets);
+      expect(find.text('Pickup Deadline'), findsOneWidget);
+
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Claim'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Claim'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Claim Success'), findsOneWidget);
+      await tester.tap(find.text('Check History'));
+      await tester.pumpAndSettle();
+
+      // 3. On History tab, Orders History appears ABOVE Order Details (matching Figma).
+      final historyHeaderTop = tester
+          .getTopLeft(find.text('Orders History'))
+          .dy;
+      final orderDetailsTop = tester
+          .getTopLeft(find.text('Order Details: SBQR-DONE88'))
+          .dy;
+      expect(historyHeaderTop, lessThan(orderDetailsTop));
+
+      // 4. Switching bottom tab from AddProductPage (sub-page of MyProductsPage) clears back stack.
+      await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: const MyProductsPage()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('+ Add Product'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AddProductPage), findsOneWidget);
+
+      await tester.tap(find.text('Orders'));
+      await tester.pumpAndSettle();
+      expect(find.byType(MerchantOrdersPage), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(navigator.canPop(), isFalse);
     },
   );
 }

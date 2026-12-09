@@ -6,7 +6,6 @@ import 'package:sisabijak_mobile/modules/order/screens/cart_checkout_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/merchant_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/my_orders_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/payment_page.dart';
-import 'package:sisabijak_mobile/modules/order/screens/qr_validator_page.dart';
 import 'package:sisabijak_mobile/modules/order/screens/simulator_bayar_page.dart';
 import 'package:sisabijak_mobile/common/widgets/consumer_bottom_nav.dart';
 
@@ -84,21 +83,6 @@ void main() {
             .onPressed,
         isNull,
       );
-      await tester.tap(find.text('Enter claim code'));
-      await tester.pumpAndSettle();
-      expect(find.text('Awaiting claim code'), findsOneWidget);
-      await tester.enterText(find.byType(TextFormField), 'SBQR-EXAMPLE');
-      await tester.tap(find.text('Check code'));
-      await tester.pumpAndSettle();
-      expect(find.text('SBQR-EXAMPLE'), findsWidgets);
-      expect(
-        tester
-            .widget<FilledButton>(
-              find.widgetWithText(FilledButton, 'Confirm claim'),
-            )
-            .onPressed,
-        isNull,
-      );
     },
   );
 
@@ -113,7 +97,6 @@ void main() {
       const SimulatorBayarPage(preview: true),
       const MyOrdersPage(preview: true),
       const MerchantOrdersPage(preview: true),
-      const QrValidatorPage(preview: true),
     ]) {
       await tester.pumpWidget(MaterialApp(home: screen));
       await tester.pumpAndSettle();

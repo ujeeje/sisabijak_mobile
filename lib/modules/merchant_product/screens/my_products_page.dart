@@ -24,32 +24,32 @@ void navigateMerchantBottomTab(
   int index, {
   bool isProductSubPage = false,
 }) {
-  switch (index) {
-    case 0:
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const HomeMerchantPage()),
-      );
-      break;
-    case 1:
-      if (isProductSubPage) {
-        Navigator.pop(context);
-      }
-      break;
-    case 2:
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MerchantOrdersPage()),
-      );
-      break;
-    case 3:
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (_) => const ConsumerProfilePage(isMerchant: true),
-        ),
-      );
-      break;
+  if (index == 1) {
+    if (isProductSubPage && Navigator.canPop(context)) {
+      Navigator.pop(context);
+    }
+    return;
+  }
+
+  final Widget? destination = switch (index) {
+    0 => const HomeMerchantPage(),
+    2 => const MerchantOrdersPage(),
+    3 => const ConsumerProfilePage(isMerchant: true),
+    _ => null,
+  };
+  if (destination == null) return;
+
+  if (isProductSubPage) {
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
+  } else {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+    );
   }
 }
 
