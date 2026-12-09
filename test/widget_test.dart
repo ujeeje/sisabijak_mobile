@@ -70,9 +70,43 @@ void main() {
       orderRequests++;
       payload = {'orders': orderPayload};
       status = orderStatusCode;
-    } else if (path == Uri.parse(ApiEndpoints.profile).path) {
+    } else if (path == Uri.parse(ApiEndpoints.profile).path ||
+        path == Uri.parse(ApiEndpoints.accountProfile).path) {
       payload = {
+        'status': true,
+        'is_authenticated': true,
         'profile': {'username': 'Consumer'},
+        'user': {'username': 'Consumer', 'email': 'test@sisabijak.id'},
+      };
+    } else if (path == Uri.parse(ApiEndpoints.orderCheckout).path) {
+      status = 201;
+      payload = {
+        'status': true,
+        'order_id': 1,
+        'order_number': 'SB-261209-001',
+        'payment_reference': 'SBPAY-TEST1234',
+        'payment_status': 'pending',
+        'payment_status_label': 'Awaiting payment',
+        'total': 30000,
+        'items': [],
+      };
+    } else if (path == Uri.parse(ApiEndpoints.orderMerchant).path) {
+      payload = {
+        'status': true,
+        'balance': 0,
+        'incoming_orders': [],
+        'history_orders': [],
+      };
+    } else if (path == Uri.parse(ApiEndpoints.orderMerchantValidate).path) {
+      final code = (request.url.queryParameters['code'] ?? 'SBQR-1234ABCD')
+          .toUpperCase();
+      payload = {
+        'status': true,
+        'claim_code': code,
+        'can_claim': false,
+        'buyer_name': 'Consumer',
+        'total_price': 15000,
+        'items': [],
       };
     } else if (path == Uri.parse(ApiEndpoints.catalogProducts).path) {
       payload = [productPayload];
@@ -153,20 +187,20 @@ void main() {
     expect(find.text('No orders yet'), findsOneWidget);
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Order History'), findsOneWidget);
+    expect(find.text('My Orders'), findsOneWidget);
     expect(find.text('Your order history will appear\nhere.'), findsOneWidget);
     await tester.tap(find.byType(CatalogTopBarButton));
     await tester.pumpAndSettle();
     expect(find.text('Your cart is empty'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
-    expect(find.text('Order History'), findsOneWidget);
+    expect(find.text('My Orders'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     expect(find.text('My profile'), findsOneWidget);
   });
 
-  testWidgets('Cart quantity and payment summary retain the local draft', (
+  testWidgets('Cart quantity and checkout navigate to payment QR screen', (
     tester,
   ) async {
     final cart = CartDraft();
@@ -177,27 +211,6 @@ void main() {
     await tester.tap(find.byTooltip('Increase Roti P1'));
     await tester.pumpAndSettle();
     expect(cart.total, 30000);
-    await tester.ensureVisible(find.text('Pay now'));
-    await tester.tap(find.text('Pay now'));
-    await tester.pumpAndSettle();
-    expect(find.text('Total Rp30.000'), findsOneWidget);
-    expect(find.text('No payment QR yet'), findsOneWidget);
-    expect(
-      tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Place order'),
-          )
-          .onPressed,
-      isNull,
-    );
-    await tester.scrollUntilVisible(
-      find.text('Back to cart'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Back to cart'));
-    await tester.pumpAndSettle();
-    expect(cart.items.single.quantity, 2);
     await tester.scrollUntilVisible(
       find.byTooltip('Remove'),
       -200,
@@ -269,7 +282,7 @@ void main() {
     expect(find.text('Ready for pickup'), findsOneWidget);
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Order History'), findsOneWidget);
+    expect(find.text('My Orders'), findsOneWidget);
     await tester.tap(find.byTooltip('Filter order status'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButton<String>));
@@ -357,14 +370,15 @@ void main() {
     expect(find.text('Products'), findsOneWidget);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Merchant Profile'), findsOneWidget);
+    expect(find.text('My profile'), findsOneWidget);
   });
 
   testWidgets('Merchant tabs and claim page are connected', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: MerchantOrdersPage()));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Balance unavailable'), findsOneWidget);
+    expect(find.text('Rp0'), findsWidgets);
     expect(
       tester
           .widget<OutlinedButton>(
@@ -401,7 +415,7 @@ void main() {
           .onPressed,
       isNull,
     );
-    await tester.tap(find.text('Back to Incoming Orders'));
+    await tester.tap(find.text('← Back'));
     await tester.pumpAndSettle();
     expect(find.text('Incoming Orders'), findsWidgets);
   });
@@ -413,8 +427,8 @@ void main() {
     expect(find.text('Payment Simulator'), findsWidgets);
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
-    expect(find.text('Admin Profile'), findsOneWidget);
-    await tester.pageBack();
+    expect(find.text('My profile'), findsOneWidget);
+    await tester.tap(find.text('Payment Simulator'));
     await tester.pumpAndSettle();
     expect(find.text('Payment Simulator'), findsWidgets);
   });

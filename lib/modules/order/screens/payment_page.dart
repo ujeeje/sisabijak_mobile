@@ -412,22 +412,31 @@ class _PaymentQrCard extends StatelessWidget {
       OrderButton(
         'Download SisaBayarQR',
         outline: true,
-        onPressed: () {
-          if (qrDataUri != null && qrDataUri!.contains(',')) {
-            final bytes = base64Decode(qrDataUri!.split(',').last);
-            final downloaded = downloadQrBytes(bytes, '$paymentReference.png');
-            if (downloaded) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Downloaded $paymentReference.png')),
-              );
-              return;
-            }
-          }
-          Clipboard.setData(ClipboardData(text: paymentReference));
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Payment QR ID copied to clipboard.')),
-          );
-        },
+        onPressed: preview
+            ? null
+            : () {
+                if (qrDataUri != null && qrDataUri!.contains(',')) {
+                  final bytes = base64Decode(qrDataUri!.split(',').last);
+                  final downloaded = downloadQrBytes(
+                    bytes,
+                    '$paymentReference.png',
+                  );
+                  if (downloaded) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text('Downloaded $paymentReference.png'),
+                      ),
+                    );
+                    return;
+                  }
+                }
+                Clipboard.setData(ClipboardData(text: paymentReference));
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Payment QR ID copied to clipboard.'),
+                  ),
+                );
+              },
         minHeight: 34,
         fontSize: 12.5,
       ),

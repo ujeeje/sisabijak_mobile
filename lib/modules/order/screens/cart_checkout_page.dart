@@ -42,10 +42,14 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
     final initial =
         widget.initialProduct ?? (ownsCart ? OrderPreview.product() : null);
     if (initial != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) return;
-        setState(() => couldAdd = cart.add(initial));
-      });
+      if (ownsCart) {
+        couldAdd = cart.add(initial);
+      } else {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          setState(() => couldAdd = cart.add(initial));
+        });
+      }
     }
   }
 

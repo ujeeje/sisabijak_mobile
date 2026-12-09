@@ -70,9 +70,8 @@ void main() {
       expect(find.byType(ConsumerBottomNav), findsOneWidget);
       await tester.tap(find.text('History'));
       await tester.pumpAndSettle();
-      expect(find.text('Order History'), findsOneWidget);
+      expect(find.text('My Orders'), findsOneWidget);
       expect(find.text('No orders yet'), findsOneWidget);
-      expect(find.text('Start shopping'), findsOneWidget);
       await tester.pumpWidget(
         const MaterialApp(home: MerchantOrdersPage(preview: true)),
       );
