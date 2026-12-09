@@ -47,4 +47,10 @@ class CartDraft extends ChangeNotifier {
   void remove(String productId) {
     if (_items.remove(productId) != null) notifyListeners();
   }
+
+  void clear() {
+    if (_items.isEmpty) return;
+    _items.clear();
+    notifyListeners();
+  }
 }
