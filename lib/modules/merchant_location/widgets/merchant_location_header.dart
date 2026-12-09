@@ -35,11 +35,11 @@ class MerchantLocationHeader extends StatelessWidget {
 
   String _resolveDisplayName() {
     final user = AuthService.instance.currentUser;
-    if (user == null) return 'Hina Chono';
+    if (user == null) return 'User';
     final fullName = '${user.firstName} ${user.lastName}'.trim();
     if (fullName.isNotEmpty) return fullName;
     if (user.username.trim().isNotEmpty) return user.username;
-    return 'Sobat SisaBijak';
+    return 'User';
   }
 
   String _initials(String name) {

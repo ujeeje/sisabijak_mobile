@@ -5,7 +5,6 @@ import 'package:flutter/material.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
-import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../catalog/screens/catalog_page.dart';
@@ -15,17 +14,11 @@ import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
-import '../../order/screens/simulator_bayar_page.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
-  final bool isAdmin;
 
-  const EditProfilePage({
-    super.key,
-    this.isMerchant = false,
-    this.isAdmin = false,
-  });
+  const EditProfilePage({super.key, this.isMerchant = false});
 
   @override
   State<EditProfilePage> createState() => _EditProfilePageState();
@@ -138,11 +131,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
     return normalizedMessage;
   }
 
-  String get _profileEndpoint => (widget.isMerchant || widget.isAdmin)
+  String get _profileEndpoint => widget.isMerchant
       ? ApiEndpoints.accountProfile
       : ApiEndpoints.profile;
 
-  String get _updateProfileEndpoint => (widget.isMerchant || widget.isAdmin)
+  String get _updateProfileEndpoint => widget.isMerchant
       ? ApiEndpoints.accountProfile
       : ApiEndpoints.consumerEditProfile;
 
@@ -262,20 +255,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   }
 
   void openConsumerTab(int index) {
-    if (widget.isAdmin) {
-      if (index == 0) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const SimulatorBayarPage(preview: false),
-          ),
-          (route) => false,
-        );
-      } else if (Navigator.canPop(context)) {
-        Navigator.pop(context);
-      }
-      return;
-    }
     if (index == 3) {
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
@@ -409,9 +388,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isAdmin
-          ? AdminBottomNav(currentIndex: 1, onTap: openConsumerTab)
-          : widget.isMerchant
+      bottomNavigationBar: widget.isMerchant
           ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
           : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );

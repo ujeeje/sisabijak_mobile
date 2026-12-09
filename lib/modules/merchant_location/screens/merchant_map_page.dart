@@ -3,17 +3,21 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/widgets/consumer_bottom_nav.dart';
+import '../../../common/widgets/merchant_bottom_nav.dart';
+import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
+import '../../merchant_product/screens/my_products_page.dart';
 import '../../order/models/cart_draft.dart';
 import '../../order/screens/cart_page.dart';
+import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../config/maps_config.dart';
 import '../controllers/merchant_location_controller.dart';
 import '../models/merchant_location.dart';
 import '../models/merchant_menu_item.dart';
 import '../widgets/location_picker_sheet.dart';
-import '../widgets/merchant_bottom_nav.dart';
 import '../widgets/merchant_google_map_card.dart';
 import '../widgets/merchant_location_header.dart';
 import '../widgets/merchant_menu_carousel.dart';
@@ -207,12 +211,20 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
       return;
     }
 
-    final Widget? target = switch (index) {
-      1 => const CatalogPage(),
-      2 => const MyOrdersPage(),
-      3 => const ConsumerProfilePage(),
-      _ => null,
-    };
+    final isMerchant = AuthService.instance.currentUser?.isMerchant == true;
+    final Widget? target = isMerchant
+        ? switch (index) {
+            1 => const MyProductsPage(),
+            2 => const MerchantOrdersPage(),
+            3 => const ConsumerProfilePage(isMerchant: true),
+            _ => null,
+          }
+        : switch (index) {
+            1 => const CatalogPage(),
+            2 => const MyOrdersPage(),
+            3 => const ConsumerProfilePage(),
+            _ => null,
+          };
 
     if (target != null) {
       Navigator.pushReplacement(
@@ -463,10 +475,9 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
           },
         ),
       ),
-      bottomNavigationBar: MerchantLocationBottomNav(
-        currentIndex: 0,
-        onTap: _handleBottomNavTap,
-      ),
+      bottomNavigationBar: AuthService.instance.currentUser?.isMerchant == true
+          ? MerchantBottomNav(currentIndex: 0, onTap: _handleBottomNavTap)
+          : ConsumerBottomNav(currentIndex: 0, onTap: _handleBottomNavTap),
     );
   }
 }

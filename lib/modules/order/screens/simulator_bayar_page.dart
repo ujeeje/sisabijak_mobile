@@ -282,9 +282,7 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
                     ? ConsumerOrderCard.statusLabel(
                         (_scanResult!['payment_status'] ?? '').toString(),
                       )
-                    : (widget.preview
-                          ? 'Awaiting payment'
-                          : 'Ready to confirm'),
+                    : (widget.preview ? 'Awaiting payment' : '—'),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),

@@ -116,7 +116,6 @@ class _CatalogPageState extends State<CatalogPage> {
                 color: CatalogColors.mint,
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     InkWell(
                       onTap: () => Navigator.pop(context),
@@ -136,6 +135,50 @@ class _CatalogPageState extends State<CatalogPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        height: 36,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        decoration: BoxDecoration(
+                          color: CatalogColors.pine,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.search,
+                              size: 16,
+                              color: Color(0xFFD9D9D9),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: TextField(
+                                controller: _searchController,
+                                onSubmitted: (_) => _cariUlang(),
+                                textInputAction: TextInputAction.search,
+                                cursorColor: Colors.white,
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  color: Colors.white,
+                                ),
+                                decoration: const InputDecoration(
+                                  hintText: 'Search here',
+                                  hintStyle: TextStyle(
+                                    fontSize: 13,
+                                    color: Color(0xFFD9D9D9),
+                                  ),
+                                  border: InputBorder.none,
+                                  isDense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
                     const SisaBijakBrandMark(size: 34, borderRadius: 8),
                   ],
                 ),

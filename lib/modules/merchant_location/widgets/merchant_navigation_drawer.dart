@@ -32,11 +32,14 @@ class MerchantNavigationDrawer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final user = AuthService.instance.currentUser;
-    final name = user == null
-        ? 'Hina Chono'
-        : ('${user.firstName} ${user.lastName}'.trim().isNotEmpty
-              ? '${user.firstName} ${user.lastName}'.trim()
-              : user.username);
+    final fullName = user == null
+        ? ''
+        : '${user.firstName} ${user.lastName}'.trim();
+    final name = fullName.isNotEmpty
+        ? fullName
+        : ((user?.username.trim().isNotEmpty ?? false)
+              ? user!.username.trim()
+              : 'User');
     final email = user?.email.trim() ?? '';
 
     return Drawer(

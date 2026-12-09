@@ -13,19 +13,13 @@ import '../../landing/screens/home_merchant_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
-import '../../order/screens/simulator_bayar_page.dart';
 import '../widgets/consumer_profile_header.dart';
 import 'edit_profile_page.dart';
 
 class ConsumerProfilePage extends StatefulWidget {
   final bool isMerchant;
-  final bool isAdmin;
 
-  const ConsumerProfilePage({
-    super.key,
-    this.isMerchant = false,
-    this.isAdmin = false,
-  });
+  const ConsumerProfilePage({super.key, this.isMerchant = false});
 
   @override
   State<ConsumerProfilePage> createState() => _ConsumerProfilePageState();
@@ -68,7 +62,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     });
 
     try {
-      final endpoint = (widget.isMerchant || widget.isAdmin)
+      final endpoint = widget.isMerchant
           ? ApiEndpoints.accountProfile
           : ApiEndpoints.profile;
       final response = await AuthService.instance.get(endpoint);
@@ -187,17 +181,6 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
   }
 
   void openConsumerTab(int index) {
-    if (widget.isAdmin) {
-      if (index == 0) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (_) => const SimulatorBayarPage(preview: false),
-          ),
-        );
-      }
-      return;
-    }
     if (index == 3) return;
     final page = widget.isMerchant
         ? switch (index) {
@@ -227,9 +210,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
       body: SafeArea(
         child: Column(
           children: [
-            ConsumerProfileHeader(
-              showLogout: widget.isMerchant || widget.isAdmin,
-            ),
+            ConsumerProfileHeader(showLogout: widget.isMerchant),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: fetchProfile,
@@ -239,20 +220,18 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        widget.isAdmin ? 'Admin profile' : 'My profile',
-                        style: const TextStyle(
+                      const Text(
+                        'My profile',
+                        style: TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.bold,
                           color: darkGreen,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Text(
-                        widget.isAdmin
-                            ? 'Manage payment verifications and your admin account.'
-                            : 'View your orders and your impact on reducing food waste.',
-                        style: const TextStyle(
+                      const Text(
+                        'View your orders and your impact on reducing food waste.',
+                        style: TextStyle(
                           fontSize: 13,
                           color: Color(0xFF404840),
                         ),
@@ -311,112 +290,105 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                                   ),
                                   Expanded(
                                     child: _profileIdentity(
-                                      widget.isAdmin ? 'Role' : 'Phone number',
-                                      widget.isAdmin
-                                          ? 'Admin'
-                                          : (phoneNumber == '-'
-                                                ? 'Not provided'
-                                                : phoneNumber),
+                                      'Phone number',
+                                      phoneNumber == '-'
+                                          ? 'Not provided'
+                                          : phoneNumber,
                                     ),
                                   ),
                                 ],
                               ),
-                              if (!widget.isAdmin) ...[
-                                const Divider(
-                                  height: 22,
-                                  color: Color(0x55708A70),
-                                ),
-                                Row(
-                                  children: [
-                                    const Expanded(
-                                      child: Text(
-                                        'Completed orders',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: darkGreen,
-                                        ),
-                                      ),
-                                    ),
-                                    Text(
-                                      statValue(['total_orders_completed']),
-                                      style: const TextStyle(
-                                        fontSize: 22,
-                                        fontWeight: FontWeight.bold,
+                              const Divider(
+                                height: 22,
+                                color: Color(0x55708A70),
+                              ),
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Completed orders',
+                                      style: TextStyle(
+                                        fontSize: 12,
                                         color: darkGreen,
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ],
+                                  ),
+                                  Text(
+                                    statValue(['total_orders_completed']),
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: darkGreen,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
-                        if (!widget.isAdmin) ...[
-                          const SizedBox(height: 14),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(16),
-                            decoration: BoxDecoration(
-                              color: paleGreen,
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Account settings',
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.bold,
-                                    color: darkGreen,
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                const Text(
-                                  'Update your details or password.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Color(0xFF536653),
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                SizedBox(
-                                  width: double.infinity,
-                                  height: 42,
-                                  child: OutlinedButton(
-                                    onPressed: () async {
-                                      final result = await Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                          builder: (_) => EditProfilePage(
-                                            isMerchant: widget.isMerchant,
-                                            isAdmin: widget.isAdmin,
-                                          ),
-                                        ),
-                                      );
-                                      if (result == true) fetchProfile();
-                                    },
-                                    style: OutlinedButton.styleFrom(
-                                      foregroundColor: Colors.black,
-                                      backgroundColor: Colors.white,
-                                      side: const BorderSide(color: darkGreen),
-                                      shape: RoundedRectangleBorder(
-                                        borderRadius: BorderRadius.circular(11),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'Edit profile',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: paleGreen,
+                            borderRadius: BorderRadius.circular(16),
                           ),
-                        ],
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Account settings',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: darkGreen,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              const Text(
+                                'Update your details or password.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF536653),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 42,
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditProfilePage(
+                                          isMerchant: widget.isMerchant,
+                                        ),
+                                      ),
+                                    );
+                                    if (result == true) fetchProfile();
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.black,
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(color: darkGreen),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Edit profile',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                         const SizedBox(height: 12),
                         SizedBox(
                           width: double.infinity,
@@ -453,9 +425,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
           ],
         ),
       ),
-      bottomNavigationBar: widget.isAdmin
-          ? null
-          : widget.isMerchant
+      bottomNavigationBar: widget.isMerchant
           ? MerchantBottomNav(currentIndex: 3, onTap: openConsumerTab)
           : ConsumerBottomNav(currentIndex: 3, onTap: openConsumerTab),
     );

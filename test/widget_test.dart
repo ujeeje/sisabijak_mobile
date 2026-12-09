@@ -550,15 +550,37 @@ void main() {
   testWidgets('Admin uses Payment Simulator without bottom nav and can open logout', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: SimulatorBayarPage()));
+    mockUsername = 'AdminUser';
+    mockRole = 'admin';
+    await AuthService.instance.login(
+      username: 'AdminUser',
+      password: 'password123',
+    );
+
+    await tester.pumpWidget(
+      const MaterialApp(home: SimulatorBayarPage(preview: false)),
+    );
     expect(find.text('Payment Simulator'), findsWidgets);
     expect(find.text('Profile'), findsNothing);
+    // Initial status before any QR upload/scan must be empty ('—'), not 'Ready to confirm'.
+    expect(find.text('Ready to confirm'), findsNothing);
+    expect(find.text('—'), findsNWidgets(5));
+
     await tester.tap(find.byTooltip('Logout'));
     await tester.pumpAndSettle();
     expect(find.text('Logout?'), findsOneWidget);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Payment Simulator'), findsWidgets);
+
+    // Admin can open ProductDetailPage (from Catalog) without Cart or Add to Cart button.
+    await tester.pumpWidget(
+      const MaterialApp(home: ProductDetailPage(productId: productId)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Roti dari katalog'), findsOneWidget);
+    expect(find.text('Add to Cart'), findsNothing);
+    expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing);
   });
 
   testWidgets('All order screens fit a narrow mobile viewport', (tester) async {
