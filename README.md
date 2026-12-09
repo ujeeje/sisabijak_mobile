@@ -156,7 +156,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `GET /api/v1/merchants/locations/` : daftar seluruh titik koordinat dan alamat merchant mitra untuk di-render pada peta interaktif, mendukung pencarian nama toko atau kata kunci alamat `?q=` (*Auth: Guest, Consumer, Merchant, Admin*)
   * `GET /api/v1/merchants/locations/<id_merchant>/` : detail informasi dan koordinat presisi (`latitude`, `longitude`) satu merchant mitra saat marker peta dipilih (*Auth: Guest, Consumer, Merchant, Admin*)
 * **Alur Integrasi Data**: halaman Peta Interaktif di Flutter memanggil endpoint DRF di atas secara asinkron, Django mengambil data `MerchantLocationIntegrator` dari database lalu mengubahnya menjadi format JSON melalui serializer, kemudian Flutter mem-parsing JSON tersebut menjadi objek model `MerchantLocation` untuk ditampilkan sebagai pin lokasi dan rute penjemputan.
-
+* **AI Declaration**: Dalam pengerjaan modul Merchant Location Integrator saya menggunakan Gemini untuk membantu saya dalam implementasi endpoints backend django, bagaimana implementasi model yang dibutuhkan serta penerapan UI UX yang sesuai dengan design figma sedemikian sehingga user dapat mudah untuk menggunakan aplikasi SisaBijak
 ---
 
 ### 6. Modul Authentication & Authorization
@@ -197,6 +197,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `GET /api/v1/landing/` : mengambil data utama halaman beranda meliputi penawaran makanan surplus harian dengan diskon tertinggi (*daily deals*), cuplikan gerai mitra terdekat, ringkasan statistik dampak lingkungan platform, serta peran (*role*) pengguna aktif untuk konfigurasi navigasi (*Auth: Guest, Consumer, Merchant, Admin*)
   * `GET /api/v1/landing/daily-deals/` : daftar produk surplus berstatus *Available* yang diurutkan berdasarkan persentase potongan harga terbesar (*Auth: Guest, Consumer, Merchant, Admin*)
 * **Alur Integrasi Data**: halaman Utama dan kerangka navigasi (*Bottom Navigation / Drawer*) di Flutter memanggil endpoint DRF di atas secara asinkron saat aplikasi dibuka, Django mengagregasi data dari model `MerchantProduct` dan `MerchantLocationIntegrator` lalu menyerialisasinya menjadi satu paket respons JSON, kemudian Flutter mem-parsing JSON tersebut ke dalam model `LandingData` untuk merender bagian *Daily Deals*, peta mini gerai terdekat, kartu dampak lingkungan, serta menu navigasi sesuai *role* pengguna.
+* **AI Declaration**: Dalam modul Landing Page & Base Platform saya menggunakan Gemini untuk menghubungkan endpoints backend django dan bagaiaman mengintegrasikan data dari merchantproduct, lalu kesesuaian UI UX dengan apa yang telah saya implementasikan pada figma, selain itu bagaimana saya dapat menggunakan animasi pada flutter pada bagian onboarding landing. 
 ---
 
 ## 🛠️ Pembagian Job Desk
