@@ -314,13 +314,13 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                 color: OrderColors.muted,
                 align: TextAlign.center,
               ),
-              if (qrWidget != null) ...[
-                const SizedBox(height: 16),
-                qrWidget,
-              ],
+              if (qrWidget != null) ...[const SizedBox(height: 16), qrWidget],
               const SizedBox(height: 16),
               Container(
-                padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                padding: const EdgeInsets.symmetric(
+                  vertical: 16,
+                  horizontal: 12,
+                ),
                 decoration: BoxDecoration(
                   color: OrderColors.soft,
                   borderRadius: BorderRadius.circular(14),
@@ -374,14 +374,13 @@ class _MyOrdersPageState extends State<MyOrdersPage>
           ? () => Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (_) => PaymentPage(
-                  orderId: order['id'] as int,
-                  preview: false,
-                ),
+                builder: (_) =>
+                    PaymentPage(orderId: order['id'] as int, preview: false),
               ),
             )
           : null,
-      onShowClaimQr: !widget.preview &&
+      onShowClaimQr:
+          !widget.preview &&
               order['payment_status'] == 'paid' &&
               (order['claim_qr_code']?.toString().isNotEmpty ?? false)
           ? () => _showClaimQrSheet(order)

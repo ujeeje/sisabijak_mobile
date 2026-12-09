@@ -24,7 +24,7 @@ class OnboardingSlide {
   static const List<OnboardingSlide> defaultSlides = [
     OnboardingSlide(
       id: 'welcome',
-      titlePrefix: 'Welcome to',
+      titlePrefix: 'Welcome to ',
       titleHighlight: 'SisaBijak',
       subtitle: 'Manage food waste more wisely—turn it into concrete action for the planet.',
       assetPath: 'assets/images/landing/onboarding_1.png',

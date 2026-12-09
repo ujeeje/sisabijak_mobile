@@ -149,10 +149,7 @@ class ConsumerOrderCard extends StatelessWidget {
           ),
         ] else if (status == 'paid' && onShowClaimQr != null) ...[
           const SizedBox(height: 25),
-          ConsumerOrderButton(
-            'Show Claim QR',
-            onPressed: onShowClaimQr,
-          ),
+          ConsumerOrderButton('Show Claim QR', onPressed: onShowClaimQr),
         ],
       ],
     ),

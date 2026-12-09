@@ -191,229 +191,232 @@ class _HomeMerchantPageState extends State<HomeMerchantPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-
-                    // Merchant Greeting & Store Area
-                    Row(
-                      children: [
-                        InkWell(
-                          onTap: () => _handleBottomTab(3),
-                          borderRadius: BorderRadius.circular(24),
-                          child: Container(
-                            width: 44,
-                            height: 44,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFF11653E), Color(0xFF2E8555)],
-                              ),
-                              border: Border.all(
-                                color: Colors.white,
-                                width: 1.5,
-                              ),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              _initials(merchantName),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w800,
-                                fontSize: 15,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          // Merchant Greeting & Store Area
+                          Row(
                             children: [
-                              Text(
-                                'Hi, $merchantName',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: Color(0xFF6B7770),
+                              InkWell(
+                                onTap: () => _handleBottomTab(3),
+                                borderRadius: BorderRadius.circular(24),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: const LinearGradient(
+                                      colors: [
+                                        Color(0xFF11653E),
+                                        Color(0xFF2E8555),
+                                      ],
+                                    ),
+                                    border: Border.all(
+                                      color: Colors.white,
+                                      width: 1.5,
+                                    ),
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: Text(
+                                    _initials(merchantName),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 15,
+                                    ),
+                                  ),
                                 ),
                               ),
-                              const SizedBox(height: 2),
-                              InkWell(
-                                onTap: _openLocationPicker,
-                                borderRadius: BorderRadius.circular(8),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Icon(
-                                      Icons.storefront_outlined,
-                                      size: 15,
-                                      color: Color(0xFF11653E),
-                                    ),
-                                    const SizedBox(width: 4),
-                                    Flexible(
-                                      child: Text(
-                                        _controller.selectedArea.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
-                                          fontSize: 14.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: Color(0xFF18201B),
-                                        ),
+                                    Text(
+                                      'Hi, $merchantName',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        fontSize: 12,
+                                        color: Color(0xFF6B7770),
                                       ),
                                     ),
-                                    const Icon(
-                                      Icons.keyboard_arrow_down_rounded,
-                                      size: 17,
-                                      color: Color(0xFF5D6B62),
+                                    const SizedBox(height: 2),
+                                    InkWell(
+                                      onTap: _openLocationPicker,
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          const Icon(
+                                            Icons.storefront_outlined,
+                                            size: 15,
+                                            color: Color(0xFF11653E),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              _controller.selectedArea.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 14.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: Color(0xFF18201B),
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.keyboard_arrow_down_rounded,
+                                            size: 17,
+                                            color: Color(0xFF5D6B62),
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ],
                                 ),
                               ),
                             ],
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
+                          const SizedBox(height: 16),
 
-                    // Platform Stats Overview
-                    MerchantStatsBanner(
-                      stats: _controller.stats,
-                      nearbyCount: merchants.length,
-                      radiusKm: _controller.selectedRadiusKm,
-                      availableDealsCount: discountMenus.length,
-                      maxDiscountPercent: _controller.maxDiscountPercent,
-                    ),
-                    const SizedBox(height: 20),
+                          // Platform Stats Overview
+                          MerchantStatsBanner(
+                            stats: _controller.stats,
+                            nearbyCount: merchants.length,
+                            radiusKm: _controller.selectedRadiusKm,
+                            availableDealsCount: discountMenus.length,
+                            maxDiscountPercent: _controller.maxDiscountPercent,
+                          ),
+                          const SizedBox(height: 20),
 
-                    // Quick Management Actions
-                    const Text(
-                      'Merchant Workspace',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF18201B),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MerchantQuickCard(
-                            icon: Icons.inventory_2_outlined,
-                            title: 'My Products',
-                            subtitle: 'Manage daily surplus stock',
-                            onTap: () => _handleBottomTab(1),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MerchantQuickCard(
-                            icon: Icons.receipt_long_outlined,
-                            title: 'Incoming Orders',
-                            subtitle: 'Track pickup & payouts',
-                            onTap: () => _handleBottomTab(2),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _MerchantQuickCard(
-                            icon: Icons.qr_code_scanner_rounded,
-                            title: 'Validate QR',
-                            subtitle: 'Verify consumer claims',
-                            onTap: () => Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const QrValidatorPage(),
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _MerchantQuickCard(
-                            icon: Icons.map_outlined,
-                            title: 'Full Partner Map',
-                            subtitle: 'Inspect store coordinates',
-                            onTap: _openFullscreenMap,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 22),
-
-                    // Nearby Partner Map
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        const Expanded(
-                          child: Text(
-                            'Nearby Partner Map',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                          // Quick Management Actions
+                          const Text(
+                            'Merchant Workspace',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
                               color: Color(0xFF18201B),
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Text(
-                            '${merchants.length} outlets · Tap pin for details',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF6B7770),
-                            ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _MerchantQuickCard(
+                                  icon: Icons.inventory_2_outlined,
+                                  title: 'My Products',
+                                  subtitle: 'Manage daily surplus stock',
+                                  onTap: () => _handleBottomTab(1),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _MerchantQuickCard(
+                                  icon: Icons.receipt_long_outlined,
+                                  title: 'Incoming Orders',
+                                  subtitle: 'Track pickup & payouts',
+                                  onTap: () => _handleBottomTab(2),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _MerchantQuickCard(
+                                  icon: Icons.qr_code_scanner_rounded,
+                                  title: 'Validate QR',
+                                  subtitle: 'Verify consumer claims',
+                                  onTap: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => const QrValidatorPage(),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _MerchantQuickCard(
+                                  icon: Icons.map_outlined,
+                                  title: 'Full Partner Map',
+                                  subtitle: 'Inspect store coordinates',
+                                  onTap: _openFullscreenMap,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 22),
+
+                          // Nearby Partner Map
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              const Expanded(
+                                child: Text(
+                                  'Nearby Partner Map',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: Color(0xFF18201B),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Flexible(
+                                child: Text(
+                                  '${merchants.length} outlets · Tap pin for details',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    color: Color(0xFF6B7770),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          MerchantGoogleMapCard(
+                            mapController: _mapController,
+                            userArea: _controller.selectedArea,
+                            merchants: merchants,
+                            selectedMerchant: selectedMerchant,
+                            selectedMerchantTopDeal: selectedTopDeal,
+                            selectedMerchantRoute:
+                                _controller.selectedMerchantRoute,
+                            discountPercentForMerchant:
+                                _controller.topDiscountForMerchant,
+                            selectedRadiusKm: _controller.selectedRadiusKm,
+                            onRadiusChanged: (km) {
+                              _controller.setRadiusKm(km);
+                              _moveCamera(
+                                _controller.selectedArea.latLng,
+                                zoom: _zoomForRadius(km),
+                              );
+                            },
+                            mapStyle: _controller.mapStyle,
+                            onMapStyleChanged: _controller.setMapStyle,
+                            onMerchantTapped: (merchant) {
+                              _controller.selectMerchant(merchant);
+                              _moveCamera(
+                                merchant.latLng,
+                                zoom: MapsConfig.focusedMerchantZoom,
+                              );
+                            },
+                            onDetailsTap: _openFullscreenMap,
+                            onExpandFullscreen: _openFullscreenMap,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 10),
-                    MerchantGoogleMapCard(
-                      mapController: _mapController,
-                      userArea: _controller.selectedArea,
-                      merchants: merchants,
-                      selectedMerchant: selectedMerchant,
-                      selectedMerchantTopDeal: selectedTopDeal,
-                      selectedMerchantRoute: _controller.selectedMerchantRoute,
-                      discountPercentForMerchant:
-                          _controller.topDiscountForMerchant,
-                      selectedRadiusKm: _controller.selectedRadiusKm,
-                      onRadiusChanged: (km) {
-                        _controller.setRadiusKm(km);
-                        _moveCamera(
-                          _controller.selectedArea.latLng,
-                          zoom: _zoomForRadius(km),
-                        );
-                      },
-                      mapStyle: _controller.mapStyle,
-                      onMapStyleChanged: _controller.setMapStyle,
-                      onMerchantTapped: (merchant) {
-                        _controller.selectMerchant(merchant);
-                        _moveCamera(
-                          merchant.latLng,
-                          zoom: MapsConfig.focusedMerchantZoom,
-                        );
-                      },
-                      onDetailsTap: _openFullscreenMap,
-                      onExpandFullscreen: _openFullscreenMap,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-          ),
-        ],
-      );
+              ],
+            );
           },
         ),
       ),

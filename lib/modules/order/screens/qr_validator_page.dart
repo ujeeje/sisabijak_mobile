@@ -108,8 +108,10 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           InkWell(
-            onTap: () =>
-                orderGoBack(context, MerchantOrdersPage(preview: widget.preview)),
+            onTap: () => orderGoBack(
+              context,
+              MerchantOrdersPage(preview: widget.preview),
+            ),
             borderRadius: BorderRadius.circular(8),
             child: const Padding(
               padding: EdgeInsets.symmetric(vertical: 6, horizontal: 2),

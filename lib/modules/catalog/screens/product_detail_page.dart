@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -163,7 +163,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       body: SafeArea(
         child: Column(
           children: [
-            CatalogBackTopBar(onCartTap: isNonConsumer ? null : () => _bukaCart()),
+            CatalogBackTopBar(
+              onCartTap: isNonConsumer ? null : () => _bukaCart(),
+            ),
             Expanded(
               child: FutureBuilder<Product>(
                 future: _futureProduct,

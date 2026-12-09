@@ -125,68 +125,6 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
                 bottom: false,
                 child: Column(
                   children: [
-                    // Indikator step halus & tombol navigasi slide (UX enhancement)
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 12, 16, 4),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 5,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFEFF6F1),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.eco_rounded,
-                                  size: 14,
-                                  color: Color(0xFF11653E),
-                                ),
-                                const SizedBox(width: 5),
-                                Text(
-                                  '${_controller.currentIndex + 1}/${_controller.slideCount} · ${currentSlide.tagLabel}',
-                                  style: const TextStyle(
-                                    fontSize: 11.5,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF11653E),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Spacer(),
-                          if (!_controller.isLastSlide)
-                            TextButton(
-                              onPressed: () => _animateToSlide(
-                                _controller.slideCount - 1,
-                                userInitiated: true,
-                              ),
-                              style: TextButton.styleFrom(
-                                foregroundColor: const Color(0xFF5D6C63),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 4,
-                                ),
-                                minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: const Text(
-                                'Lewati',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-
                     // PageView Ilustrasi (mendukung swipe sentuh & drag mouse di Web)
                     Expanded(
                       child: Stack(

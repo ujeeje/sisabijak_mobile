@@ -1,4 +1,4 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
 
@@ -240,125 +240,174 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                const Text(
-                  'My profile',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: darkGreen,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'View your orders and your impact on reducing food waste.',
-                  style: TextStyle(fontSize: 13, color: Color(0xFF404840)),
-                ),
-                const SizedBox(height: 20),
-                if (isLoading)
-                  const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(36),
-                      child: CircularProgressIndicator(color: green),
-                    ),
-                  )
-                else if (errorMessage != null)
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: Colors.red.shade50,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      children: [
-                        const Icon(Icons.error_outline, color: Colors.red),
-                        const SizedBox(height: 8),
-                        Text(errorMessage!, textAlign: TextAlign.center),
-                        TextButton(
-                          onPressed: fetchProfile,
-                          child: const Text('Try again'),
+                      const Text(
+                        'My profile',
+                        style: TextStyle(
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          color: darkGreen,
                         ),
-                      ],
-                    ),
-                  )
-                else ...[
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFF9DBE9B), Color(0xFFD9E8D6)],
                       ),
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              child: _profileIdentity('Username', username),
-                            ),
-                            Expanded(
-                              child: _profileIdentity(
-                                'Phone number',
-                                phoneNumber == '-'
-                                    ? 'Not provided'
-                                    : phoneNumber,
-                              ),
-                            ),
-                          ],
+                      const SizedBox(height: 6),
+                      const Text(
+                        'View your orders and your impact on reducing food waste.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF404840),
                         ),
-                        const Divider(height: 22, color: Color(0x55708A70)),
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Completed orders',
+                      ),
+                      const SizedBox(height: 20),
+                      if (isLoading)
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(36),
+                            child: CircularProgressIndicator(color: green),
+                          ),
+                        )
+                      else if (errorMessage != null)
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Column(
+                            children: [
+                              const Icon(
+                                Icons.error_outline,
+                                color: Colors.red,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(errorMessage!, textAlign: TextAlign.center),
+                              TextButton(
+                                onPressed: fetchProfile,
+                                child: const Text('Try again'),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFF9DBE9B), Color(0xFFD9E8D6)],
+                            ),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    child: _profileIdentity(
+                                      'Username',
+                                      username,
+                                    ),
+                                  ),
+                                  Expanded(
+                                    child: _profileIdentity(
+                                      'Phone number',
+                                      phoneNumber == '-'
+                                          ? 'Not provided'
+                                          : phoneNumber,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const Divider(
+                                height: 22,
+                                color: Color(0x55708A70),
+                              ),
+                              Row(
+                                children: [
+                                  const Expanded(
+                                    child: Text(
+                                      'Completed orders',
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        color: darkGreen,
+                                      ),
+                                    ),
+                                  ),
+                                  Text(
+                                    statValue(['total_orders_completed']),
+                                    style: const TextStyle(
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.bold,
+                                      color: darkGreen,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: paleGreen,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Account settings',
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
                                   color: darkGreen,
                                 ),
                               ),
-                            ),
-                            Text(
-                              statValue(['total_orders_completed']),
-                              style: const TextStyle(
-                                fontSize: 22,
-                                fontWeight: FontWeight.bold,
-                                color: darkGreen,
+                              const SizedBox(height: 5),
+                              const Text(
+                                'Update your details or password.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF536653),
+                                ),
                               ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: paleGreen,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Account settings',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: darkGreen,
-                          ),
-                        ),
-                        const SizedBox(height: 5),
-                        const Text(
-                          'Update your details or password.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF536653),
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                height: 42,
+                                child: OutlinedButton(
+                                  onPressed: () async {
+                                    final result = await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditProfilePage(
+                                          isMerchant: widget.isMerchant,
+                                          isAdmin: widget.isAdmin,
+                                        ),
+                                      ),
+                                    );
+                                    if (result == true) fetchProfile();
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.black,
+                                    backgroundColor: Colors.white,
+                                    side: const BorderSide(color: darkGreen),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(11),
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Edit profile',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(height: 12),
@@ -366,28 +415,21 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                           width: double.infinity,
                           height: 42,
                           child: OutlinedButton(
-                            onPressed: () async {
-                              final result = await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => EditProfilePage(
-                                    isMerchant: widget.isMerchant,
-                                    isAdmin: widget.isAdmin,
-                                  ),
-                                ),
-                              );
-                              if (result == true) fetchProfile();
-                            },
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const LogoutPage(),
+                              ),
+                            ),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: Colors.black,
-                              backgroundColor: Colors.white,
                               side: const BorderSide(color: darkGreen),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(11),
                               ),
                             ),
                             child: const Text(
-                              'Edit profile',
+                              'Logout',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -396,38 +438,10 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
                           ),
                         ),
                       ],
-                    ),
+                    ],
                   ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 42,
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LogoutPage()),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.black,
-                        side: const BorderSide(color: darkGreen),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(11),
-                        ),
-                      ),
-                      child: const Text(
-                        'Logout',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
+                ),
+              ),
             ),
           ],
         ),
