@@ -52,7 +52,9 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (res.status && AuthService.instance.isAuthenticated) {
-        _showSnackBar(res.message.isNotEmpty ? res.message : 'Login berhasil!');
+        _showSnackBar(
+          res.message.isNotEmpty ? res.message : 'Sign-in successful!',
+        );
         final role = res.role ?? AuthService.instance.role;
         final Widget destination = switch (role) {
           'merchant' => const HomeMerchantPage(),
@@ -74,7 +76,7 @@ class _LoginPageState extends State<LoginPage> {
       }
     } catch (_) {
       if (!mounted) return;
-      _showSnackBar('Gagal terhubung ke server.', isError: true);
+      _showSnackBar('Could not connect to the server.', isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

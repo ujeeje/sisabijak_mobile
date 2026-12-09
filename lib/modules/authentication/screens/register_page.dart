@@ -67,18 +67,18 @@ class _RegisterPageState extends State<RegisterPage> {
         _showSnackBar(
           res.message.isNotEmpty
               ? res.message
-              : 'Pendaftaran berhasil! Silakan masuk.',
+              : 'Registration successful! Please sign in.',
         );
         Navigator.pop(context);
       } else {
         _showSnackBar(
-          res.message.isNotEmpty ? res.message : 'Registrasi gagal.',
+          res.message.isNotEmpty ? res.message : 'Registration failed.',
           isError: true,
         );
       }
     } catch (_) {
       if (!mounted) return;
-      _showSnackBar('Gagal terhubung ke server.', isError: true);
+      _showSnackBar('Could not connect to the server.', isError: true);
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }

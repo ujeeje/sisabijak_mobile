@@ -140,7 +140,10 @@ class AuthService {
   void _checkUnauthorized(int statusCode) {
     if (statusCode == 401) {
       clearSession();
-      throw const ApiException(401, 'Sesi berakhir. Silakan login kembali.');
+      throw const ApiException(
+        401,
+        'Your session has ended. Please sign in again.',
+      );
     }
   }
 

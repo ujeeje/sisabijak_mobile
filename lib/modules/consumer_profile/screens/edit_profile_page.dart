@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../authentication/services/auth_service.dart';
 import '../../../common/constants/api_endpoints.dart';
+import '../../../common/constants/colors.dart';
 import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
@@ -11,10 +12,10 @@ import '../../catalog/screens/catalog_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../merchant_product/screens/my_products_page.dart';
+import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/merchant_orders_page.dart';
 import '../../order/screens/my_orders_page.dart';
 import '../../order/screens/simulator_bayar_page.dart';
-import '../widgets/consumer_profile_header.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
@@ -282,8 +283,45 @@ class _EditProfilePageState extends State<EditProfilePage> {
       body: SafeArea(
         child: Column(
           children: [
-            ConsumerProfileHeader(
-              showLogout: widget.isMerchant || widget.isAdmin,
+            Container(
+              width: double.infinity,
+              color: AppColors.figmaMintTopBar,
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  InkWell(
+                    onTap: () => Navigator.pop(context),
+                    borderRadius: BorderRadius.circular(8),
+                    child: const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+                      child: Text(
+                        '← Back',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SisaBijakBrandMark(size: 30, borderRadius: 8),
+                      SizedBox(width: 8),
+                      Text(
+                        'SisaBijak',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.figmaForestBrand,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
             Expanded(
               child: SingleChildScrollView(

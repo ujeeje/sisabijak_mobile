@@ -31,7 +31,7 @@ class _AddProductPageState extends State<AddProductPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Produk berhasil ditambahkan.'),
+          content: Text('Product added successfully.'),
           backgroundColor: AppColors.figmaPinePrimary,
         ),
       );
@@ -41,7 +41,7 @@ class _AddProductPageState extends State<AddProductPage> {
       handleMerchantApiError(
         context,
         e,
-        fallbackMessage: 'Gagal menambahkan produk.',
+        fallbackMessage: 'Could not add the product.',
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

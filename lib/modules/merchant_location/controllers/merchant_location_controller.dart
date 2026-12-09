@@ -254,7 +254,8 @@ class MerchantLocationController extends ChangeNotifier {
         _selectedMerchant = _merchants.first;
       }
     } catch (e) {
-      _errorMessage = 'Gagal memuat data lokasi merchant. Coba lagi nanti.';
+      _errorMessage =
+          'Could not load merchant location data. Please try again later.';
     }
   }
 

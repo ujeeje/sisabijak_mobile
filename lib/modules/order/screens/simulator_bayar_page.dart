@@ -69,7 +69,8 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -92,11 +93,14 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
         _paymentToken = null;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text((res['message'] ?? 'Pembayaran berhasil.').toString())),
+        SnackBar(
+          content: Text((res['message'] ?? 'Payment successful.').toString()),
+        ),
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -175,13 +179,13 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
                 'Product',
                 _scanResult != null
                     ? ((_scanResult!['items'] as List? ?? [])
-                        .map((e) => e['product_name'])
-                        .join(', '))
+                          .map((e) => e['product_name'])
+                          .join(', '))
                     : (displayedItems.isEmpty
-                        ? '—'
-                        : displayedItems
-                              .map((item) => item.product.productName)
-                              .join(', ')),
+                          ? '—'
+                          : displayedItems
+                                .map((item) => item.product.productName)
+                                .join(', ')),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
@@ -208,7 +212,9 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
                     ? ConsumerOrderCard.statusLabel(
                         (_scanResult!['payment_status'] ?? '').toString(),
                       )
-                    : (widget.preview ? 'Awaiting payment' : 'Ready to confirm'),
+                    : (widget.preview
+                          ? 'Awaiting payment'
+                          : 'Ready to confirm'),
                 size: 12.5,
               ),
               const OrderDivider(height: 16),

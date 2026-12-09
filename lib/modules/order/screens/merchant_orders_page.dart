@@ -66,7 +66,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Gagal memuat pesanan merchant.';
+        _errorMessage = 'Could not load merchant orders.';
         _isLoading = false;
       });
     }
@@ -78,12 +78,15 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
       final res = await OrderService.instance.withdraw();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text((res['message'] ?? 'Saldo dicairkan.').toString())),
+        SnackBar(
+          content: Text((res['message'] ?? 'Balance withdrawn.').toString()),
+        ),
       );
       _loadOrders();
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
       if (mounted) setState(() => _isWithdrawing = false);
     }
@@ -92,7 +95,9 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
   void _openValidator(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => QrValidatorPage(preview: widget.preview)),
+      MaterialPageRoute(
+        builder: (_) => QrValidatorPage(preview: widget.preview),
+      ),
     ).then((_) {
       if (!widget.preview) _loadOrders();
     });
@@ -201,7 +206,9 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                               for (final o in _incomingOrders) ...[
                                 OrderPanel(
                                   title: (o['order_number'] ?? '').toString(),
-                                  trailing: const OrderBadge('Ready for pickup'),
+                                  trailing: const OrderBadge(
+                                    'Ready for pickup',
+                                  ),
                                   children: [
                                     OrderDetailRow(
                                       'Buyer',
@@ -215,7 +222,9 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                                     const SizedBox(height: 4),
                                     OrderDetailRow(
                                       'Total',
-                                      formatRupiah((o['total_price'] as num?) ?? 0),
+                                      formatRupiah(
+                                        (o['total_price'] as num?) ?? 0,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -278,7 +287,9 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                                     const SizedBox(height: 4),
                                     OrderDetailRow(
                                       'Total',
-                                      formatRupiah((o['total_price'] as num?) ?? 0),
+                                      formatRupiah(
+                                        (o['total_price'] as num?) ?? 0,
+                                      ),
                                     ),
                                   ],
                                 ),

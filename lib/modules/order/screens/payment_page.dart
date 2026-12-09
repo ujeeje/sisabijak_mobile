@@ -98,7 +98,7 @@ class _PaymentPageState extends State<PaymentPage> {
           );
         } else if (status == 'expired') {
           _pollTimer?.cancel();
-          setState(() => _errorMessage = 'Waktu pembayaran sudah habis.');
+          setState(() => _errorMessage = 'The payment window has expired.');
         }
       } catch (_) {}
     });
@@ -183,8 +183,10 @@ class _PaymentPageState extends State<PaymentPage> {
             OrderButton(
               'Back to cart',
               outline: true,
-              onPressed: () =>
-                  orderGoBack(context, CartCheckoutPage(preview: widget.preview)),
+              onPressed: () => orderGoBack(
+                context,
+                CartCheckoutPage(preview: widget.preview),
+              ),
             ),
           ],
         ],
@@ -413,10 +415,7 @@ class _PaymentQrCard extends StatelessWidget {
         onPressed: () {
           if (qrDataUri != null && qrDataUri!.contains(',')) {
             final bytes = base64Decode(qrDataUri!.split(',').last);
-            final downloaded = downloadQrBytes(
-              bytes,
-              '$paymentReference.png',
-            );
+            final downloaded = downloadQrBytes(bytes, '$paymentReference.png');
             if (downloaded) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text('Downloaded $paymentReference.png')),

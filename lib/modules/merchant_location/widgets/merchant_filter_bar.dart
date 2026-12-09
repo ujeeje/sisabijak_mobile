@@ -33,7 +33,7 @@ class MerchantFilterBar extends StatelessWidget {
             textInputAction: TextInputAction.search,
             style: const TextStyle(fontSize: 13.5, color: Color(0xFF1B241E)),
             decoration: InputDecoration(
-              hintText: 'Cari merchant, kopi, croissant, atau alamat...',
+              hintText: 'Search merchants, coffee, croissants, or addresses...',
               hintStyle: const TextStyle(
                 fontSize: 13,
                 color: Color(0xFF839188),

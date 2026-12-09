@@ -42,7 +42,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Checkout gagal.').toString(),
+      (data['message'] ?? 'Checkout failed.').toString(),
     );
   }
 
@@ -56,7 +56,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal memuat detail pembayaran.').toString(),
+      (data['message'] ?? 'Could not load payment details.').toString(),
     );
   }
 
@@ -68,7 +68,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal memeriksa status pembayaran.').toString(),
+      (data['message'] ?? 'Could not check the payment status.').toString(),
     );
   }
 
@@ -101,7 +101,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal memindai SisaBayarQR.').toString(),
+      (data['message'] ?? 'Could not scan SisaBayarQR.').toString(),
     );
   }
 
@@ -118,7 +118,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Konfirmasi pembayaran gagal.').toString(),
+      (data['message'] ?? 'Payment confirmation failed.').toString(),
     );
   }
 
@@ -132,14 +132,13 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal memuat pesanan merchant.').toString(),
+      (data['message'] ?? 'Could not load merchant orders.').toString(),
     );
   }
 
   Future<Map<String, dynamic>> checkClaimCode(String code) async {
-    final uri = Uri.parse(
-      ApiEndpoints.orderMerchantValidate,
-    ).replace(queryParameters: {'code': code.trim().toUpperCase()});
+    final uri = Uri.parse(ApiEndpoints.orderMerchantValidate)
+        .replace(queryParameters: {'code': code.trim().toUpperCase()});
     final response = await _auth.get(uri.toString());
     final data = _decode(response.body);
     if (response.statusCode >= 200 &&
@@ -149,17 +148,14 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Kode klaim tidak ditemukan.').toString(),
+      (data['message'] ?? 'Claim code not found.').toString(),
     );
   }
 
   Future<Map<String, dynamic>> confirmClaimCode(String code) async {
     final response = await _auth.post(
       ApiEndpoints.orderMerchantValidate,
-      body: {
-        'action': 'confirm',
-        'claim_qr_code': code.trim().toUpperCase(),
-      },
+      body: {'action': 'confirm', 'claim_qr_code': code.trim().toUpperCase()},
     );
     final data = _decode(response.body);
     if (response.statusCode >= 200 &&
@@ -169,7 +165,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal mengonfirmasi klaim.').toString(),
+      (data['message'] ?? 'Could not confirm the claim.').toString(),
     );
   }
 
@@ -183,7 +179,7 @@ class OrderService {
     }
     throw ApiException(
       response.statusCode,
-      (data['message'] ?? 'Gagal mencairkan saldo.').toString(),
+      (data['message'] ?? 'Could not withdraw the balance.').toString(),
     );
   }
 }

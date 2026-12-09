@@ -179,11 +179,6 @@ class _MyOrdersPageState extends State<MyOrdersPage>
     };
   }
 
-  void _openCatalog() => Navigator.push(
-    context,
-    MaterialPageRoute(builder: (_) => const CatalogPage()),
-  );
-
   void _openCart() => Navigator.push(
     context,
     MaterialPageRoute(
@@ -277,6 +272,24 @@ class _MyOrdersPageState extends State<MyOrdersPage>
 
   void _showClaimQrSheet(Map<String, dynamic> order) {
     final code = _text(order, 'claim_qr_code', 'SBQR-UNAVAILABLE');
+    final qrDataUri = _text(order, 'claim_qr_image', '');
+    Widget? qrWidget;
+    if (qrDataUri.contains(',')) {
+      try {
+        final bytes = base64Decode(qrDataUri.split(',').last);
+        qrWidget = Center(
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.memory(
+              bytes,
+              width: 180,
+              height: 180,
+              filterQuality: FilterQuality.none,
+            ),
+          ),
+        );
+      } catch (_) {}
+    }
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: OrderColors.white,
@@ -301,6 +314,10 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                 color: OrderColors.muted,
                 align: TextAlign.center,
               ),
+              if (qrWidget != null) ...[
+                const SizedBox(height: 16),
+                qrWidget,
+              ],
               const SizedBox(height: 16),
               Container(
                 padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
@@ -481,9 +498,9 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                   children: [
                     Row(
                       children: [
-                        Expanded(
+                        const Expanded(
                           child: OrderText(
-                            _history ? 'Order History' : 'My Orders',
+                            'My Orders',
                             size: 24,
                             bold: true,
                             color: OrderColors.dark,
@@ -493,6 +510,9 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                         if (_history && !widget.preview && _orders.isNotEmpty)
                           IconButton(
                             tooltip: 'Filter order status',
+                            padding: EdgeInsets.zero,
+                            constraints: const BoxConstraints(),
+                            visualDensity: VisualDensity.compact,
                             onPressed: _showStatusFilter,
                             icon: Icon(
                               _appliedStatus == 'all'

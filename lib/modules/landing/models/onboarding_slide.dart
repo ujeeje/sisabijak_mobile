@@ -42,7 +42,7 @@ class OnboardingSlide {
     OnboardingSlide(
       id: 'healthy-earth',
       titlePrefix: 'Bumi Sehat, Kita Hebat',
-      subtitle: 'Pantau jejak karbon yang berhasil kamu tekan untuk bumi yang lebih lestari.',
+      subtitle: 'Track the carbon footprint you prevent for a more sustainable planet.',
       assetPath: 'assets/images/landing/onboarding_3.png',
       tagLabel: 'Jejak Karbon',
       fallbackIcon: Icons.public_rounded,

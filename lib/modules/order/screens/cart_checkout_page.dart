@@ -86,13 +86,12 @@ class _CartCheckoutPageState extends State<CartCheckoutPage> {
       );
     } on ApiException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal memproses checkout.')),
+        const SnackBar(content: Text('Could not process checkout.')),
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

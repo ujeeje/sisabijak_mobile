@@ -35,7 +35,7 @@ class _EditProductPageState extends State<EditProductPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Perubahan produk berhasil disimpan.'),
+          content: Text('Product changes saved successfully.'),
           backgroundColor: AppColors.figmaPinePrimary,
         ),
       );
@@ -45,7 +45,7 @@ class _EditProductPageState extends State<EditProductPage> {
       handleMerchantApiError(
         context,
         e,
-        fallbackMessage: 'Gagal memperbarui produk.',
+        fallbackMessage: 'Could not update the product.',
       );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);

@@ -50,14 +50,14 @@ class MerchantProductService {
         response.statusCode,
         _extractErrorMessage(
           response.body,
-          fallback: 'Gagal memuat daftar produk.',
+          fallback: 'Could not load the product list.',
         ),
       );
     }
 
     final decoded = _decodeJson(response.body);
     if (decoded is! List) {
-      throw const ApiException(500, 'Format daftar produk tidak valid.');
+      throw const ApiException(500, 'Invalid product list format.');
     }
 
     return decoded
@@ -76,14 +76,14 @@ class MerchantProductService {
         response.statusCode,
         _extractErrorMessage(
           response.body,
-          fallback: 'Gagal memuat detail produk.',
+          fallback: 'Could not load product details.',
         ),
       );
     }
 
     final decoded = _decodeJson(response.body);
     if (decoded is! Map<String, dynamic>) {
-      throw const ApiException(500, 'Format detail produk tidak valid.');
+      throw const ApiException(500, 'Invalid product detail format.');
     }
 
     return MerchantProduct.fromJson(decoded);
@@ -114,7 +114,7 @@ class MerchantProductService {
       address: address,
       photoBytes: photoBytes,
       photoFilename: photoFilename,
-      fallbackError: 'Gagal menambahkan produk.',
+      fallbackError: 'Could not add the product.',
     );
   }
 
@@ -144,7 +144,7 @@ class MerchantProductService {
       address: address,
       photoBytes: photoBytes,
       photoFilename: photoFilename,
-      fallbackError: 'Gagal memperbarui produk.',
+      fallbackError: 'Could not update the product.',
     );
   }
 
@@ -164,7 +164,7 @@ class MerchantProductService {
         response.statusCode,
         _extractErrorMessage(
           response.body,
-          fallback: 'Gagal menghapus produk.',
+          fallback: 'Could not delete the product.',
         ),
       );
     }
@@ -172,7 +172,7 @@ class MerchantProductService {
     final message = bodyMap['message']?.toString().trim();
     return (message != null && message.isNotEmpty)
         ? message
-        : 'Produk berhasil dihapus.';
+        : 'Product deleted successfully.';
   }
 
   Future<MerchantProduct> _submitProduct({
@@ -223,7 +223,10 @@ class MerchantProductService {
       response = await http.Response.fromStream(streamed);
       if (response.statusCode == 401) {
         _authService.clearSession();
-        throw const ApiException(401, 'Sesi berakhir. Silakan login kembali.');
+        throw const ApiException(
+          401,
+          'Your session has ended. Please sign in again.',
+        );
       }
     } else {
       response = await _authService.post(url, body: payload);
@@ -250,7 +253,10 @@ class MerchantProductService {
       return MerchantProduct.fromJson(bodyMap);
     }
 
-    throw const ApiException(500, 'Data produk tidak ditemukan pada respons.');
+    throw const ApiException(
+      500,
+      'Product data was not found in the response.',
+    );
   }
 
   dynamic _decodeJson(String body) {

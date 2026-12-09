@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../../authentication/services/auth_service.dart';
+import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
@@ -58,7 +60,7 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Gagal memeriksa kode klaim.';
+        _errorMessage = 'Could not check the claim code.';
         _isLoading = false;
       });
     }
@@ -73,7 +75,7 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            (res['message'] ?? 'Klaim berhasil dikonfirmasi.').toString(),
+            (res['message'] ?? 'Claim confirmed successfully.').toString(),
           ),
         ),
       );
@@ -87,7 +89,7 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
     } catch (_) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'Gagal mengonfirmasi klaim.';
+        _errorMessage = 'Could not confirm the claim.';
         _isLoading = false;
       });
     }
@@ -95,9 +97,50 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
 
   @override
   Widget build(BuildContext context) => OrderScaffold(
-    backLabel: 'Back to Incoming Orders',
+    backLabel: 'Back',
     onBack: () =>
         orderGoBack(context, MerchantOrdersPage(preview: widget.preview)),
+    topBar: Container(
+      width: double.infinity,
+      color: AppColors.figmaMintTopBar,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          InkWell(
+            onTap: () =>
+                orderGoBack(context, MerchantOrdersPage(preview: widget.preview)),
+            borderRadius: BorderRadius.circular(8),
+            child: const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6, horizontal: 2),
+              child: Text(
+                '← Back',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: Colors.black,
+                ),
+              ),
+            ),
+          ),
+          const Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SisaBijakBrandMark(size: 30, borderRadius: 8),
+              SizedBox(width: 8),
+              Text(
+                'SisaBijak',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.figmaForestBrand,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
     body: OrderBody(
       children: [
         const OrderPageHeading(

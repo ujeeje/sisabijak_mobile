@@ -128,7 +128,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
         handleMerchantApiError(
           context,
           e,
-          fallbackMessage: 'Sesi berakhir. Silakan login kembali.',
+          fallbackMessage: 'Your session has ended. Please sign in again.',
         );
         return;
       }
@@ -140,7 +140,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
-        _errorMessage = 'Gagal terhubung ke server. Tarik untuk mencoba lagi.';
+        _errorMessage = 'Could not connect to the server. Pull to try again.';
       });
     }
   }
@@ -192,7 +192,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
       handleMerchantApiError(
         context,
         e,
-        fallbackMessage: 'Gagal menghapus produk.',
+        fallbackMessage: 'Could not delete the product.',
       );
     }
   }
