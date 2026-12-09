@@ -40,7 +40,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
   List<Map<String, dynamic>> _incomingOrders = [];
   List<Map<String, dynamic>> _historyOrders = [];
   Map<String, dynamic>? _checkedClaim;
-  Map<String, dynamic>? _selectedHistoryOrder;
 
   @override
   void initState() {
@@ -77,12 +76,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
         _balance = (data['balance'] as num?)?.toInt() ?? 0;
         _incomingOrders = incoming;
         _historyOrders = history;
-        if (history.isEmpty) {
-          _selectedHistoryOrder = null;
-        } else if (_selectedHistoryOrder == null ||
-            !history.any((o) => o['id'] == _selectedHistoryOrder?['id'])) {
-          _selectedHistoryOrder = history.first;
-        }
         _isLoading = false;
       });
     } on ApiException catch (e) {
@@ -222,6 +215,103 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                     'Check History',
                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showHistoryOrderDetailDialog(
+    Map<String, dynamic> order,
+  ) async {
+    final code = (order['claim_qr_code'] ?? order['order_number'] ?? '—')
+        .toString();
+    final orderNumber = (order['order_number'] ?? '').toString().trim();
+    final buyer = (order['buyer_name'] ?? '—').toString();
+    final item = (order['product_name'] ?? '—').toString();
+    final quantity = '${order['quantity'] ?? '—'}';
+    final totalPrice = formatMerchantRupiah(
+      (order['total_price'] as num?) ?? 0,
+    );
+    final claimDate = _formatDate(order['created_at']?.toString());
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        backgroundColor: Colors.white,
+        clipBehavior: Clip.antiAlias,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                color: AppColors.figmaSageCard,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                child: Text(
+                  'Order Details: $code',
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.figmaForestBrand,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (orderNumber.isNotEmpty) ...[
+                      OrderDetailRow('Order Number', orderNumber, size: 13),
+                      const SizedBox(height: 8),
+                    ],
+                    const OrderDetailRow(
+                      'Status',
+                      'Success',
+                      valueColor: AppColors.figmaPinePrimary,
+                      size: 13,
+                    ),
+                    const SizedBox(height: 8),
+                    OrderDetailRow('Buyers', buyer, size: 13),
+                    const SizedBox(height: 8),
+                    OrderDetailRow('Item', item, size: 13),
+                    const SizedBox(height: 8),
+                    OrderDetailRow('Quantity', quantity, size: 13),
+                    const SizedBox(height: 8),
+                    OrderDetailRow('Total Price', totalPrice, size: 13),
+                    const SizedBox(height: 8),
+                    OrderDetailRow('Claim Date', claimDate, size: 13),
+                    const SizedBox(height: 18),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 40,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(ctx),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.figmaPinePrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const Text(
+                          'Close',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
@@ -457,7 +547,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
               style: const TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.w700,
-                color: Colors.black,
+                color: AppColors.figmaForestBrand,
               ),
             ),
             const SizedBox(height: 12),
@@ -864,9 +954,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
       ].any((v) => (v?.toString() ?? '').toLowerCase().contains(query));
     }).toList();
 
-    final selected =
-        _selectedHistoryOrder ?? (filtered.isNotEmpty ? filtered.first : null);
-
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Column(
@@ -1005,7 +1092,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                 else
                   for (final o in filtered) ...[
                     InkWell(
-                      onTap: () => setState(() => _selectedHistoryOrder = o),
+                      onTap: () => _showHistoryOrderDetailDialog(o),
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
                         padding: const EdgeInsets.symmetric(
@@ -1016,10 +1103,8 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
-                            color: selected?['id'] == o['id']
-                                ? AppColors.figmaPinePrimary
-                                : const Color(0xFFDCE4DC),
-                            width: selected?['id'] == o['id'] ? 1.5 : 1,
+                            color: const Color(0xFFDCE4DC),
+                            width: 1,
                           ),
                         ),
                         child: Row(
@@ -1090,23 +1175,6 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
               ],
             ),
           ),
-          if (selected != null) ...[
-            const SizedBox(height: 12),
-            _buildOrderDetailsCard(
-              code: (selected['claim_qr_code'] ??
-                      selected['order_number'] ??
-                      '—')
-                  .toString(),
-              orderNumber: (selected['order_number'] ?? '').toString().trim(),
-              buyer: (selected['buyer_name'] ?? '—').toString(),
-              item: (selected['product_name'] ?? '—').toString(),
-              quantity: '${selected['quantity'] ?? '—'}',
-              totalPrice: formatMerchantRupiah(
-                (selected['total_price'] as num?) ?? 0,
-              ),
-              claimDate: _formatDate(selected['created_at']?.toString()),
-            ),
-          ],
         ],
       ),
     );

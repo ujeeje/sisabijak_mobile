@@ -99,7 +99,7 @@ class _LocationPickerSheetState extends State<LocationPickerSheet> {
               style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w800,
-                color: Color(0xFF18201B),
+                color: AppColors.figmaForestBrand,
               ),
             ),
             const SizedBox(height: 4),

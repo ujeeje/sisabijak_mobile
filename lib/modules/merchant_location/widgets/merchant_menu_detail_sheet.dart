@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../../order/models/cart_draft.dart';
 import '../models/merchant_menu_item.dart';
 import '../utils/location_utils.dart';
@@ -191,7 +192,7 @@ class MerchantMenuDetailSheet extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 19.5,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF18201B),
+                  color: AppColors.figmaForestBrand,
                 ),
               ),
               const SizedBox(height: 6),

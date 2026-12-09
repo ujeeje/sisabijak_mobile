@@ -42,7 +42,7 @@ class DeleteProductDialog extends StatelessWidget {
                 fontSize: 20,
                 height: 24 / 20,
                 fontWeight: FontWeight.w700,
-                color: AppColors.figmaInkDark,
+                color: AppColors.figmaForestBrand,
               ),
             ),
             const SizedBox(height: 12),

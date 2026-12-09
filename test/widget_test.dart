@@ -1363,14 +1363,22 @@ void main() {
       await tester.tap(find.text('Check History'));
       await tester.pumpAndSettle();
 
-      // 3. On History tab, Orders History appears ABOVE Order Details (matching Figma).
-      final historyHeaderTop = tester
-          .getTopLeft(find.text('Orders History'))
-          .dy;
-      final orderDetailsTop = tester
-          .getTopLeft(find.text('Order Details: SBQR-DONE88'))
-          .dy;
-      expect(historyHeaderTop, lessThan(orderDetailsTop));
+      // 3. On History tab, Order Details is NOT shown inline; tapping a history item opens a pop-out dialog.
+      expect(find.text('Orders History'), findsOneWidget);
+      expect(find.text('Order Details: SBQR-DONE88'), findsNothing);
+
+      await tester.tap(find.text('Croissant Selesai (2)'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.text('Order Details: SBQR-DONE88'), findsOneWidget);
+      expect(find.text('SB-261209-088'), findsOneWidget);
+      expect(find.text('Budi'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Close'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('Order Details: SBQR-DONE88'), findsNothing);
 
       // 4. Switching bottom tab from AddProductPage (sub-page of MyProductsPage) clears back stack.
       await tester.pumpWidget(

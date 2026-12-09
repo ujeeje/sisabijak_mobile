@@ -233,7 +233,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        color: AppColors.figmaForestBrand,
                       ),
                     ),
                     const SizedBox(height: 12),

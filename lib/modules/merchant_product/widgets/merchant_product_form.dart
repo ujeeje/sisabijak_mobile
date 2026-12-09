@@ -168,7 +168,7 @@ class MerchantProductFormScaffold extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black,
+                        color: AppColors.figmaForestBrand,
                       ),
                     ),
                     const SizedBox(height: 4),

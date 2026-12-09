@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
 import '../models/merchant_product.dart';
 import 'merchant_product_ui.dart';
@@ -108,105 +109,125 @@ class MerchantProductCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Price & Stock Row
+                // Thumbnail Preview + Price/Stock/Pickup Info
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    _MerchantProductThumbnail(photoUrl: product.photoUrl),
+                    const SizedBox(width: 12),
                     Expanded(
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            formatMerchantRupiah(product.discountPrice),
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.figmaInkDark,
-                            ),
-                          ),
-                          if (hasDiscount)
-                            Text(
-                              formatMerchantRupiah(product.realPrice),
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: AppColors.figmaTextMuted,
-                                decoration: TextDecoration.lineThrough,
-                              ),
-                            ),
-                          if (hasDiscount)
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.figmaPinePrimary,
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                '${product.discountRate.round()}%',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.figmaWhite,
+                          // Price & Stock Row
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 4,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    Text(
+                                      formatMerchantRupiah(
+                                        product.discountPrice,
+                                      ),
+                                      style: const TextStyle(
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.figmaInkDark,
+                                      ),
+                                    ),
+                                    if (hasDiscount)
+                                      Text(
+                                        formatMerchantRupiah(product.realPrice),
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w400,
+                                          color: AppColors.figmaTextMuted,
+                                          decoration:
+                                              TextDecoration.lineThrough,
+                                        ),
+                                      ),
+                                    if (hasDiscount)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.figmaPinePrimary,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          '${product.discountRate.round()}%',
+                                          style: const TextStyle(
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: AppColors.figmaWhite,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ),
+                              const SizedBox(width: 6),
+                              Text(
+                                'Stock: ${product.productStock}',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.figmaInkDark,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+
+                          // Pickup Window Pill
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 6,
                             ),
+                            decoration: BoxDecoration(
+                              color: AppColors.figmaCreamSurface,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.access_time,
+                                  size: 13,
+                                  color: AppColors.figmaPinePrimary,
+                                ),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: Text(
+                                    formatPickupWindow(
+                                      product.startPickup,
+                                      product.endPickup,
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w500,
+                                      color: AppColors.figmaInkDark,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Stock: ${product.productStock}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.figmaInkDark,
-                      ),
-                    ),
                   ],
-                ),
-                const SizedBox(height: 10),
-
-                // Pickup Window Pill
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.figmaCreamSurface,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.access_time,
-                        size: 14,
-                        color: AppColors.figmaPinePrimary,
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: Text(
-                          formatPickupWindow(
-                            product.startPickup,
-                            product.endPickup,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.figmaInkDark,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
                 const SizedBox(height: 10),
 
@@ -238,6 +259,65 @@ class MerchantProductCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MerchantProductThumbnail extends StatelessWidget {
+  final String photoUrl;
+
+  const _MerchantProductThumbnail({required this.photoUrl});
+
+  String _resolveUrl(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return '';
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      return trimmed;
+    }
+    if (trimmed.startsWith('/')) {
+      return '${ApiEndpoints.baseUrl}$trimmed';
+    }
+    return '${ApiEndpoints.baseUrl}/$trimmed';
+  }
+
+  Widget _placeholder() {
+    return Container(
+      width: 68,
+      height: 68,
+      color: AppColors.figmaSageCard,
+      alignment: Alignment.center,
+      child: const Icon(
+        Icons.fastfood_outlined,
+        size: 26,
+        color: AppColors.figmaPinePrimary,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resolved = _resolveUrl(photoUrl);
+    return Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(
+        color: AppColors.figmaSageCard,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: AppColors.figmaBorderMuted.withValues(alpha: 0.6),
+          width: 1,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: resolved.isNotEmpty
+          ? Image.network(
+              resolved,
+              width: 68,
+              height: 68,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _placeholder(),
+            )
+          : _placeholder(),
     );
   }
 }
