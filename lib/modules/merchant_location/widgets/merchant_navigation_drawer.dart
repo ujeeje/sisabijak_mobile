@@ -69,96 +69,96 @@ class MerchantNavigationDrawer extends StatelessWidget {
                           borderColor: Colors.white,
                           borderWidth: 2,
                         ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: Color(0xFF18201B),
-                            ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Color(0xFF18201B),
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                email.isNotEmpty ? email : 'View my profile',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w500,
+                                  color: Color(0xFF55635A),
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            email.isNotEmpty ? email : 'View my profile',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: Color(0xFF55635A),
-                            ),
-                          ),
-                        ],
-                      ),
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Color(0xFF55635A),
+                          size: 20,
+                        ),
+                      ],
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: Color(0xFF55635A),
-                      size: 20,
-                    ),
-                  ],
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    children: [
+                      _DrawerItem(
+                        icon: Icons.home_rounded,
+                        label: 'Home & Daily Deals',
+                        selected: true,
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onOpenHome();
+                        },
+                      ),
+                      _DrawerItem(
+                        icon: Icons.map_outlined,
+                        label: 'Nearby Partner Map (Fullscreen)',
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onOpenFullscreenMap();
+                        },
+                      ),
+                      _DrawerItem(
+                        icon: Icons.storefront_outlined,
+                        label: 'Catalog Surplus',
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onOpenCatalog();
+                        },
+                      ),
+                      _DrawerItem(
+                        icon: Icons.receipt_long_outlined,
+                        label: 'Orders',
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onOpenOrders();
+                        },
+                      ),
+                      _DrawerItem(
+                        icon: Icons.shopping_bag_outlined,
+                        label: 'Cart & Checkout',
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          onOpenCart();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                children: [
-                  _DrawerItem(
-                    icon: Icons.home_rounded,
-                    label: 'Home & Daily Deals',
-                    selected: true,
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onOpenHome();
-                    },
-                  ),
-                  _DrawerItem(
-                    icon: Icons.map_outlined,
-                    label: 'Nearby Partner Map (Fullscreen)',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onOpenFullscreenMap();
-                    },
-                  ),
-                  _DrawerItem(
-                    icon: Icons.storefront_outlined,
-                    label: 'Catalog Surplus',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onOpenCatalog();
-                    },
-                  ),
-                  _DrawerItem(
-                    icon: Icons.receipt_long_outlined,
-                    label: 'Orders',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onOpenOrders();
-                    },
-                  ),
-                  _DrawerItem(
-                    icon: Icons.shopping_bag_outlined,
-                    label: 'Cart & Checkout',
-                    onTap: () {
-                      Navigator.of(context).pop();
-                      onOpenCart();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+          ),
+        );
       },
     );
   }

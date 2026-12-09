@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../../common/widgets/user_profile_avatar.dart';
@@ -372,7 +373,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (page != null) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (_) => page),
+        buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
         (route) => false,
       );
     }
@@ -614,7 +615,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
         if (!widget.isAdmin) ...[
           const SizedBox(height: 12),
           fieldLabel('Phone number (+62):'),
-          textField(phone, 'Example: 8123456789', keyboard: TextInputType.phone),
+          textField(
+            phone,
+            'Example: 8123456789',
+            keyboard: TextInputType.phone,
+          ),
           const SizedBox(height: 7),
           const Text(
             'Enter digits after +62, e.g. 8123456789',

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/constants/api_endpoints.dart';
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
@@ -214,7 +215,7 @@ class _ConsumerProfilePageState extends State<ConsumerProfilePage> {
     if (page != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => page),
+        buildBottomTabSlideRoute(page: page, fromIndex: 3, toIndex: index),
       );
     }
   }

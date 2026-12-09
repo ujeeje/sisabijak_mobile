@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
@@ -185,9 +186,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
 
   void _openCart() => Navigator.push(
     context,
-    MaterialPageRoute(
-      builder: (_) => CartPage(preview: widget.preview),
-    ),
+    MaterialPageRoute(builder: (_) => CartPage(preview: widget.preview)),
   );
 
   Future<void> _showStatusFilter() async {
@@ -645,7 +644,11 @@ class _MyOrdersPageState extends State<MyOrdersPage>
           if (page != null) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (_) => page),
+              buildBottomTabSlideRoute(
+                page: page,
+                fromIndex: 2,
+                toIndex: index,
+              ),
             );
           }
         },
@@ -693,10 +696,7 @@ class _OrdersEmptyState extends StatelessWidget {
       ),
       if (!filtered && onStartShopping != null) ...[
         const SizedBox(height: 24),
-        ConsumerOrderButton(
-          'Start shopping',
-          onPressed: onStartShopping,
-        ),
+        ConsumerOrderButton('Start shopping', onPressed: onStartShopping),
       ],
     ],
   );

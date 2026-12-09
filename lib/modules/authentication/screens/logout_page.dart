@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/utils/tab_slide_route.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../landing/screens/landing_guest_page.dart';
@@ -70,7 +71,7 @@ class _LogoutPageState extends State<LogoutPage> {
 
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => destination),
+      buildInitialTabRoute(page: destination),
       (_) => false,
     );
   }
@@ -93,10 +94,7 @@ class _LogoutPageState extends State<LogoutPage> {
               decoration: BoxDecoration(
                 color: AuthColors.sageCard,
                 shape: BoxShape.circle,
-                border: Border.all(
-                  color: AuthColors.pinePrimary,
-                  width: 1.5,
-                ),
+                border: Border.all(color: AuthColors.pinePrimary, width: 1.5),
               ),
               child: const Icon(
                 Icons.logout_rounded,
@@ -146,10 +144,7 @@ class _LogoutPageState extends State<LogoutPage> {
                 decoration: BoxDecoration(
                   color: AuthColors.white,
                   borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: AuthColors.pinePrimary,
-                    width: 1,
-                  ),
+                  border: Border.all(color: AuthColors.pinePrimary, width: 1),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,

@@ -82,9 +82,7 @@ class AuthService {
       request.headers['Authorization'] = 'Token $_token';
     }
     request.fields.addAll(fields);
-    if (fileFieldName != null &&
-        fileBytes != null &&
-        fileBytes.isNotEmpty) {
+    if (fileFieldName != null && fileBytes != null && fileBytes.isNotEmpty) {
       request.files.add(
         http.MultipartFile.fromBytes(
           fileFieldName,
@@ -261,9 +259,7 @@ class AuthService {
           final effectivePhoto = serverUser.profilePhotoUrl.isNotEmpty
               ? serverUser.profilePhotoUrl
               : (fallbackProfilePhotoUrl ?? '');
-          _setCurrentUser(
-            serverUser.copyWith(profilePhotoUrl: effectivePhoto),
-          );
+          _setCurrentUser(serverUser.copyWith(profilePhotoUrl: effectivePhoto));
           await _persistSession();
         }
       }

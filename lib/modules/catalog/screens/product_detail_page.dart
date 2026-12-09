@@ -148,9 +148,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
   void _bukaCart({Product? product}) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => CartPage(initialProduct: product),
-      ),
+      MaterialPageRoute(builder: (_) => CartPage(initialProduct: product)),
     );
   }
 
@@ -354,8 +352,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           if (!_auth.isAuthenticated) {
             info = "Log in to write a review.";
           } else if (sudahReview && !product.canReview) {
-            info =
-                "You already reviewed this product. You can edit or delete it below.";
+            info = "You already reviewed this product. You can edit or delete it below.";
           } else if (!product.canReview) {
             info = "You can write a review after your order is completed.";
           }

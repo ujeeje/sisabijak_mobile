@@ -189,7 +189,8 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
             ValueListenableBuilder<AuthUser?>(
               valueListenable: AuthService.instance.currentUserNotifier,
               builder: (context, currentUser, _) {
-                final liveName = (currentUser?.username.trim().isNotEmpty ?? false)
+                final liveName =
+                    (currentUser?.username.trim().isNotEmpty ?? false)
                     ? currentUser!.username.trim()
                     : username;
                 final livePhoto = currentUser?.profilePhotoUrl ?? '';

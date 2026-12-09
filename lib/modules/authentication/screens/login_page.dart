@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/utils/tab_slide_route.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../order/screens/simulator_bayar_page.dart';
@@ -77,7 +78,7 @@ class _LoginPageState extends State<LoginPage> {
         };
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (context) => destination),
+          buildInitialTabRoute(page: destination),
           (route) => false,
         );
       } else {

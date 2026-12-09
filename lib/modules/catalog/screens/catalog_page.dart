@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import '../../../common/constants/api_endpoints.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/register_page.dart';
@@ -94,7 +95,7 @@ class _CatalogPageState extends State<CatalogPage> {
     if (halaman != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => halaman),
+        buildBottomTabSlideRoute(page: halaman, fromIndex: 1, toIndex: index),
       );
     }
   }

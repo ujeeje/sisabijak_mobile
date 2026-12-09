@@ -3,6 +3,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/services/auth_service.dart';
@@ -229,7 +230,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
     if (target != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => target),
+        buildBottomTabSlideRoute(page: target, fromIndex: 0, toIndex: index),
       );
     }
   }

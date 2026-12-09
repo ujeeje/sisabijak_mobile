@@ -239,11 +239,7 @@ Uint8List _encodeMatrixToPng(
     for (var x = 0; x < imgSize; x++) {
       final mc = (x ~/ scale) - quietZone;
       final isDark =
-          mr >= 0 &&
-          mr < modules &&
-          mc >= 0 &&
-          mc < modules &&
-          matrix[mr][mc];
+          mr >= 0 && mr < modules && mc >= 0 && mc < modules && matrix[mr][mc];
       raw[rowOffset + 1 + x] = isDark ? 0x00 : 0xFF;
     }
   }

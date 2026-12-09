@@ -75,9 +75,7 @@ class LandingApiService {
                 .map(MerchantMenuItem.fromJson)
                 .where((item) => item.id.isNotEmpty)
                 .toList()
-              ..sort(
-                (a, b) => b.discountPercent.compareTo(a.discountPercent),
-              );
+              ..sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
         return items;
       }
     } catch (_) {

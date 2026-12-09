@@ -19,8 +19,7 @@ class ConsumerProfileHeader extends StatelessWidget {
       onActionTap: () => Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) =>
-              showLogout ? const LogoutPage() : const CartPage(),
+          builder: (_) => showLogout ? const LogoutPage() : const CartPage(),
         ),
       ),
     );

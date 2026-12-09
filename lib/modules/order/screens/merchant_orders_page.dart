@@ -1,10 +1,11 @@
-﻿import 'dart:convert';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -147,15 +148,14 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _isClaiming = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
     } catch (_) {
       if (!mounted) return;
       setState(() => _isClaiming = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to confirm claim.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Failed to confirm claim.')));
     }
   }
 
@@ -224,9 +224,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     );
   }
 
-  Future<void> _showHistoryOrderDetailDialog(
-    Map<String, dynamic> order,
-  ) async {
+  Future<void> _showHistoryOrderDetailDialog(Map<String, dynamic> order) async {
     final code = (order['claim_qr_code'] ?? order['order_number'] ?? '—')
         .toString();
     final orderNumber = (order['order_number'] ?? '').toString().trim();
@@ -403,9 +401,8 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
         }
       }
     }
-    final fromName = RegExp(
-      r'SBQR-[A-Z0-9-]+',
-    ).firstMatch(filename.toUpperCase());
+    final fromName = RegExp(r'SBQR-[A-Z0-9-]+')
+        .firstMatch(filename.toUpperCase());
     return fromName?.group(0);
   }
 
@@ -517,7 +514,11 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   if (page != null) {
                     Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (_) => page),
+                      buildBottomTabSlideRoute(
+                        page: page,
+                        fromIndex: 2,
+                        toIndex: index,
+                      ),
                     );
                   }
                 },
@@ -559,10 +560,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
-                children: [
-                  _segmentTab('Claim', 0),
-                  _segmentTab('History', 1),
-                ],
+                children: [_segmentTab('Claim', 0), _segmentTab('History', 1)],
               ),
             ),
             const SizedBox(height: 12),
@@ -772,7 +770,9 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                         (activeOrder?['pickup_deadline'] ?? '')
                             .toString()
                             .isNotEmpty
-                        ? _formatDate(activeOrder!['pickup_deadline'].toString())
+                        ? _formatDate(
+                            activeOrder!['pickup_deadline'].toString(),
+                          )
                         : null,
                     trailingAction: Align(
                       alignment: Alignment.centerRight,
@@ -1243,11 +1243,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                 OrderDetailRow('Total Price', totalPrice, size: 12.5),
                 if (pickupDeadline != null) ...[
                   const SizedBox(height: 6),
-                  OrderDetailRow(
-                    'Pickup Deadline',
-                    pickupDeadline,
-                    size: 12.5,
-                  ),
+                  OrderDetailRow('Pickup Deadline', pickupDeadline, size: 12.5),
                 ],
                 if (claimDate != null) ...[
                   const SizedBox(height: 6),

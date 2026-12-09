@@ -1,5 +1,1 @@
-enum QrDownloadStatus {
-  saved,
-  cancelled,
-  failed,
-}
+enum QrDownloadStatus { saved, cancelled, failed }

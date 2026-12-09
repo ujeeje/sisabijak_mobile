@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../authentication/screens/login_page.dart';
@@ -39,17 +40,15 @@ void navigateMerchantBottomTab(
   };
   if (destination == null) return;
 
+  final route = buildBottomTabSlideRoute(
+    page: destination,
+    fromIndex: 1,
+    toIndex: index,
+  );
   if (isProductSubPage) {
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (_) => destination),
-      (route) => false,
-    );
+    Navigator.pushAndRemoveUntil(context, route, (route) => false);
   } else {
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(builder: (_) => destination),
-    );
+    Navigator.pushReplacement(context, route);
   }
 }
 

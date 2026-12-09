@@ -59,7 +59,9 @@ class ConsumerBottomNav extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // tab yang aktif dikasih "pill" hijau muda di belakang icon
-                        Container(
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          curve: Curves.easeOutCubic,
                           padding: const EdgeInsets.symmetric(
                             horizontal: 16,
                             vertical: 4,

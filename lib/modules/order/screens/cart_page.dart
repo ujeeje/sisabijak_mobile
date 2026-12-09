@@ -66,10 +66,7 @@ class _CartPageState extends State<CartPage> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => CartCheckoutPage(
-          cart: _cart,
-          preview: widget.preview,
-        ),
+        builder: (_) => CartCheckoutPage(cart: _cart, preview: widget.preview),
       ),
     );
   }
@@ -81,23 +78,21 @@ class _CartPageState extends State<CartPage> {
       builder: (context, _) {
         final items = _cart.items;
         final totalCount = _totalItemCount;
-        final savings = (_cart.originalTotal - _cart.total)
-            .clamp(0, double.infinity);
+        final savings = (_cart.originalTotal - _cart.total).clamp(
+          0,
+          double.infinity,
+        );
 
         return OrderScaffold(
           backLabel: 'Back',
           onBack: () => orderGoBack(context, const HomeConsumerPage()),
           topBar: AuthTopBar(
             backLabel: '← Back',
-            onBackPressed: () =>
-                orderGoBack(context, const HomeConsumerPage()),
+            onBackPressed: () => orderGoBack(context, const HomeConsumerPage()),
           ),
           body: OrderBody(
             children: [
-              const OrderPageHeading(
-                'Cart',
-                'Your favorites, for less.',
-              ),
+              const OrderPageHeading('Cart', 'Your favorites, for less.'),
               if (!_couldAdd) ...[
                 const OrderNotice(
                   'Item not added: stock, quantity limit, or pickup time is unavailable.',
@@ -112,8 +107,7 @@ class _CartPageState extends State<CartPage> {
                     OrderEmptyState(
                       icon: Icons.shopping_bag_outlined,
                       title: 'Your cart is empty',
-                      message:
-                          'Choose food from the catalog to start saving surplus food.',
+                      message: 'Choose food from the catalog to start saving surplus food.',
                       action: OrderButton(
                         'Browse catalog',
                         icon: Icons.storefront_outlined,
@@ -195,8 +189,10 @@ class _CartListCard extends StatelessWidget {
     final start = product.startPickup.toLocal();
     final end = product.endPickup.toLocal();
     final itemSavings =
-        ((product.realPrice - product.discountPrice) * item.quantity)
-            .clamp(0, double.infinity);
+        ((product.realPrice - product.discountPrice) * item.quantity).clamp(
+          0,
+          double.infinity,
+        );
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -381,9 +377,7 @@ class _StepperCircleButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: filled && enabled
-            ? const Color(0xFFE6EFE3)
-            : Colors.transparent,
+        color: filled && enabled ? const Color(0xFFE6EFE3) : Colors.transparent,
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onPressed,
@@ -407,10 +401,7 @@ class _CartOrderSummary extends StatelessWidget {
   final num originalTotal;
   final num savings;
 
-  const _CartOrderSummary({
-    required this.originalTotal,
-    required this.savings,
-  });
+  const _CartOrderSummary({required this.originalTotal, required this.savings});
 
   @override
   Widget build(BuildContext context) {
@@ -453,9 +444,7 @@ class _CartBottomCheckoutBar extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(
         color: OrderColors.white,
-        border: Border(
-          top: BorderSide(color: Color(0xFFE4ECE5)),
-        ),
+        border: Border(top: BorderSide(color: Color(0xFFE4ECE5))),
       ),
       child: SafeArea(
         top: false,

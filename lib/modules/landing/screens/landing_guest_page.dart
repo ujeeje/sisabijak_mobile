@@ -2,6 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
+import '../../../common/utils/tab_slide_route.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/register_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -77,7 +78,7 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
     };
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => destination),
+      buildInitialTabRoute(page: destination),
       (route) => false,
     );
   }

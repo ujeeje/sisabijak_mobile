@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sisabijak_mobile/common/constants/api_endpoints.dart';
+import 'package:sisabijak_mobile/common/utils/tab_slide_route.dart';
 import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
 import 'package:sisabijak_mobile/common/widgets/user_profile_avatar.dart';
 import 'package:sisabijak_mobile/main.dart';
@@ -598,9 +599,7 @@ void main() {
     expect(find.text('Rp. 0'), findsWidgets);
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Disburse'),
-          )
+          .widget<FilledButton>(find.widgetWithText(FilledButton, 'Disburse'))
           .onPressed,
       isNull,
     );
@@ -646,41 +645,42 @@ void main() {
     expect(find.text('Validate Claim QR'), findsNothing);
   });
 
-  testWidgets('Admin uses Payment Simulator without bottom nav and can open logout', (
-    tester,
-  ) async {
-    mockUsername = 'AdminUser';
-    mockRole = 'admin';
-    await AuthService.instance.login(
-      username: 'AdminUser',
-      password: 'password123',
-    );
+  testWidgets(
+    'Admin uses Payment Simulator without bottom nav and can open logout',
+    (tester) async {
+      mockUsername = 'AdminUser';
+      mockRole = 'admin';
+      await AuthService.instance.login(
+        username: 'AdminUser',
+        password: 'password123',
+      );
 
-    await tester.pumpWidget(
-      const MaterialApp(home: SimulatorBayarPage(preview: false)),
-    );
-    expect(find.text('Payment Simulator'), findsWidgets);
-    expect(find.text('Profile'), findsNothing);
-    // Initial status before any QR upload/scan must be empty ('—'), not 'Ready to confirm'.
-    expect(find.text('Ready to confirm'), findsNothing);
-    expect(find.text('—'), findsNWidgets(5));
+      await tester.pumpWidget(
+        const MaterialApp(home: SimulatorBayarPage(preview: false)),
+      );
+      expect(find.text('Payment Simulator'), findsWidgets);
+      expect(find.text('Profile'), findsNothing);
+      // Initial status before any QR upload/scan must be empty ('—'), not 'Ready to confirm'.
+      expect(find.text('Ready to confirm'), findsNothing);
+      expect(find.text('—'), findsNWidgets(5));
 
-    await tester.tap(find.byTooltip('Logout'));
-    await tester.pumpAndSettle();
-    expect(find.text('Logout?'), findsOneWidget);
-    await tester.tap(find.text('Cancel'));
-    await tester.pumpAndSettle();
-    expect(find.text('Payment Simulator'), findsWidgets);
+      await tester.tap(find.byTooltip('Logout'));
+      await tester.pumpAndSettle();
+      expect(find.text('Logout?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(find.text('Payment Simulator'), findsWidgets);
 
-    // Admin can open ProductDetailPage (from Catalog) without Cart or Add to Cart button.
-    await tester.pumpWidget(
-      const MaterialApp(home: ProductDetailPage(productId: productId)),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Roti dari katalog'), findsOneWidget);
-    expect(find.text('Add to Cart'), findsNothing);
-    expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing);
-  });
+      // Admin can open ProductDetailPage (from Catalog) without Cart or Add to Cart button.
+      await tester.pumpWidget(
+        const MaterialApp(home: ProductDetailPage(productId: productId)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Roti dari katalog'), findsOneWidget);
+      expect(find.text('Add to Cart'), findsNothing);
+      expect(find.byIcon(Icons.shopping_cart_outlined), findsNothing);
+    },
+  );
 
   testWidgets('All order screens fit a narrow mobile viewport', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -1217,7 +1217,9 @@ void main() {
       await tester.enterText(fields.at(0), 'new_eco_user');
       await tester.enterText(fields.at(1), 'SecurePass123!');
       await tester.enterText(fields.at(2), 'SecurePass123!');
-      await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.ensureVisible(
+        find.widgetWithText(ElevatedButton, 'Register'),
+      );
       await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
       await tester.pumpAndSettle();
 
@@ -1267,7 +1269,10 @@ void main() {
 
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('sisabijak_auth_token'), 'test-token-123');
-      expect(prefs.getString('sisabijak_auth_user'), contains('PersistentAdmin'));
+      expect(
+        prefs.getString('sisabijak_auth_user'),
+        contains('PersistentAdmin'),
+      );
 
       // Simulate fresh AuthService instance after app restart (using same mockClient).
       final freshAuth = AuthService(client: mockClient());
@@ -1569,6 +1574,76 @@ void main() {
         adminProfileAvatar.photoUrl,
         endsWith('/media/profile_photos/admin_pic.png'),
       );
+    },
+  );
+
+  testWidgets(
+    'Bottom tab navigation slides horizontally in both directions (left->right and right->left)',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          onGenerateRoute: (_) => buildInitialTabRoute(
+            page: const Scaffold(
+              key: ValueKey('tab-0'),
+              body: Center(child: Text('Tab 0')),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+
+      // 1. Move left -> right (0 -> 2): old page exits LEFT (dx < 0), new page enters from RIGHT (dx > 0).
+      navigator.pushReplacement(
+        buildBottomTabSlideRoute(
+          page: const Scaffold(
+            key: ValueKey('tab-2'),
+            body: Center(child: Text('Tab 2')),
+          ),
+          fromIndex: 0,
+          toIndex: 2,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final tab0ExitDx = tester
+          .getTopLeft(find.byKey(const ValueKey('tab-0')))
+          .dx;
+      final tab2EnterDx = tester
+          .getTopLeft(find.byKey(const ValueKey('tab-2')))
+          .dx;
+      expect(tab0ExitDx, lessThan(0));
+      expect(tab2EnterDx, greaterThan(0));
+      await tester.pumpAndSettle();
+
+      // 2. Move right -> left (2 -> 1): old page exits RIGHT (dx > 0), new page enters from LEFT (dx < 0).
+      navigator.pushReplacement(
+        buildBottomTabSlideRoute(
+          page: const Scaffold(
+            key: ValueKey('tab-1'),
+            body: Center(child: Text('Tab 1')),
+          ),
+          fromIndex: 2,
+          toIndex: 1,
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+
+      final tab2ExitDx = tester
+          .getTopLeft(find.byKey(const ValueKey('tab-2')))
+          .dx;
+      final tab1EnterDx = tester
+          .getTopLeft(find.byKey(const ValueKey('tab-1')))
+          .dx;
+      expect(tab2ExitDx, greaterThan(0));
+      expect(tab1EnterDx, lessThan(0));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('tab-1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('tab-2')), findsNothing);
     },
   );
 }

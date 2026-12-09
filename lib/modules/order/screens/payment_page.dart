@@ -120,8 +120,7 @@ class _PaymentPageState extends State<PaymentPage> {
 
     return OrderScaffold(
       backLabel: 'Back',
-      onBack: () =>
-          orderGoBack(context, CartPage(preview: widget.preview)),
+      onBack: () => orderGoBack(context, CartPage(preview: widget.preview)),
       topBar: AuthTopBar(
         backLabel: '← Back',
         onBackPressed: () =>
@@ -190,10 +189,8 @@ class _PaymentPageState extends State<PaymentPage> {
             OrderButton(
               'Back to cart',
               outline: true,
-              onPressed: () => orderGoBack(
-                context,
-                CartPage(preview: widget.preview),
-              ),
+              onPressed: () =>
+                  orderGoBack(context, CartPage(preview: widget.preview)),
             ),
           ],
         ],
