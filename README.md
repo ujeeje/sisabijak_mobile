@@ -7,7 +7,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
 ## Tautan Penting
 - **Web Deployment**: [SisaBijak Websites](https://jefry-acmal-sisabijak.pws.cs.ui.ac.id/)
 - **Design Figma**: [SisaBijak Mobile Design](https://www.figma.com/design/6BtGKxtuHOKJ8FGod0utbv/SisaBijak-Mobile?node-id=170-3311&t=UwE9EOCG3DCbMGfc-1) 
-- **Download APK**: *[TBA]*
+- **Download APK**: [SisaBijak BitRise Download]()
 - **Video Promosi** : [Tonton Video Promosi SisaBijak](https://youtu.be/Bz7qmbAQ15Y) 
 ---
 
@@ -75,6 +75,8 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `product_update()` : Endpoint untuk mengubah informasi, stok, harga, atau jam pickup produk (*Auth: Merchant*)
   * `product_delete()` : Endpoint untuk menghapus atau menonaktifkan produk merchant (*Auth: Merchant*)
 * **Alur Integrasi Data**: Modul Merchant Product menghubungkan aplikasi Flutter dengan backend Django REST Framework untuk mengelola inventaris makanan surplus secara real-time. Saat merchant membuka halaman Produk Saya, Flutter mengirimkan permintaan GET secara asinkron ke endpoint Django untuk memuat data dari model `MerchantProduct`, yang kemudian diserialisasi menjadi format JSON dan diparsing menjadi objek produk untuk dirender ke dalam antarmuka kartu produk. Sementara itu, saat merchant menambahkan produk surplus baru, mengubah informasi (seperti stok, harga, diskon, atau jam pickup), maupun menghapus produk, Flutter mengirimkan permintaan HTTP POST berisi data formulir ke endpoint backend untuk divalidasi dan disimpan ke database sebelum mengembalikan status respons konfirmasi ke aplikasi mobile.
+
+* **AI Declaration**: Dalam pengerjaan proyek ini, saya menggunakan Gemini via AntiGravity sebagai alat bantu untuk berdiskusi mengenai implementasi fitur, menyusun dan memperbaiki kode, menyesuaikan tampilan aplikasi Flutter, serta membantu proses debugging. Saran dan kode yang dihasilkan AI saya adaptasi sesuai kebutuhan proyek. Adapun untuk riwayat penggunaan GenAI pada aplikasi AntiGravity tidak menyediakan fitur untuk membagikan tautannya. Akan tetapi jika perlu untuk ditunjukkan, saya bersedia untuk menunjukannya. Silakan kontak melalui email jefry.acmal@ui.ac.id
 
 ---
 
@@ -177,6 +179,9 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   * `profile()` / `account_profile_view()` : Endpoint informasi role dan profil akun login (*Auth: Consumer, Merchant, Admin*)
 * **Alur Integrasi Data**: Modul Authentication & Authorization menghubungkan aplikasi Flutter dengan backend Django REST Framework untuk mengelola registrasi, login, logout, dan verifikasi sesi pengguna. Aplikasi Flutter mengirimkan kredensial (username dan password) secara asinkron melalui permintaan HTTP POST ke endpoint autentikasi, Django memvalidasi akun serta menginisiasi sesi login dan mengembalikan respons JSON berisi status autentikasi beserta peran (*role*) pengguna, kemudian Flutter mengolah data JSON tersebut untuk mengelola sesi lokal dan secara otomatis mengarahkan navigasi antarmuka ke halaman beranda yang sesuai dengan peran pengguna.
 
+* **AI Declaration**: Dalam pengerjaan proyek ini, saya menggunakan Gemini via AntiGravity sebagai alat bantu untuk berdiskusi mengenai implementasi fitur, menyusun dan memperbaiki kode, menyesuaikan tampilan aplikasi Flutter, serta membantu proses debugging. Saran dan kode yang dihasilkan AI saya adaptasi sesuai kebutuhan proyek. Adapun untuk riwayat penggunaan GenAI pada aplikasi AntiGravity tidak menyediakan fitur untuk membagikan tautannya. Akan tetapi jika perlu untuk ditunjukkan, saya bersedia untuk menunjukannya. Silakan kontak melalui email jefry.acmal@ui.ac.id
+
+
 ---
 
 ### 7. Modul Landing Page & Base Platform
@@ -206,5 +211,5 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
 - `Landing Page & Base Platform`: Ghaisan Nabil Iradat
 - `Modul Consumer Profile`: Khalisha Nalani Chandra
 - `Web Design Coordinator`: Khalisha Nalani Chandra
-
+- `Testing and Bug Fixing`: Jefry Acmal Dzikhrullah
 ---

@@ -13,6 +13,7 @@ import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
+import '../utils/qr_image_decoder.dart';
 import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
 import 'payment_page.dart';
@@ -40,31 +41,57 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
 
   Future<void> _pickFile() async {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
+      type: FileType.custom,
+      allowedExtensions: qrUploadExtensions,
+      allowCompression: false,
       withData: true,
     );
     if (result == null || result.files.isEmpty) return;
     final file = result.files.first;
-    if (file.bytes == null) return;
+    final bytes = await readPickedFileBytes(file);
+    final path = file.path;
+    if ((bytes == null || bytes.isEmpty) && (path == null || path.isEmpty)) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not read the selected QR file.')),
+      );
+      return;
+    }
+    if (!mounted) return;
     setState(() {
-      _selectedBytes = file.bytes;
+      _selectedBytes = bytes;
       _selectedFileName = file.name;
     });
-    await _uploadAndScan();
+    await _uploadAndScan(filePath: path);
   }
 
-  Future<void> _uploadAndScan() async {
-    if (_selectedBytes == null) return;
+  Future<void> _uploadAndScan({String? filePath}) async {
+    if (_selectedBytes == null && (filePath == null || filePath.isEmpty)) {
+      return;
+    }
     setState(() => _isSubmitting = true);
     try {
-      final res = await OrderService.instance.scanSimulatorPayment(
+      Map<String, dynamic>? res;
+      // 1. Decode QR pixels directly on Android/iOS (supports JPG/screenshots from Gallery too).
+      final decodedQr = await decodeQrFromImagePath(filePath);
+      if (decodedQr != null && decodedQr.isNotEmpty) {
+        try {
+          res = await OrderService.instance.scanSimulatorPaymentToken(
+            decodedQr,
+          );
+        } on ApiException {
+          if (_selectedBytes == null) rethrow;
+        }
+      }
+      // 2. Fallback / primary path on Web & original PNG files with embedded SisaBayar metadata.
+      res ??= await OrderService.instance.scanSimulatorPayment(
         _selectedBytes!,
         _selectedFileName ?? 'payment_proof.png',
       );
       if (!mounted) return;
       setState(() {
         _scanResult = res;
-        _paymentToken = (res['payment_token'] ?? '').toString();
+        _paymentToken = (res?['payment_token'] ?? '').toString();
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text((res['message'] ?? 'QR valid.').toString())),
@@ -73,6 +100,11 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not read SisaBayarQR image.')),
+      );
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }

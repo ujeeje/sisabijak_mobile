@@ -727,7 +727,9 @@ void main() {
 
       final tempDir = Directory.systemTemp.createTempSync('sisabijak_qr_');
       addTearDown(() {
-        if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+        try {
+          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+        } catch (_) {}
       });
       final savedFile = File('${tempDir.path}/SBQR-TEST1234.png');
 
@@ -1814,11 +1816,72 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
+
+  testWidgets(
+    'QR upload on SimulatorBayarPage and MerchantOrdersPage uses FileType.custom without compression',
+    (tester) async {
+      final pngBytes = base64Decode(
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+      );
+      FileType? capturedType;
+      bool? capturedCompression;
+      List<String>? capturedExtensions;
+      final fakePicker = _FakeFilePicker()
+        ..onPickFilesFull = (type, allowedExtensions, allowCompression) async {
+          capturedType = type;
+          capturedExtensions = allowedExtensions;
+          capturedCompression = allowCompression;
+          return FilePickerResult([
+            PlatformFile(
+              name: 'SisaBayarQR.png',
+              size: pngBytes.length,
+              bytes: pngBytes,
+            ),
+          ]);
+        };
+      FilePicker.platform = fakePicker;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: const SimulatorBayarPage(preview: false),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload payment proof'));
+      await tester.pumpAndSettle();
+
+      expect(capturedType, FileType.custom);
+      expect(capturedCompression, isFalse);
+      expect(capturedExtensions, containsAll(['png', 'jpg', 'jpeg', 'webp']));
+
+      capturedType = null;
+      capturedCompression = null;
+      capturedExtensions = null;
+
+      await tester.pumpWidget(
+        MaterialApp(key: UniqueKey(), home: const MerchantOrdersPage()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Upload QR Claim'));
+      await tester.pumpAndSettle();
+
+      expect(capturedType, FileType.custom);
+      expect(capturedCompression, isFalse);
+      expect(capturedExtensions, containsAll(['png', 'jpg', 'jpeg', 'webp']));
+    },
+  );
 }
 
 class _FakeFilePicker extends FilePicker {
   Future<String?> Function()? onSaveFile;
   Future<FilePickerResult?> Function(FileType type)? onPickFiles;
+  Future<FilePickerResult?> Function(
+    FileType type,
+    List<String>? allowedExtensions,
+    bool allowCompression,
+  )?
+  onPickFilesFull;
 
   @override
   Future<FilePickerResult?> pickFiles({
@@ -1835,6 +1898,9 @@ class _FakeFilePicker extends FilePicker {
     bool lockParentWindow = false,
     bool readSequential = false,
   }) async {
+    if (onPickFilesFull != null) {
+      return onPickFilesFull!(type, allowedExtensions, allowCompression);
+    }
     return onPickFiles?.call(type);
   }
 

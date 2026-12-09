@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
 import '../../authentication/widgets/auth_ui_components.dart';
+import '../../order/utils/qr_image_decoder.dart';
 import '../models/merchant_product.dart';
 import 'merchant_product_ui.dart';
 
@@ -37,7 +38,7 @@ Future<PickedProductPhoto?> pickMerchantProductPhoto(
     if (result == null || result.files.isEmpty) return null;
 
     final file = result.files.first;
-    final bytes = file.bytes;
+    final bytes = await readPickedFileBytes(file);
     if (bytes == null || bytes.isEmpty) {
       messenger
         ..removeCurrentSnackBar()
@@ -50,10 +51,11 @@ Future<PickedProductPhoto?> pickMerchantProductPhoto(
       return null;
     }
 
-    final lowerName = file.name.trim().toLowerCase();
-    final hasValidExt = allowedExtensions.any(
-      (ext) => lowerName.endsWith('.$ext'),
-    );
+    final rawName = file.name.trim();
+    final lowerName = rawName.toLowerCase();
+    final hasDot = lowerName.contains('.');
+    final hasValidExt =
+        !hasDot || allowedExtensions.any((ext) => lowerName.endsWith('.$ext'));
     if (!hasValidExt) {
       messenger
         ..removeCurrentSnackBar()
@@ -80,10 +82,10 @@ Future<PickedProductPhoto?> pickMerchantProductPhoto(
       return null;
     }
 
-    return PickedProductPhoto(
-      bytes: bytes,
-      filename: file.name.trim().isNotEmpty ? file.name.trim() : 'product.jpg',
-    );
+    final resolvedName = rawName.isEmpty
+        ? 'product.jpg'
+        : (hasDot ? rawName : '$rawName.jpg');
+    return PickedProductPhoto(bytes: bytes, filename: resolvedName);
   } catch (_) {
     messenger
       ..removeCurrentSnackBar()

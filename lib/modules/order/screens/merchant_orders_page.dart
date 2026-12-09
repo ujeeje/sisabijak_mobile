@@ -15,6 +15,7 @@ import '../../merchant_product/screens/my_products_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/order_preview.dart';
 import '../services/order_service.dart';
+import '../utils/qr_image_decoder.dart';
 import '../widgets/order_widgets.dart';
 import 'qr_scanner_page.dart';
 
@@ -412,26 +413,44 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
 
   Future<void> _uploadQrClaim() async {
     final result = await FilePicker.platform.pickFiles(
-      type: FileType.image,
+      type: FileType.custom,
+      allowedExtensions: qrUploadExtensions,
+      allowCompression: false,
       withData: true,
     );
     if (result == null || result.files.isEmpty) return;
     final file = result.files.first;
-    final bytes = file.bytes;
-    if (bytes == null || bytes.isEmpty) {
+    final bytes = await readPickedFileBytes(file);
+    final path = file.path;
+    if ((bytes == null || bytes.isEmpty) && (path == null || path.isEmpty)) {
+      if (!mounted) return;
       setState(() => _claimError = 'Could not read the selected image file.');
       return;
     }
+    if (!mounted) return;
     setState(() {
       _isChecking = true;
       _claimError = null;
       _checkedClaim = null;
     });
     try {
-      final extracted = _extractClaimCodeFromBytesOrName(bytes, file.name);
+      String? extracted = bytes != null
+          ? _extractClaimCodeFromBytesOrName(bytes, file.name)
+          : null;
+      if (extracted == null) {
+        final decodedQr = await decodeQrFromImagePath(path);
+        if (decodedQr != null) {
+          final normalized = decodedQr.trim().toUpperCase();
+          final match = RegExp(r'SBQR-[A-Z0-9-]+').firstMatch(normalized);
+          extracted = match?.group(0);
+        }
+      }
       final Map<String, dynamic> data = extracted != null
           ? await OrderService.instance.checkClaimCode(extracted)
-          : await OrderService.instance.uploadClaimQrImage(bytes, file.name);
+          : await OrderService.instance.uploadClaimQrImage(
+              bytes ?? Uint8List(0),
+              file.name,
+            );
       if (!mounted) return;
       final detected = (data['claim_code'] ?? extracted ?? '')
           .toString()

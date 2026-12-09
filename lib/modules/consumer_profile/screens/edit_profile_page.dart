@@ -14,6 +14,7 @@ import '../../../common/widgets/user_profile_avatar.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../landing/screens/home_merchant_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
+import '../../order/utils/qr_image_decoder.dart';
 
 class EditProfilePage extends StatefulWidget {
   final bool isMerchant;
@@ -167,7 +168,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       );
       if (result == null || result.files.isEmpty) return;
       final file = result.files.first;
-      final bytes = file.bytes;
+      final bytes = await readPickedFileBytes(file);
       if (bytes == null || bytes.isEmpty) {
         showMessage('Could not read the selected photo.');
         return;
