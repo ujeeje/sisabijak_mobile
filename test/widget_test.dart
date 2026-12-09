@@ -425,15 +425,16 @@ void main() {
     expect(find.text('Input Claim Code'), findsOneWidget);
   });
 
-  testWidgets('Admin can navigate between simulator and own profile', (
+  testWidgets('Admin uses Payment Simulator without bottom nav and can open logout', (
     tester,
   ) async {
     await tester.pumpWidget(const MaterialApp(home: SimulatorBayarPage()));
     expect(find.text('Payment Simulator'), findsWidgets);
-    await tester.tap(find.text('Profile'));
+    expect(find.text('Profile'), findsNothing);
+    await tester.tap(find.byTooltip('Logout'));
     await tester.pumpAndSettle();
-    expect(find.text('My profile'), findsOneWidget);
-    await tester.tap(find.text('Payment Simulator'));
+    expect(find.text('Logout?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(find.text('Payment Simulator'), findsWidgets);
   });

@@ -105,6 +105,28 @@ class OrderService {
     );
   }
 
+  Future<Map<String, dynamic>> scanSimulatorPaymentToken(String qrData) async {
+    var token = qrData.trim();
+    const prefix = 'SISABIJAK-PAY:';
+    if (token.startsWith(prefix)) {
+      token = token.substring(prefix.length).trim();
+    }
+    final response = await _auth.post(
+      ApiEndpoints.orderSimulatorBayar,
+      body: {'action': 'scan', 'payment_token': token},
+    );
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Could not verify SisaBayarQR.').toString(),
+    );
+  }
+
   Future<Map<String, dynamic>> confirmSimulatorPayment(String token) async {
     final response = await _auth.post(
       ApiEndpoints.orderSimulatorBayar,

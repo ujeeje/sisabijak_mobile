@@ -3,11 +3,9 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
-import '../../../common/widgets/admin_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../catalog/widgets/product_card.dart';
-import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
@@ -15,6 +13,7 @@ import '../services/order_service.dart';
 import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
 import 'payment_page.dart';
+import 'qr_scanner_page.dart';
 
 class SimulatorBayarPage extends StatefulWidget {
   final bool preview;
@@ -76,6 +75,49 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
     }
   }
 
+  Future<void> _openQrScanner() async {
+    final scanned = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const QrScannerPage(
+          title: 'Scan SisaBayarQR',
+          subtitle: "Point the camera at the customer's SisaBayarQR code.",
+          uppercase: false,
+        ),
+      ),
+    );
+    if (scanned == null || scanned.trim().isEmpty || !mounted) return;
+    setState(() {
+      _isSubmitting = true;
+      _selectedBytes = null;
+      _selectedFileName = null;
+    });
+    try {
+      final res = await OrderService.instance.scanSimulatorPaymentToken(
+        scanned,
+      );
+      if (!mounted) return;
+      setState(() {
+        _scanResult = res;
+        _paymentToken = (res['payment_token'] ?? '').toString();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text((res['message'] ?? 'QR valid.').toString())),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not scan SisaBayarQR.')),
+      );
+    } finally {
+      if (mounted) setState(() => _isSubmitting = false);
+    }
+  }
+
   Future<void> _confirmPayment() async {
     final token = (_paymentToken ?? '').trim();
     if (token.isEmpty) {
@@ -116,6 +158,13 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
       0,
       (sum, item) => sum + item.quantity,
     );
+    final rawUsername = AuthService.instance.currentUser?.username.trim();
+    final username = (rawUsername != null && rawUsername.isNotEmpty)
+        ? rawUsername
+        : 'Admin';
+    final hasReadyScan =
+        (_paymentToken != null && _paymentToken!.isNotEmpty) ||
+        _scanResult?['payment_status'] == 'paid';
 
     return OrderScaffold(
       backLabel: 'Back',
@@ -129,12 +178,19 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
             ),
       onBack: () => orderGoBack(
         context,
-        widget.preview
-            ? const PaymentPage(preview: true)
-            : const ConsumerProfilePage(isAdmin: true),
+        widget.preview ? const PaymentPage(preview: true) : const LogoutPage(),
       ),
       body: OrderBody(
         children: [
+          if (!widget.preview) ...[
+            OrderText(
+              'Hello, $username',
+              size: 20,
+              bold: true,
+              color: OrderColors.dark,
+            ),
+            const SizedBox(height: 6),
+          ],
           const OrderPageHeading(
             'Payment Simulator',
             'Upload a photo or screenshot of your\npayment proof for this order.',
@@ -147,7 +203,10 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
               _UploadArea(onTap: widget.preview ? null : _pickFile),
               const SizedBox(height: 8),
               OrderText(
-                _selectedFileName ?? 'No file selected',
+                _selectedFileName ??
+                    (_scanResult != null
+                        ? 'Scanned via camera'
+                        : 'No file selected'),
                 size: 12,
                 color: OrderColors.muted,
               ),
@@ -156,6 +215,17 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
                 _isSubmitting ? 'Uploading...' : 'Upload payment proof',
                 onPressed: (!widget.preview && !_isSubmitting)
                     ? _pickFile
+                    : null,
+                minHeight: 40,
+                fontSize: 13.5,
+              ),
+              const SizedBox(height: 8),
+              OrderButton(
+                'Scan SisaBayarQR',
+                icon: Icons.qr_code_scanner,
+                outline: true,
+                onPressed: (!widget.preview && !_isSubmitting)
+                    ? _openQrScanner
                     : null,
                 minHeight: 40,
                 fontSize: 13.5,
@@ -221,42 +291,34 @@ class _SimulatorBayarPageState extends State<SimulatorBayarPage> {
               OrderDetailRow(
                 'Proof',
                 _scanResult != null
-                    ? (_selectedFileName ?? 'Uploaded')
+                    ? (_selectedFileName ?? 'Scanned via camera')
                     : 'Not uploaded',
                 size: 12.5,
               ),
               const OrderDivider(height: 16),
             ],
           ),
-          const SizedBox(height: 14),
-          const OrderNotice('Upload payment proof to enable confirmation.'),
-          const SizedBox(height: 10),
+          if (!hasReadyScan) ...[
+            const SizedBox(height: 14),
+            const OrderNotice(
+              'Upload or scan SisaBayarQR to enable confirmation.',
+            ),
+          ],
           if (!widget.preview) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             OrderButton(
               _isSubmitting ? 'Confirming...' : 'Confirm payment',
-              onPressed: (_paymentToken != null && !_isSubmitting)
+              onPressed:
+                  (_paymentToken != null &&
+                      _paymentToken!.isNotEmpty &&
+                      !_isSubmitting)
                   ? _confirmPayment
                   : null,
             ),
           ],
         ],
       ),
-      bottomNavigationBar: widget.preview
-          ? null
-          : AdminBottomNav(
-              currentIndex: 0,
-              onTap: (index) {
-                if (index == 1) {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const ConsumerProfilePage(isAdmin: true),
-                    ),
-                  );
-                }
-              },
-            ),
+      bottomNavigationBar: null,
     );
   }
 }

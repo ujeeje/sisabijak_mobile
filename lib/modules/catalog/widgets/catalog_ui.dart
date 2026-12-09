@@ -174,6 +174,21 @@ class CatalogBackTopBar extends StatelessWidget {
             CatalogTopBarButton(
               icon: Icons.shopping_cart_outlined,
               onTap: onCartTap,
+            )
+          else
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                width: 34,
+                height: 34,
+                color: AppColors.figmaWhite,
+                child: Image.asset(
+                  'assets/images/tinysisabijaklogo.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) =>
+                      const Icon(Icons.eco, color: CatalogColors.forest),
+                ),
+              ),
             ),
         ],
       ),

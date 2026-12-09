@@ -340,6 +340,8 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
 
   // judul "Reviews" + tombol tulis review (cuma muncul kalau boleh review)
   Widget _headerReview(Product product) {
+    final user = _auth.currentUser;
+    final isNonConsumer = user != null && (user.isMerchant || user.isAdmin);
     return FutureBuilder<List<Review>>(
       future: _futureReviews,
       builder: (context, snapshot) {
@@ -348,12 +350,15 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           (review) => review.isMine,
         );
         String? info;
-        if (!_auth.isAuthenticated) {
-          info = "Log in to write a review.";
-        } else if (sudahReview && !product.canReview) {
-          info = "You already reviewed this product. You can edit or delete it below.";
-        } else if (!product.canReview) {
-          info = "You can write a review after your order is completed.";
+        if (!isNonConsumer) {
+          if (!_auth.isAuthenticated) {
+            info = "Log in to write a review.";
+          } else if (sudahReview && !product.canReview) {
+            info =
+                "You already reviewed this product. You can edit or delete it below.";
+          } else if (!product.canReview) {
+            info = "You can write a review after your order is completed.";
+          }
         }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +374,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                     color: CatalogColors.forest,
                   ),
                 ),
-                if (product.canReview)
+                if (!isNonConsumer && product.canReview)
                   OutlinedButton(
                     onPressed: () => _bukaForm(product),
                     style: OutlinedButton.styleFrom(
@@ -474,7 +479,9 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
           ),
           const SizedBox(height: 4),
           Text(review.comment, style: const TextStyle(fontSize: 13)),
-          if (review.isMine) ...[
+          if (review.isMine &&
+              !(_auth.currentUser?.isMerchant == true ||
+                  _auth.currentUser?.isAdmin == true)) ...[
             const SizedBox(height: 4),
             Row(
               children: [
