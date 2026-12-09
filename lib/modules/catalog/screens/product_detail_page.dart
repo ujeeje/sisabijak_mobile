@@ -219,7 +219,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                             label: "Add to Cart",
                             onPressed:
                                 product.productStock > 0 &&
-                                    product.endPickup.isAfter(DateTime.now())
+                                    product.isPickupAvailable
                                 ? () => _bukaCart(product: product)
                                 : null,
                           ),

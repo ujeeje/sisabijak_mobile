@@ -23,6 +23,28 @@ class AuthUser {
   bool get isMerchant => role == 'merchant';
   bool get isAdmin => role == 'admin';
 
+  AuthUser copyWith({
+    int? id,
+    String? username,
+    String? email,
+    String? firstName,
+    String? lastName,
+    String? role,
+    bool? isStaff,
+    bool? isSuperuser,
+  }) {
+    return AuthUser(
+      id: id ?? this.id,
+      username: username ?? this.username,
+      email: email ?? this.email,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      role: role ?? this.role,
+      isStaff: isStaff ?? this.isStaff,
+      isSuperuser: isSuperuser ?? this.isSuperuser,
+    );
+  }
+
   factory AuthUser.fromJson(Map<String, dynamic> json) {
     return AuthUser(
       id: (json['id'] as num?)?.toInt() ?? 0,

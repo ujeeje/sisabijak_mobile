@@ -188,6 +188,17 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final decoded = decodeResponseBody(response.body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        String updatedUsername = username.text.trim();
+        if (decoded is Map) {
+          final profileMap = decoded['profile'];
+          if (profileMap is Map &&
+              profileMap['username']?.toString().trim().isNotEmpty == true) {
+            updatedUsername = profileMap['username'].toString().trim();
+          }
+        }
+        await AuthService.instance.refreshCurrentUser(
+          fallbackUsername: updatedUsername,
+        );
         if (!mounted) return;
         showMessage('Profile saved successfully.');
         Navigator.pop(context, true);
@@ -223,6 +234,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       final decoded = decodeResponseBody(response.body);
 
       if (response.statusCode >= 200 && response.statusCode < 300) {
+        await AuthService.instance.refreshCurrentUser();
+        if (!mounted) return;
         oldPassword.clear();
         newPassword.clear();
         confirmPassword.clear();
@@ -240,19 +253,22 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void openConsumerTab(int index) {
     if (widget.isAdmin) {
       if (index == 0) {
-        Navigator.pushReplacement(
+        Navigator.pushAndRemoveUntil(
           context,
           MaterialPageRoute(
             builder: (_) => const SimulatorBayarPage(preview: false),
           ),
+          (route) => false,
         );
-      } else {
+      } else if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
       return;
     }
     if (index == 3) {
-      Navigator.pop(context);
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
       return;
     }
     final page = widget.isMerchant
@@ -269,9 +285,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
             _ => null,
           };
     if (page != null) {
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
         MaterialPageRoute(builder: (_) => page),
+        (route) => false,
       );
     }
   }

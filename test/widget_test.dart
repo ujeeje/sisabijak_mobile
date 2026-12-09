@@ -15,6 +15,7 @@ import 'package:sisabijak_mobile/modules/catalog/models/product.dart';
 import 'package:sisabijak_mobile/modules/catalog/widgets/catalog_ui.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart';
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
+import 'package:sisabijak_mobile/modules/consumer_profile/screens/consumer_profile_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
 import 'package:sisabijak_mobile/modules/order/models/cart_draft.dart';
 import 'package:sisabijak_mobile/modules/order/screens/cart_checkout_page.dart';
@@ -64,6 +65,8 @@ void main() {
   List<Map<String, dynamic>> orderPayload = [];
   int orderStatusCode = 200;
   int orderRequests = 0;
+  String mockUsername = 'Consumer';
+  int accountProfileRequests = 0;
 
   http.Client mockClient() => MockClient((request) async {
     final path = request.url.path;
@@ -73,13 +76,54 @@ void main() {
       orderRequests++;
       payload = {'orders': orderPayload};
       status = orderStatusCode;
+    } else if (path == Uri.parse(ApiEndpoints.login).path) {
+      payload = {
+        'status': true,
+        'message': 'Welcome!',
+        'token': 'test-token-123',
+        'username': mockUsername,
+        'role': 'consumer',
+        'user': {
+          'id': 1,
+          'username': mockUsername,
+          'email': 'test@sisabijak.id',
+          'first_name': '',
+          'last_name': '',
+          'role': 'consumer',
+          'is_staff': false,
+          'is_superuser': false,
+        },
+      };
+    } else if (path == Uri.parse(ApiEndpoints.consumerEditProfile).path) {
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final nextUsername = body['username']?.toString().trim();
+      if (nextUsername != null && nextUsername.isNotEmpty) {
+        mockUsername = nextUsername;
+      }
+      payload = {
+        'success': true,
+        'message': 'Profile updated successfully.',
+        'profile': {'username': mockUsername, 'phone_number': '+628123456789'},
+      };
     } else if (path == Uri.parse(ApiEndpoints.profile).path ||
         path == Uri.parse(ApiEndpoints.accountProfile).path) {
+      if (path == Uri.parse(ApiEndpoints.accountProfile).path) {
+        accountProfileRequests++;
+      }
       payload = {
         'status': true,
         'is_authenticated': true,
-        'profile': {'username': 'Consumer'},
-        'user': {'username': 'Consumer', 'email': 'test@sisabijak.id'},
+        'profile': {'username': mockUsername},
+        'user': {
+          'id': 1,
+          'username': mockUsername,
+          'email': 'test@sisabijak.id',
+          'first_name': '',
+          'last_name': '',
+          'role': 'consumer',
+          'is_staff': false,
+          'is_superuser': false,
+        },
       };
     } else if (path == Uri.parse(ApiEndpoints.orderCheckout).path) {
       status = 201;
@@ -140,6 +184,9 @@ void main() {
     orderPayload = [];
     orderStatusCode = 200;
     orderRequests = 0;
+    mockUsername = 'Consumer';
+    accountProfileRequests = 0;
+    AuthService.instance.clearSession();
   });
 
   test('Cart merges products and enforces stock and quantity limits', () {
@@ -554,6 +601,63 @@ void main() {
         0x0A,
       ]);
       expect(find.text('Downloaded SBQR-TEST1234.png'), findsWidgets);
+    },
+  );
+
+  test('Cart enforces backend 15-minute pickup cutoff rule', () {
+    final cart = CartDraft();
+    addTearDown(cart.dispose);
+
+    final tooSoon = product(
+      id: 'soon',
+      endPickup: DateTime.now().add(const Duration(minutes: 10)),
+    );
+    expect(tooSoon.isPickupAvailable, isFalse);
+    expect(cart.add(tooSoon), isFalse);
+
+    final valid = product(
+      id: 'valid',
+      endPickup: DateTime.now().add(const Duration(minutes: 20)),
+    );
+    expect(valid.isPickupAvailable, isTrue);
+    expect(cart.add(valid), isTrue);
+  });
+
+  testWidgets(
+    'EditProfilePage refreshes currentUser on save and clears stack on tab switch',
+    (tester) async {
+      await AuthService.instance.login(
+        username: 'Consumer',
+        password: 'password123',
+      );
+      expect(AuthService.instance.currentUser?.username, 'Consumer');
+
+      await tester.pumpWidget(const MaterialApp(home: ConsumerProfilePage()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      expect(find.text('Edit profile'), findsOneWidget);
+
+      // Update username & save -> should refresh AuthService.instance.currentUser.
+      final usernameField = find.widgetWithText(TextField, 'Consumer');
+      await tester.enterText(usernameField, 'ConsumerBaru');
+      await tester.ensureVisible(find.text('Save profile'));
+      await tester.tap(find.text('Save profile'));
+      await tester.pumpAndSettle();
+
+      expect(AuthService.instance.currentUser?.username, 'ConsumerBaru');
+      expect(accountProfileRequests, greaterThanOrEqualTo(1));
+
+      // Re-open EditProfilePage, then switch tab via bottom nav -> clears stack.
+      await tester.tap(find.text('Edit profile'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Orders'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('My Orders'), findsOneWidget);
+      final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+      expect(navigator.canPop(), isFalse);
     },
   );
 }

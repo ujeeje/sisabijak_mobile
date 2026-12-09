@@ -120,6 +120,29 @@ class AuthService {
     return authRes;
   }
 
+  /// Menyegarkan `currentUser` dari server setelah aktivitas edit profil/akun
+  /// tanpa menghapus sesi jika request refresh gagal.
+  Future<void> refreshCurrentUser({String? fallbackUsername}) async {
+    final trimmed = fallbackUsername?.trim();
+    if (trimmed != null && trimmed.isNotEmpty && _currentUser != null) {
+      _currentUser = _currentUser!.copyWith(username: trimmed);
+    }
+
+    if (!isAuthenticated) return;
+
+    try {
+      final response = await get(ApiEndpoints.accountProfile);
+      if (response.statusCode >= 200 && response.statusCode < 300) {
+        final authRes = AuthResponse.fromJson(_decode(response.body));
+        if (authRes.isAuthenticated && authRes.user != null) {
+          _currentUser = authRes.user;
+        }
+      }
+    } catch (_) {
+      // Pertahankan sesi dan nilai fallback lokal jika refresh sementara gagal.
+    }
+  }
+
   Future<void> logout() async {
     try {
       if (isAuthenticated) {

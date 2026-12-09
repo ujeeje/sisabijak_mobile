@@ -1,6 +1,9 @@
 // model 1 produk, isinya sama kayak json dari /api/v1/catalog/products/
 
 class Product {
+  /// Mengikuti aturan backend checkout (`end_pickup > now + 15 minutes`).
+  static const Duration pickupCutoffBuffer = Duration(minutes: 15);
+
   final String productId;
   final String productName;
   final String merchantName;
@@ -33,6 +36,9 @@ class Product {
     required this.reviewCount,
     required this.canReview,
   });
+
+  bool get isPickupAvailable =>
+      endPickup.isAfter(DateTime.now().add(pickupCutoffBuffer));
 
   // ubah map json dari django jadi object Product
   factory Product.fromJson(Map<String, dynamic> json) => Product(

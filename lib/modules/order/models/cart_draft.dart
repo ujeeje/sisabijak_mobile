@@ -28,8 +28,7 @@ class CartDraft extends ChangeNotifier {
 
   bool add(Product product) {
     final quantity = (_items[product.productId]?.quantity ?? 0) + 1;
-    if (quantity > limit(product) ||
-        !product.endPickup.isAfter(DateTime.now())) {
+    if (quantity > limit(product) || !product.isPickupAvailable) {
       return false;
     }
     _items[product.productId] = CartItem(product: product, quantity: quantity);
