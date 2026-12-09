@@ -17,6 +17,11 @@ import 'package:sisabijak_mobile/modules/landing/screens/landing_guest_page.dart
 import 'package:sisabijak_mobile/modules/catalog/screens/product_detail_page.dart';
 import 'package:sisabijak_mobile/modules/consumer_profile/screens/consumer_profile_page.dart';
 import 'package:sisabijak_mobile/modules/landing/screens/home_consumer_page.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/controllers/merchant_location_controller.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/models/merchant_dashboard_stats.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/repositories/merchant_location_repository.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/services/merchant_location_api_service.dart';
+import 'package:sisabijak_mobile/modules/merchant_location/widgets/merchant_stats_banner.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/models/merchant_product.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/screens/add_product_page.dart';
 import 'package:sisabijak_mobile/modules/merchant_product/screens/edit_product_page.dart';
@@ -880,6 +885,169 @@ void main() {
 
       expect(accountProfilePostRequests, 2);
       expect(find.text('Password changed successfully.'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Landing stats banner uses real API stats without hardcoded 142, 19.6, or +12 new',
+    (tester) async {
+      final requestedPaths = <String>[];
+      final landingMockClient = MockClient((request) async {
+        requestedPaths.add(request.url.path);
+        if (request.url.path == Uri.parse(ApiEndpoints.landing).path) {
+          return http.Response(
+            jsonEncode({
+              'user_role': 'consumer',
+              'is_authenticated': true,
+              'daily_deals': [
+                {
+                  'id': 'PRD-HIGH',
+                  'product_id': 'PRD-HIGH',
+                  'product_name': 'Pastry Box',
+                  'merchant_name': 'Roti Baru',
+                  'original_price': 50000,
+                  'discounted_price': 20000,
+                  'discount_percentage': 60,
+                  'product_stock': 3,
+                  'address': 'Jl. Margonda Raya No. 1',
+                  'start_pickup': '2099-01-01T18:00:00+07:00',
+                  'end_pickup': '2099-01-01T21:00:00+07:00',
+                },
+              ],
+              'nearby_merchants': [
+                {
+                  'id_merchant': 'm-1',
+                  'name_merchant': 'Roti Baru',
+                  'address': 'Jl. Margonda Raya No. 1',
+                  'latitude': -6.369028,
+                  'longitude': 106.828712,
+                },
+              ],
+              'environment_stats': {
+                'available_packages': 1,
+                'active_merchants': 9,
+                'new_merchants': 3,
+                'max_discount_percent': 60,
+                'estimated_co2_saved_kg': 2.5,
+              },
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path ==
+            Uri.parse(ApiEndpoints.landingDailyDeals).path) {
+          return http.Response(
+            jsonEncode([
+              {
+                'id': 'PRD-HIGH',
+                'product_id': 'PRD-HIGH',
+                'product_name': 'Pastry Box',
+                'merchant_name': 'Roti Baru',
+                'original_price': 50000,
+                'discounted_price': 20000,
+                'discount_percentage': 60,
+                'product_stock': 3,
+                'address': 'Jl. Margonda Raya No. 1',
+                'start_pickup': '2099-01-01T18:00:00+07:00',
+                'end_pickup': '2099-01-01T21:00:00+07:00',
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path ==
+            Uri.parse(ApiEndpoints.merchantLocationsDrf).path) {
+          return http.Response(
+            jsonEncode([
+              {
+                'id_merchant': 'm-1',
+                'name_merchant': 'Roti Baru',
+                'address': 'Jl. Margonda Raya No. 1',
+                'latitude': -6.369028,
+                'longitude': 106.828712,
+              },
+            ]),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        if (request.url.path == Uri.parse(ApiEndpoints.catalogProducts).path) {
+          return http.Response(
+            '[]',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('{"error":"not found"}', 404);
+      });
+
+      final apiService = MerchantLocationApiService(client: landingMockClient);
+      final repository = MerchantLocationRepository(apiService: apiService);
+      final controller = MerchantLocationController(repository: repository);
+      addTearDown(controller.dispose);
+
+      // Before loading: default stats are 0, never hardcoded 142 / 19.6 / 45.
+      expect(controller.stats.joinedMerchants, 0);
+      expect(controller.stats.newMerchants, 0);
+      expect(controller.stats.carbonPreventedKg, 0.0);
+      expect(controller.maxDiscountPercent, 0);
+
+      await controller.initialize();
+
+      // Should call canonical endpoints directly (no 404 /api/v1/landing/ requests).
+      expect(requestedPaths, contains('/landing/'));
+      expect(requestedPaths, contains('/landing/daily-deals/'));
+      expect(requestedPaths, contains('/merchants/locations/'));
+      expect(requestedPaths, isNot(contains('/api/v1/landing/')));
+      expect(requestedPaths, isNot(contains('/api/v1/merchants/locations/')));
+
+      expect(controller.stats.joinedMerchants, 9);
+      expect(controller.stats.newMerchants, 3);
+      expect(controller.stats.carbonPreventedKg, 2.5);
+      expect(controller.maxDiscountPercent, 60);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MerchantStatsBanner(
+              stats: controller.stats,
+              nearbyCount: controller.nearbyWithinRadiusCount,
+              radiusKm: controller.selectedRadiusKm,
+              availableDealsCount: controller.availableDealsCount,
+              maxDiscountPercent: controller.maxDiscountPercent,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('9'), findsOneWidget);
+      expect(find.text('+3 new'), findsOneWidget);
+      expect(find.text('1'), findsOneWidget);
+      expect(find.text('pack ready'), findsOneWidget);
+      expect(find.text('Up to 60% off today'), findsOneWidget);
+      expect(find.text('142'), findsNothing);
+      expect(find.text('+12 new'), findsNothing);
+
+      // Empty stats: hides +X new badge and shows 'No active deals today'.
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: MerchantStatsBanner(
+              stats: MerchantDashboardStats.empty(),
+              nearbyCount: 0,
+              radiusKm: 5,
+              availableDealsCount: 0,
+              maxDiscountPercent: 0,
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('0'), findsNWidgets(2));
+      expect(find.textContaining('new'), findsNothing);
+      expect(find.text('No active deals today'), findsOneWidget);
     },
   );
 }

@@ -27,9 +27,9 @@ class RemoteMerchantPayload {
 }
 
 /// Service HTTP yang berkomunikasi langsung dengan endpoint DRF Django PWS:
-/// - `GET /api/v1/merchants/locations/` (fallback `/api/merchants/locations/` & `/merchants/locations/`)
-/// - `GET /api/v1/merchants/locations/<id_merchant>/` (fallback `/merchants/locations/<id_merchant>/`)
-/// - `GET /api/v1/landing/` & `GET /api/v1/landing/daily-deals/` via [LandingApiService]
+/// - `GET /merchants/locations/` (fallback `/api/merchants/locations/`)
+/// - `GET /merchants/locations/<id_merchant>/`
+/// - `GET /landing/` & `GET /landing/daily-deals/` via [LandingApiService]
 /// - `GET /api/v1/catalog/products/` (daftar produk aktif merchant)
 class MerchantLocationApiService {
   static const Duration _timeout = Duration(seconds: 10);
@@ -56,9 +56,8 @@ class MerchantLocationApiService {
     String query = '',
   }) async {
     const endpoints = <String>[
-      ApiEndpoints.merchantLocationsV1,
-      ApiEndpoints.merchantLocations,
       ApiEndpoints.merchantLocationsDrf,
+      ApiEndpoints.merchantLocations,
     ];
 
     List<MerchantLocation> merchants = const [];
@@ -80,12 +79,7 @@ class MerchantLocationApiService {
       merchants = landingData.nearbyMerchants;
     }
 
-    final MerchantDashboardStats? stats =
-        landingData != null &&
-            (landingData.environmentStats.joinedMerchants > 0 ||
-                landingData.environmentStats.carbonPreventedKg > 0)
-        ? landingData.environmentStats
-        : null;
+    final MerchantDashboardStats? stats = landingData?.environmentStats;
 
     final effectiveDeals = dailyDeals.isNotEmpty
         ? dailyDeals
@@ -109,31 +103,27 @@ class MerchantLocationApiService {
     final trimmedId = idMerchant.trim();
     if (trimmedId.isEmpty) return null;
 
-    final endpoints = <String>[
-      ApiEndpoints.merchantLocationDetailV1(trimmedId),
-      ApiEndpoints.merchantLocationDetail(trimmedId),
-    ];
+    try {
+      final response = await _client
+          .get(
+            Uri.parse(ApiEndpoints.merchantLocationDetail(trimmedId)),
+            headers: _authService.authHeaders,
+          )
+          .timeout(_timeout);
 
-    for (final endpoint in endpoints) {
-      try {
-        final response = await _client
-            .get(Uri.parse(endpoint), headers: _authService.authHeaders)
-            .timeout(_timeout);
-
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          continue;
-        }
-
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) {
-          final parsed = MerchantLocation.fromJson(decoded);
-          if (parsed.id.isNotEmpty) {
-            return parsed;
-          }
-        }
-      } catch (_) {
-        continue;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
       }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        final parsed = MerchantLocation.fromJson(decoded);
+        if (parsed.id.isNotEmpty) {
+          return parsed;
+        }
+      }
+    } catch (_) {
+      return null;
     }
 
     return null;

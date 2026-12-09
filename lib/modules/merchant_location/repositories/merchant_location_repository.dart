@@ -156,10 +156,11 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
     );
     final remoteProducts = await _apiService.fetchCatalogProducts();
 
+    final bool hasRemoteResponse = remotePayload != null;
     final bool hasRemoteMerchants =
         remotePayload != null && remotePayload.merchants.isNotEmpty;
 
-    final List<MerchantLocation> rawMerchants = hasRemoteMerchants
+    final List<MerchantLocation> rawMerchants = hasRemoteResponse
         ? remotePayload.merchants
         : _buildSampleMerchants();
 
@@ -205,9 +206,9 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
       for (final m in merchantsWithDistance) m.name.toLowerCase(): m,
     };
 
-    // Prioritas menu: katalog DRF -> daily deals dari /landing/daily-deals/ -> fallback lokal.
+    // Prioritas menu: katalog DRF -> daily deals dari /landing/daily-deals/ -> fallback lokal (hanya saat offline).
     List<MerchantMenuItem> menus;
-    bool usingFallback = !hasRemoteMerchants;
+    bool usingFallback = !hasRemoteResponse && remoteProducts.isEmpty;
     final remoteDailyDeals = remotePayload?.dailyDeals ?? const [];
 
     if (remoteProducts.isNotEmpty) {
@@ -231,10 +232,15 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
                 ? merchantsWithDistance.first
                 : null);
         return deal.copyWith(
+          merchantId: deal.merchantId.isNotEmpty
+              ? deal.merchantId
+              : matchedMerchant?.id,
           distanceMeters:
               matchedMerchant?.distanceMeters ?? deal.distanceMeters,
         );
       }).toList();
+    } else if (hasRemoteResponse) {
+      menus = const [];
     } else {
       usingFallback = true;
       menus = _buildSampleMenus(merchantById);
@@ -243,11 +249,30 @@ class MerchantLocationRepository implements IMerchantLocationRepository {
     // Urutkan menu diskon dari persentase potongan terbesar sesuai spesifikasi Daily Deals.
     menus.sort((a, b) => b.discountPercent.compareTo(a.discountPercent));
 
+    final int computedMaxDiscount = menus
+        .where((m) => m.isSurplusDiscount)
+        .fold<int>(
+          0,
+          (best, item) => item.discountPercent.round() > best
+              ? item.discountPercent.round()
+              : best,
+        );
+    final int computedDealsCount = menus
+        .where((m) => m.isSurplusDiscount)
+        .length;
+
     final stats =
         remotePayload?.stats ??
-        const MerchantDashboardStats(
-          joinedMerchants: 142,
-          carbonPreventedKg: 19.6,
+        MerchantDashboardStats(
+          joinedMerchants: hasRemoteMerchants
+              ? merchantsWithDistance.length
+              : 0,
+          newMerchants: 0,
+          carbonPreventedKg: hasRemoteMerchants
+              ? double.parse((computedDealsCount * 2.5).toStringAsFixed(1))
+              : 0.0,
+          availablePackages: hasRemoteMerchants ? computedDealsCount : 0,
+          maxDiscountPercent: hasRemoteMerchants ? computedMaxDiscount : 0,
         );
 
     return MerchantLocationOverview(

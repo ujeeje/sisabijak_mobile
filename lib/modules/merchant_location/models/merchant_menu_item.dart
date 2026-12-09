@@ -64,10 +64,14 @@ class MerchantMenuItem {
   String get formattedPickupWindow =>
       LocationUtils.formatPickupWindow(startPickup, endPickup);
 
-  MerchantMenuItem copyWith({double? distanceMeters, int? stock}) {
+  MerchantMenuItem copyWith({
+    String? merchantId,
+    double? distanceMeters,
+    int? stock,
+  }) {
     return MerchantMenuItem(
       id: id,
-      merchantId: merchantId,
+      merchantId: merchantId ?? this.merchantId,
       merchantName: merchantName,
       merchantAddress: merchantAddress,
       name: name,

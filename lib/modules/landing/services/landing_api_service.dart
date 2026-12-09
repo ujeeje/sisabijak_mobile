@@ -8,8 +8,8 @@ import '../../merchant_location/models/merchant_menu_item.dart';
 import '../models/landing_data.dart';
 
 /// Service HTTP untuk modul Landing Page & Base Platform:
-/// - `GET /api/v1/landing/` (fallback `/landing/`) -> [LandingData]
-/// - `GET /api/v1/landing/daily-deals/` (fallback `/landing/daily-deals/`) -> daftar `MerchantMenuItem`
+/// - `GET /landing/` -> [LandingData]
+/// - `GET /landing/daily-deals/` -> daftar `MerchantMenuItem`
 class LandingApiService {
   static const Duration _timeout = Duration(seconds: 10);
 
@@ -23,25 +23,24 @@ class LandingApiService {
   /// Mengambil paket agregasi utama beranda (role, daily deals, nearby merchants,
   /// dan statistik dampak lingkungan) secara asinkron.
   Future<LandingData?> fetchLandingData() async {
-    const endpoints = <String>[ApiEndpoints.landingV1, ApiEndpoints.landing];
+    try {
+      final response = await _client
+          .get(
+            Uri.parse(ApiEndpoints.landing),
+            headers: _authService.authHeaders,
+          )
+          .timeout(_timeout);
 
-    for (final endpoint in endpoints) {
-      try {
-        final response = await _client
-            .get(Uri.parse(endpoint), headers: _authService.authHeaders)
-            .timeout(_timeout);
-
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          continue;
-        }
-
-        final decoded = jsonDecode(response.body);
-        if (decoded is Map<String, dynamic>) {
-          return LandingData.fromJson(decoded);
-        }
-      } catch (_) {
-        continue;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return null;
       }
+
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) {
+        return LandingData.fromJson(decoded);
+      }
+    } catch (_) {
+      return null;
     }
 
     return null;
@@ -50,43 +49,39 @@ class LandingApiService {
   /// Mengambil daftar produk surplus berstatus Available yang diurutkan
   /// berdasarkan persentase potongan harga terbesar.
   Future<List<MerchantMenuItem>> fetchDailyDeals() async {
-    const endpoints = <String>[
-      ApiEndpoints.landingDailyDealsV1,
-      ApiEndpoints.landingDailyDeals,
-    ];
+    try {
+      final response = await _client
+          .get(
+            Uri.parse(ApiEndpoints.landingDailyDeals),
+            headers: _authService.authHeaders,
+          )
+          .timeout(_timeout);
 
-    for (final endpoint in endpoints) {
-      try {
-        final response = await _client
-            .get(Uri.parse(endpoint), headers: _authService.authHeaders)
-            .timeout(_timeout);
-
-        if (response.statusCode < 200 || response.statusCode >= 300) {
-          continue;
-        }
-
-        final decoded = jsonDecode(response.body);
-        final rawList = decoded is List
-            ? decoded
-            : (decoded is Map<String, dynamic> && decoded['results'] is List
-                  ? decoded['results'] as List
-                  : null);
-
-        if (rawList != null) {
-          final items =
-              rawList
-                  .whereType<Map<String, dynamic>>()
-                  .map(MerchantMenuItem.fromJson)
-                  .where((item) => item.id.isNotEmpty)
-                  .toList()
-                ..sort(
-                  (a, b) => b.discountPercent.compareTo(a.discountPercent),
-                );
-          return items;
-        }
-      } catch (_) {
-        continue;
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        return const [];
       }
+
+      final decoded = jsonDecode(response.body);
+      final rawList = decoded is List
+          ? decoded
+          : (decoded is Map<String, dynamic> && decoded['results'] is List
+                ? decoded['results'] as List
+                : null);
+
+      if (rawList != null) {
+        final items =
+            rawList
+                .whereType<Map<String, dynamic>>()
+                .map(MerchantMenuItem.fromJson)
+                .where((item) => item.id.isNotEmpty)
+                .toList()
+              ..sort(
+                (a, b) => b.discountPercent.compareTo(a.discountPercent),
+              );
+        return items;
+      }
+    } catch (_) {
+      return const [];
     }
 
     return const [];

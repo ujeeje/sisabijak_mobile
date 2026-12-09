@@ -35,10 +35,7 @@ class MerchantLocationController extends ChangeNotifier {
   }
 
   late UserArea _selectedArea;
-  MerchantDashboardStats _stats = const MerchantDashboardStats(
-    joinedMerchants: 142,
-    carbonPreventedKg: 19.6,
-  );
+  MerchantDashboardStats _stats = const MerchantDashboardStats.empty();
 
   List<MerchantLocation> _merchants = const [];
   List<MerchantMenuItem> _menus = const [];
@@ -168,10 +165,10 @@ class MerchantLocationController extends ChangeNotifier {
   List<MerchantMenuItem> get regularMenus =>
       _filterMenus(MerchantMenuType.regular);
 
-  /// Diskon terbesar untuk ditampilkan pada subtitle: "Hemat hingga XX%".
+  /// Diskon terbesar untuk ditampilkan pada subtitle: "Up to XX% off today".
   int get maxDiscountPercent {
-    final surplus = _menus.where((m) => m.isSurplusDiscount);
-    if (surplus.isEmpty) return 45;
+    final surplus = discountMenus;
+    if (surplus.isEmpty) return 0;
     final maxRate = surplus.fold<double>(
       0,
       (prev, item) => math.max(prev, item.discountPercent),

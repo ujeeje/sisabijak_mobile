@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import '../models/merchant_dashboard_stats.dart';
 
 /// Kartu statistik ringkas dua kolom sesuai desain Figma terbaru:
-/// - Kiri: `Partner Merchants` (`142 +12 new`, `5 nearby within 5 km`)
-/// - Kanan: `Available Daily Deals` (`4 packs ready`, `Up to 65% off today`)
+/// - Kiri: `Partner Merchants` (jumlah merchant aktif + badge `+X new` jika ada, & jumlah terdekat dalam radius)
+/// - Kanan: `Available Daily Deals` (jumlah paket tersedia & persentase diskon maksimum hari ini)
 class MerchantStatsBanner extends StatelessWidget {
   final MerchantDashboardStats stats;
   final int nearbyCount;
@@ -71,15 +71,17 @@ class MerchantStatsBanner extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 6),
-                      const Text(
-                        '+12 new',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF147A4B),
+                      if (stats.newMerchants > 0) ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          '+${stats.newMerchants} new',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF147A4B),
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                   const SizedBox(height: 3),
@@ -131,12 +133,14 @@ class MerchantStatsBanner extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 5),
-                      const Flexible(
+                      Flexible(
                         child: Text(
-                          'packs ready',
+                          availableDealsCount == 1
+                              ? 'pack ready'
+                              : 'packs ready',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             color: Color(0xFF18201B),
@@ -147,7 +151,9 @@ class MerchantStatsBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    'Up to $maxDiscountPercent% off today',
+                    availableDealsCount > 0 && maxDiscountPercent > 0
+                        ? 'Up to $maxDiscountPercent% off today'
+                        : 'No active deals today',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
