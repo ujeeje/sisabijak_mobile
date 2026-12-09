@@ -8,16 +8,26 @@ import '../widgets/auth_ui_components.dart';
 import 'register_page.dart';
 
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  final String? initialUsername;
+
+  const LoginPage({super.key, this.initialUsername});
 
   @override
   State<LoginPage> createState() => _LoginPageState();
 }
 
 class _LoginPageState extends State<LoginPage> {
-  final _usernameController = TextEditingController();
+  late final TextEditingController _usernameController;
   final _passwordController = TextEditingController();
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _usernameController = TextEditingController(
+      text: widget.initialUsername?.trim() ?? '',
+    );
+  }
 
   @override
   void dispose() {
@@ -27,12 +37,16 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _showSnackBar(String message, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor: isError ? AuthColors.inkDark : AuthColors.pinePrimary,
-      ),
-    );
+    ScaffoldMessenger.of(context)
+      ..removeCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: isError
+              ? AuthColors.inkDark
+              : AuthColors.pinePrimary,
+        ),
+      );
   }
 
   Future<void> _handleLogin() async {
@@ -85,6 +99,7 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     return AuthScreenScaffold(
+      backLabel: '← Back',
       child: AuthCard(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 26),
         child: Column(
@@ -135,36 +150,39 @@ class _LoginPageState extends State<LoginPage> {
               onPressed: _handleLogin,
             ),
             const SizedBox(height: 16),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  "Don't have an account? ",
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w400,
-                    color: AuthColors.black,
-                  ),
-                ),
-                GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => const RegisterPage(),
-                      ),
-                    );
-                  },
-                  child: const Text(
-                    'Register here',
+            Center(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text(
+                    "Don't have an account? ",
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AuthColors.forestHeading,
+                      fontWeight: FontWeight.w400,
+                      color: AuthColors.black,
                     ),
                   ),
-                ),
-              ],
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const RegisterPage(),
+                        ),
+                      );
+                    },
+                    child: const Text(
+                      'Register here',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AuthColors.forestHeading,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),

@@ -7,9 +7,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sisabijak_mobile/common/constants/api_endpoints.dart';
 import 'package:sisabijak_mobile/common/widgets/merchant_bottom_nav.dart';
 import 'package:sisabijak_mobile/main.dart';
+import 'package:sisabijak_mobile/modules/authentication/screens/login_page.dart';
+import 'package:sisabijak_mobile/modules/authentication/screens/register_page.dart';
 import 'package:sisabijak_mobile/modules/authentication/services/auth_service.dart';
 import 'package:sisabijak_mobile/modules/catalog/models/product.dart';
 import 'package:sisabijak_mobile/modules/catalog/widgets/catalog_ui.dart';
@@ -91,6 +94,16 @@ void main() {
       orderRequests++;
       payload = {'orders': orderPayload};
       status = orderStatusCode;
+    } else if (path == Uri.parse(ApiEndpoints.register).path) {
+      status = 201;
+      final body = jsonDecode(request.body) as Map<String, dynamic>;
+      final createdUsername = body['username']?.toString().trim() ?? 'new_user';
+      payload = {
+        'status': true,
+        'message': 'Account created successfully. Please sign in.',
+        'username': createdUsername,
+        'role': 'consumer',
+      };
     } else if (path == Uri.parse(ApiEndpoints.login).path) {
       payload = {
         'status': true,
@@ -233,6 +246,7 @@ void main() {
     }, mockClient);
   });
   setUp(() {
+    SharedPreferences.setMockInitialValues({});
     orderPayload = [];
     orderStatusCode = 200;
     orderRequests = 0;
@@ -1048,6 +1062,123 @@ void main() {
       expect(find.text('0'), findsNWidgets(2));
       expect(find.textContaining('new'), findsNothing);
       expect(find.text('No active deals today'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Guest Register -> Login here and successful registration navigate to LoginPage, not LandingGuestPage',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(home: LandingGuestPage(skipSplash: true)),
+      );
+      await tester.pump();
+
+      // 1. Guest taps Register from LandingGuestPage -> opens RegisterPage.
+      await tester.tap(find.text('Register'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterPage), findsOneWidget);
+      expect(find.text('← Back'), findsOneWidget);
+
+      // 2. Tapping "Login here" navigates to LoginPage (not back to LandingGuestPage).
+      await tester.ensureVisible(find.text('Login here'));
+      await tester.tap(find.text('Login here'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(LandingGuestPage), findsNothing);
+
+      // 3. Tapping "Register here" replaces with RegisterPage.
+      await tester.ensureVisible(find.text('Register here'));
+      await tester.tap(find.text('Register here'));
+      await tester.pumpAndSettle();
+      expect(find.byType(RegisterPage), findsOneWidget);
+
+      // 4. Completing registration navigates directly to LoginPage with username pre-filled.
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'new_eco_user');
+      await tester.enterText(fields.at(1), 'SecurePass123!');
+      await tester.enterText(fields.at(2), 'SecurePass123!');
+      await tester.ensureVisible(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(LoginPage), findsOneWidget);
+      expect(find.byType(LandingGuestPage), findsNothing);
+      expect(find.widgetWithText(TextField, 'new_eco_user'), findsOneWidget);
+
+      // 5. Tapping "← Back" from LoginPage returns cleanly to LandingGuestPage (not a homepage).
+      await tester.tap(find.text('← Back'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LandingGuestPage), findsOneWidget);
+      expect(find.byType(HomeConsumerPage), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Register enforces 8-char password, persistent session restores login, and splash uses English',
+    (tester) async {
+      // 1. RegisterPage rejects password shorter than 8 characters client-side.
+      await tester.pumpWidget(const MaterialApp(home: RegisterPage()));
+      await tester.pumpAndSettle();
+
+      final fields = find.byType(TextField);
+      await tester.enterText(fields.at(0), 'short_user');
+      await tester.enterText(fields.at(1), '1234567');
+      await tester.enterText(fields.at(2), '1234567');
+      await tester.ensureVisible(
+        find.widgetWithText(ElevatedButton, 'Register'),
+      );
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Register'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Password must be at least 8 characters long.'),
+        findsOneWidget,
+      );
+      expect(find.byType(RegisterPage), findsOneWidget);
+
+      // 2. Login persists token + user to SharedPreferences and restoreSession restores it.
+      mockUsername = 'PersistentAdmin';
+      mockRole = 'admin';
+      final loginRes = await AuthService.instance.login(
+        username: 'PersistentAdmin',
+        password: 'StrongPassword123!',
+      );
+      expect(loginRes.status, isTrue);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('sisabijak_auth_token'), 'test-token-123');
+      expect(prefs.getString('sisabijak_auth_user'), contains('PersistentAdmin'));
+
+      // Simulate fresh AuthService instance after app restart (using same mockClient).
+      final freshAuth = AuthService(client: mockClient());
+      expect(freshAuth.isAuthenticated, isFalse);
+      final restored = await freshAuth.restoreSession();
+      expect(restored, isTrue);
+      expect(freshAuth.currentUser?.username, 'PersistentAdmin');
+      expect(freshAuth.role, 'admin');
+
+      // LandingGuestPage auto-redirects authenticated persisted user to role home.
+      await tester.pumpWidget(
+        const MaterialApp(home: LandingGuestPage(skipSplash: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(SimulatorBayarPage), findsOneWidget);
+      expect(find.byType(LandingGuestPage), findsNothing);
+
+      // Logout clears persisted storage; guest sees English splash & onboarding tooltip.
+      await AuthService.instance.logout();
+      expect(prefs.getString('sisabijak_auth_token'), isNull);
+      expect(prefs.getString('sisabijak_auth_user'), isNull);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          home: const LandingGuestPage(skipSplash: true),
+        ),
+      );
+      await tester.pump();
+      expect(find.byType(LandingGuestPage), findsOneWidget);
+      expect(find.byTooltip('Next slide'), findsOneWidget);
     },
   );
 }

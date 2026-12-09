@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../models/onboarding_slide.dart';
 import 'onboarding_progress_bar.dart';
 
 /// Panel bawah melengkung berwarna hijau sage lembut sesuai desain Figma:
-/// - Judul & highlight hijau (contoh: "Selamat Datang di SisaBijak")
+/// - Judul & highlight hijau (contoh: "Welcome to SisaBijak")
 /// - Subjudul deskriptif 2 baris
 /// - Indikator progress bar 3 segmen interaktif
-/// - Dua tombol pill sejajar: "Daftar" & "Masuk"
+/// - Dua tombol pill sejajar: "Register" & "Login"
 class OnboardingBottomSheetCard extends StatelessWidget {
   final OnboardingSlide slide;
   final int slideCount;
@@ -26,9 +27,10 @@ class OnboardingBottomSheetCard extends StatelessWidget {
     required this.onLoginTap,
   });
 
-  static const Color _cardSageSurface = Color(0xFFD7E7DB);
-  static const Color _brandGreen = Color(0xFF11653E);
-  static const Color _brandGreenPressed = Color(0xFF0C4F30);
+  static const Color _cardSageSurface = AppColors.figmaSageCard;
+  static const Color _brandGreen = AppColors.figmaPinePrimary;
+  static const Color _brandGreenPressed = AppColors.figmaForestBrand;
+  static const Color _highlightGreen = AppColors.figmaForestBrand;
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +61,7 @@ class OnboardingBottomSheetCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 23,
                           fontWeight: FontWeight.w800,
-                          color: Color(0xFF101512),
+                          color: AppColors.figmaInkDark,
                           height: 1.25,
                           letterSpacing: -0.3,
                         ),
@@ -68,7 +70,7 @@ class OnboardingBottomSheetCard extends StatelessWidget {
                           if (slide.titleHighlight != null)
                             TextSpan(
                               text: slide.titleHighlight,
-                              style: const TextStyle(color: _brandGreen),
+                              style: const TextStyle(color: _highlightGreen),
                             ),
                         ],
                       ),
@@ -82,7 +84,7 @@ class OnboardingBottomSheetCard extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w500,
-                          color: Color(0xFF5A665F),
+                          color: AppColors.figmaDialogBodyText,
                           height: 1.5,
                         ),
                       ),

@@ -20,11 +20,13 @@ class AuthColors {
 class AuthScreenScaffold extends StatelessWidget {
   final Widget child;
   final VoidCallback? onBackPressed;
+  final String backLabel;
 
   const AuthScreenScaffold({
     super.key,
     required this.child,
     this.onBackPressed,
+    this.backLabel = '← Back to Home',
   });
 
   @override
@@ -34,7 +36,7 @@ class AuthScreenScaffold extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            AuthTopBar(onBackPressed: onBackPressed),
+            AuthTopBar(onBackPressed: onBackPressed, backLabel: backLabel),
             Expanded(
               child: Center(
                 child: SingleChildScrollView(
@@ -79,7 +81,9 @@ class AuthTopBar extends StatelessWidget {
     } else {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const LandingGuestPage()),
+        MaterialPageRoute(
+          builder: (context) => const LandingGuestPage(skipSplash: true),
+        ),
         (route) => false,
       );
     }

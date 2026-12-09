@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+
 /// Indikator progress bar horizontal 3 segmen sesuai desain Figma:
 /// kapsul abu-abu muda dengan segmen aktif hijau tua yang bergeser halus
 /// mengikuti [pageOffset], sekaligus dapat diketuk untuk langsung berpindah slide.
@@ -29,24 +31,24 @@ class OnboardingProgressBar extends StatelessWidget {
       child: Stack(
         alignment: Alignment.centerLeft,
         children: [
-          // Track abu-abu kapsul
+          // Track abu-abu sage kapsul
           Container(
             width: totalWidth,
             height: barHeight,
             decoration: BoxDecoration(
-              color: const Color(0xFFC9D5CD),
+              color: AppColors.figmaSageCardHeader.withValues(alpha: 0.45),
               borderRadius: BorderRadius.circular(99),
             ),
           ),
 
-          // Segmen aktif hijau tua yang bergerak mulus
+          // Segmen aktif hijau pine yang bergerak mulus
           Positioned(
             left: leftOffset,
             child: Container(
               width: segmentWidth,
               height: barHeight,
               decoration: BoxDecoration(
-                color: const Color(0xFF11663F),
+                color: AppColors.figmaPinePrimary,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),

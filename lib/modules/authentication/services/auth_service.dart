@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../common/constants/api_endpoints.dart';
 import '../models/auth_user.dart';
@@ -18,6 +20,8 @@ class ApiException implements Exception {
 class AuthService {
   static final AuthService instance = AuthService();
   static const Duration _timeout = Duration(seconds: 15);
+  static const String _tokenStorageKey = 'sisabijak_auth_token';
+  static const String _userStorageKey = 'sisabijak_auth_user';
 
   final http.Client _client;
   String? _token;
@@ -78,8 +82,9 @@ class AuthService {
         (authRes.token?.isNotEmpty ?? false)) {
       _token = authRes.token;
       _currentUser = authRes.user;
+      await _persistSession();
     } else {
-      clearSession();
+      await clearSessionAndStorage();
     }
     return authRes;
   }
@@ -114,10 +119,75 @@ class AuthService {
     final authRes = AuthResponse.fromJson(_decode(response.body));
     if (authRes.isAuthenticated && authRes.user != null) {
       _currentUser = authRes.user;
+      await _persistSession();
     } else {
-      clearSession();
+      await clearSessionAndStorage();
     }
     return authRes;
+  }
+
+  /// Memulihkan sesi login tersimpan dari penyimpanan lokal (SharedPreferences)
+  /// dan menyinkronkannya dengan server saat aplikasi dibuka kembali.
+  Future<bool> restoreSession() async {
+    if (isAuthenticated && _currentUser != null) {
+      return true;
+    }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final savedToken = prefs.getString(_tokenStorageKey)?.trim();
+      if (savedToken == null || savedToken.isEmpty) {
+        return false;
+      }
+
+      AuthUser? cachedUser;
+      final savedUserJson = prefs.getString(_userStorageKey);
+      if (savedUserJson != null && savedUserJson.trim().isNotEmpty) {
+        try {
+          final decoded = jsonDecode(savedUserJson);
+          if (decoded is Map<String, dynamic>) {
+            cachedUser = AuthUser.fromJson(decoded);
+          }
+        } catch (_) {
+          cachedUser = null;
+        }
+      }
+
+      _token = savedToken;
+      _currentUser = cachedUser;
+
+      try {
+        final response = await get(ApiEndpoints.accountProfile);
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          final authRes = AuthResponse.fromJson(_decode(response.body));
+          if (authRes.isAuthenticated && authRes.user != null) {
+            _currentUser = authRes.user;
+            await _persistSession();
+            return true;
+          }
+          await clearSessionAndStorage();
+          return false;
+        }
+      } on ApiException {
+        await clearSessionAndStorage();
+        return false;
+      } catch (_) {
+        // Jika offline sementara, pertahankan sesi hanya bila data user cache tersedia.
+        if (_currentUser != null) {
+          return true;
+        }
+        await clearSessionAndStorage();
+        return false;
+      }
+
+      if (_currentUser != null) {
+        return true;
+      }
+      await clearSessionAndStorage();
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Menyegarkan `currentUser` dari server setelah aktivitas edit profil/akun
@@ -126,6 +196,7 @@ class AuthService {
     final trimmed = fallbackUsername?.trim();
     if (trimmed != null && trimmed.isNotEmpty && _currentUser != null) {
       _currentUser = _currentUser!.copyWith(username: trimmed);
+      await _persistSession();
     }
 
     if (!isAuthenticated) return;
@@ -136,6 +207,7 @@ class AuthService {
         final authRes = AuthResponse.fromJson(_decode(response.body));
         if (authRes.isAuthenticated && authRes.user != null) {
           _currentUser = authRes.user;
+          await _persistSession();
         }
       }
     } catch (_) {
@@ -151,13 +223,48 @@ class AuthService {
             .timeout(_timeout);
       }
     } finally {
-      clearSession();
+      await clearSessionAndStorage();
     }
   }
 
   void clearSession() {
     _token = null;
     _currentUser = null;
+    unawaited(_clearPersistedSession());
+  }
+
+  Future<void> clearSessionAndStorage() async {
+    _token = null;
+    _currentUser = null;
+    await _clearPersistedSession();
+  }
+
+  Future<void> _persistSession() async {
+    if (_token == null || _token!.isEmpty) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_tokenStorageKey, _token!);
+      if (_currentUser != null) {
+        await prefs.setString(
+          _userStorageKey,
+          jsonEncode(_currentUser!.toJson()),
+        );
+      } else {
+        await prefs.remove(_userStorageKey);
+      }
+    } catch (_) {
+      // Abaikan jika storage lokal tidak tersedia pada lingkungan tertentu.
+    }
+  }
+
+  Future<void> _clearPersistedSession() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_tokenStorageKey);
+      await prefs.remove(_userStorageKey);
+    } catch (_) {
+      // Abaikan jika storage lokal tidak tersedia pada lingkungan tertentu.
+    }
   }
 
   void _checkUnauthorized(int statusCode) {

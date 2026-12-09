@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../models/onboarding_slide.dart';
 
 /// Menampilkan ilustrasi isometrik setiap slide onboarding dari Figma,
@@ -40,12 +41,12 @@ class _FallbackIllustration extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: const LinearGradient(
-          colors: [Color(0xFFEAF4EC), Color(0xFFD7E7DB)],
+          colors: [AppColors.figmaMintTopBar, AppColors.figmaSageCard],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         border: Border.all(
-          color: const Color(0xFF126640).withValues(alpha: 0.14),
+          color: AppColors.figmaPinePrimary.withValues(alpha: 0.16),
           width: 2,
         ),
       ),
@@ -56,13 +57,13 @@ class _FallbackIllustration extends StatelessWidget {
             width: 88,
             height: 88,
             decoration: BoxDecoration(
-              color: const Color(0xFF126640).withValues(alpha: 0.12),
+              color: AppColors.figmaPinePrimary.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(
               slide.fallbackIcon,
               size: 46,
-              color: const Color(0xFF126640),
+              color: AppColors.figmaPinePrimary,
             ),
           ),
           const SizedBox(height: 14),
@@ -77,7 +78,7 @@ class _FallbackIllustration extends StatelessWidget {
               style: const TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: Color(0xFF126640),
+                color: AppColors.figmaPinePrimary,
               ),
             ),
           ),

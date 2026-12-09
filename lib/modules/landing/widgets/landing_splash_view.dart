@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
+
 /// Tampilan Splash Screen awal (Desain Figma 1):
 /// Latar putih bersih dengan kartu logo SisaBijak di tengah dan animasi
 /// fade + scale-in yang halus. Mengetuk layar akan langsung lanjut ke onboarding.
@@ -75,11 +77,11 @@ class _LandingSplashViewState extends State<LandingSplashView>
                 child: const Padding(
                   padding: EdgeInsets.only(bottom: 32),
                   child: Text(
-                    'Selamatkan Pangan · Jaga Bumi',
+                    'Save Food · Protect the Planet',
                     style: TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w500,
-                      color: Color(0xFF7B8C7E),
+                      color: AppColors.figmaPinePrimary,
                       letterSpacing: 0.4,
                     ),
                   ),

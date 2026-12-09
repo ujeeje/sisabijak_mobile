@@ -1,12 +1,17 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/register_page.dart';
+import '../../authentication/services/auth_service.dart';
+import '../../order/screens/simulator_bayar_page.dart';
 import '../controllers/landing_onboarding_controller.dart';
 import '../widgets/landing_splash_view.dart';
 import '../widgets/onboarding_bottom_sheet_card.dart';
 import '../widgets/onboarding_illustration.dart';
+import 'home_consumer_page.dart';
+import 'home_merchant_page.dart';
 
 /// Halaman pembuka (Landing & Onboarding) SisaBijak saat aplikasi dijalankan:
 /// 1. Menampilkan Splash Screen logo SisaBijak terlebih dahulu (1x per sesi)
@@ -27,6 +32,8 @@ class LandingGuestPage extends StatefulWidget {
 class _LandingGuestPageState extends State<LandingGuestPage> {
   late final LandingOnboardingController _controller;
   late final PageController _pageController;
+  bool _hasRestoredSession = false;
+  bool _hasRedirected = false;
 
   @override
   void initState() {
@@ -35,8 +42,44 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
     _controller = LandingOnboardingController(skipSplash: widget.skipSplash);
 
     _pageController.addListener(_onPageScroll);
+    _controller.addListener(_handleControllerChanged);
     _controller.onAutoAdvanceRequested = _animateToSlide;
     _controller.start();
+    _checkPersistedSession();
+  }
+
+  Future<void> _checkPersistedSession() async {
+    final restored = await AuthService.instance.restoreSession();
+    if (!mounted || !restored) return;
+    _hasRestoredSession = true;
+    if (!_controller.isShowingSplash) {
+      _redirectAuthenticatedUser();
+    }
+  }
+
+  void _handleControllerChanged() {
+    if (_hasRestoredSession && !_controller.isShowingSplash) {
+      _redirectAuthenticatedUser();
+    }
+  }
+
+  void _redirectAuthenticatedUser() {
+    if (_hasRedirected || !mounted || !AuthService.instance.isAuthenticated) {
+      return;
+    }
+    _hasRedirected = true;
+    _controller.pauseAutoPlay();
+    final role = AuthService.instance.role;
+    final Widget destination = switch (role) {
+      'merchant' => const HomeMerchantPage(),
+      'admin' => const SimulatorBayarPage(preview: false),
+      _ => const HomeConsumerPage(),
+    };
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => destination),
+      (route) => false,
+    );
   }
 
   void _onPageScroll() {
@@ -80,7 +123,9 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
     _pageController
       ..removeListener(_onPageScroll)
       ..dispose();
-    _controller.dispose();
+    _controller
+      ..removeListener(_handleControllerChanged)
+      ..dispose();
     super.dispose();
   }
 
@@ -157,7 +202,7 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
                               left: 8,
                               child: _SlideNavArrow(
                                 icon: Icons.chevron_left_rounded,
-                                tooltip: 'Slide sebelumnya',
+                                tooltip: 'Previous slide',
                                 onTap: () => _animateToSlide(
                                   _controller.currentIndex - 1,
                                   userInitiated: true,
@@ -169,7 +214,7 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
                               right: 8,
                               child: _SlideNavArrow(
                                 icon: Icons.chevron_right_rounded,
-                                tooltip: 'Slide berikutnya',
+                                tooltip: 'Next slide',
                                 onTap: () => _animateToSlide(
                                   _controller.currentIndex + 1,
                                   userInitiated: true,
@@ -201,7 +246,7 @@ class _LandingGuestPageState extends State<LandingGuestPage> {
         // ilustrasi dan tombol tetap rapi seperti di Figma.
         if (isWideViewport) {
           return Container(
-            color: const Color(0xFFF3F7F4),
+            color: AppColors.figmaMintTopBar,
             alignment: Alignment.center,
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
@@ -257,7 +302,7 @@ class _SlideNavArrow extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: const Color(0xFFF2F7F3).withValues(alpha: 0.9),
+        color: AppColors.figmaMintTopBar.withValues(alpha: 0.92),
         shape: const CircleBorder(),
         child: InkWell(
           onTap: onTap,
@@ -265,7 +310,7 @@ class _SlideNavArrow extends StatelessWidget {
           child: SizedBox(
             width: 34,
             height: 34,
-            child: Icon(icon, size: 22, color: const Color(0xFF11653E)),
+            child: Icon(icon, size: 22, color: AppColors.figmaPinePrimary),
           ),
         ),
       ),
