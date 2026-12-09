@@ -10,6 +10,7 @@ import '../../catalog/widgets/catalog_ui.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../models/order_preview.dart';
+import '../utils/qr_downloader.dart';
 import '../widgets/consumer_order_card.dart';
 import '../widgets/order_widgets.dart';
 import 'cart_checkout_page.dart';
@@ -336,7 +337,23 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                   ),
                 ),
               ),
-              const SizedBox(height: 16),
+              if (qrDataUri.contains(',')) ...[
+                const SizedBox(height: 12),
+                OrderButton(
+                  'Download Claim QR',
+                  outline: true,
+                  onPressed: () {
+                    final bytes = base64Decode(qrDataUri.split(',').last);
+                    final ok = downloadQrBytes(bytes, '$code.png');
+                    if (ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Downloaded $code.png')),
+                      );
+                    }
+                  },
+                ),
+              ],
+              const SizedBox(height: 12),
               ConsumerOrderButton(
                 'Close',
                 onPressed: () => Navigator.pop(context),

@@ -152,6 +152,39 @@ class OrderService {
     );
   }
 
+  Future<Map<String, dynamic>> uploadClaimQrImage(
+    List<int> bytes,
+    String filename,
+  ) async {
+    final request = http.MultipartRequest(
+      'POST',
+      Uri.parse(ApiEndpoints.orderMerchantValidate),
+    );
+    final headers = Map<String, String>.from(_auth.authHeaders)
+      ..remove('Content-Type');
+    request.headers.addAll(headers);
+    request.fields['action'] = 'check';
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'claim_qr_image',
+        bytes,
+        filename: filename.isNotEmpty ? filename : 'claim_qr.png',
+      ),
+    );
+    final streamed = await request.send().timeout(const Duration(seconds: 15));
+    final response = await http.Response.fromStream(streamed);
+    final data = _decode(response.body);
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['status'] == true) {
+      return data;
+    }
+    throw ApiException(
+      response.statusCode,
+      (data['message'] ?? 'Could not read Claim QR image.').toString(),
+    );
+  }
+
   Future<Map<String, dynamic>> confirmClaimCode(String code) async {
     final response = await _auth.post(
       ApiEndpoints.orderMerchantValidate,

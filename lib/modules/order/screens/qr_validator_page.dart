@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
@@ -7,6 +8,7 @@ import '../models/order_preview.dart';
 import '../services/order_service.dart';
 import '../widgets/order_widgets.dart';
 import 'merchant_orders_page.dart';
+import 'qr_scanner_page.dart';
 
 class QrValidatorPage extends StatefulWidget {
   final bool preview;
@@ -61,6 +63,57 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
       if (!mounted) return;
       setState(() {
         _errorMessage = 'Could not check the claim code.';
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _openScanner() async {
+    final scanned = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const QrScannerPage()),
+    );
+    if (scanned == null || scanned.trim().isEmpty || !mounted) return;
+    _code.text = scanned.trim().toUpperCase();
+    await _checkCode();
+  }
+
+  Future<void> _uploadQrImage() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.image,
+      withData: true,
+    );
+    if (result == null || result.files.isEmpty) return;
+    final file = result.files.first;
+    if (file.bytes == null) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+      _claimData = null;
+    });
+    try {
+      final data = await OrderService.instance.uploadClaimQrImage(
+        file.bytes!,
+        file.name,
+      );
+      if (!mounted) return;
+      final detected = (data['claim_code'] ?? '').toString();
+      _code.text = detected;
+      setState(() {
+        _previewCode = detected;
+        _claimData = data;
+        _isLoading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = e.message;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Could not read Claim QR image.';
         _isLoading = false;
       });
     }
@@ -269,13 +322,21 @@ class _QrValidatorPageState extends State<QrValidatorPage> {
           ),
           const SizedBox(height: 12),
         ],
-        if (!widget.preview || _previewCode != null) ...[
+        if (!widget.preview) ...[
           const SizedBox(height: 12),
-          const OrderNotice(
-            'Order checks and camera scanning are not available yet. This code will not complete an order.',
+          OrderButton(
+            'Open QR scanner',
+            icon: Icons.qr_code_scanner,
+            outline: true,
+            onPressed: _isLoading ? null : _openScanner,
           ),
           const SizedBox(height: 10),
-          const OrderButton('Open QR scanner', outline: true, onPressed: null),
+          OrderButton(
+            'Upload QR image',
+            icon: Icons.upload_file_outlined,
+            outline: true,
+            onPressed: _isLoading ? null : _uploadQrImage,
+          ),
         ],
       ],
     ),

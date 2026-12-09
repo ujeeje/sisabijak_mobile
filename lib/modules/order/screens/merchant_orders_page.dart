@@ -291,7 +291,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                 children: [
                   heading,
                   const SizedBox(height: 4),
-                  const _BalanceCard(preview: true),
+                  const _BalanceCard(),
                   const SizedBox(height: 12),
                   _OrderListHeading(onInput: () => _openValidator(context)),
                   const SizedBox(height: 8),
@@ -937,15 +937,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
 }
 
 class _BalanceCard extends StatelessWidget {
-  final bool preview;
-  final int balance;
-  final VoidCallback? onWithdraw;
-
-  const _BalanceCard({
-    required this.preview,
-    this.balance = 0,
-    this.onWithdraw,
-  });
+  const _BalanceCard();
 
   @override
   Widget build(BuildContext context) => OrderPanel(
@@ -971,7 +963,7 @@ class _BalanceCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
                 OrderText(
-                  formatRupiah(balance),
+                  formatRupiah(0),
                   size: 22,
                   bold: true,
                   color: OrderColors.dark,
@@ -980,11 +972,11 @@ class _BalanceCard extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          SizedBox(
+          const SizedBox(
             width: 83,
             child: OrderButton(
               'Withdraw',
-              onPressed: onWithdraw,
+              onPressed: null,
               minHeight: 34,
               fontSize: 12.5,
             ),
