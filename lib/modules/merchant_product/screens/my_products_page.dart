@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../common/constants/colors.dart';
@@ -9,8 +10,6 @@ import '../../landing/screens/home_merchant_page.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
-import '../../consumer_profile/screens/consumer_profile_page.dart';
-import '../../order/screens/merchant_orders_page.dart';
 import '../models/merchant_product.dart';
 import '../services/merchant_product_service.dart';
 import '../widgets/delete_product_dialog.dart';
@@ -32,13 +31,8 @@ void navigateMerchantBottomTab(
     return;
   }
 
-  final Widget? destination = switch (index) {
-    0 => const HomeMerchantPage(),
-    2 => const MerchantOrdersPage(),
-    3 => const ConsumerProfilePage(isMerchant: true),
-    _ => null,
-  };
-  if (destination == null) return;
+  if (index < 0 || index > 3) return;
+  final Widget destination = HomeMerchantPage(initialIndex: index);
 
   final route = buildBottomTabSlideRoute(
     page: destination,
@@ -80,7 +74,16 @@ void handleMerchantApiError(
 }
 
 class MyProductsPage extends StatefulWidget {
-  const MyProductsPage({super.key});
+  final bool embeddedInShell;
+  final ValueListenable<String>? externalSearchQuery;
+  final ValueListenable<int>? externalSearchSubmit;
+
+  const MyProductsPage({
+    super.key,
+    this.embeddedInShell = false,
+    this.externalSearchQuery,
+    this.externalSearchSubmit,
+  });
 
   @override
   State<MyProductsPage> createState() => _MyProductsPageState();
@@ -98,11 +101,45 @@ class _MyProductsPageState extends State<MyProductsPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.externalSearchQuery != null) {
+      _searchController.text = widget.externalSearchQuery!.value;
+      widget.externalSearchQuery!.addListener(_onExternalSearchChanged);
+    }
+    widget.externalSearchSubmit?.addListener(_onExternalSearchSubmit);
+    _loadProducts();
+  }
+
+  void _onExternalSearchChanged() {
+    final next = widget.externalSearchQuery?.value ?? '';
+    if (_searchController.text != next) {
+      _searchController.text = next;
+      _onSearchChanged(next);
+    }
+  }
+
+  void _onExternalSearchSubmit() {
+    if (!mounted) return;
+    _searchController.text = widget.externalSearchQuery?.value ?? '';
     _loadProducts();
   }
 
   @override
+  void didUpdateWidget(covariant MyProductsPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.externalSearchQuery != widget.externalSearchQuery) {
+      oldWidget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
+      widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
+    }
+    if (oldWidget.externalSearchSubmit != widget.externalSearchSubmit) {
+      oldWidget.externalSearchSubmit?.removeListener(_onExternalSearchSubmit);
+      widget.externalSearchSubmit?.addListener(_onExternalSearchSubmit);
+    }
+  }
+
+  @override
   void dispose() {
+    widget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
+    widget.externalSearchSubmit?.removeListener(_onExternalSearchSubmit);
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -203,6 +240,69 @@ class _MyProductsPageState extends State<MyProductsPage> {
         ? rawUsername
         : 'Merchant';
 
+    final bodyContent = Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Hello, $username',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w700,
+              color: AppColors.figmaForestBrand,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.figmaCreamSurface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.figmaBorderDark, width: 1),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    color: AppColors.figmaPinePrimary,
+                    padding: const EdgeInsets.all(12),
+                    child: const Text(
+                      'My Products',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.figmaWhite,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.figmaPinePrimary,
+                      onRefresh: _loadProducts,
+                      child: _buildProductTableBody(),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          MerchantPrimaryButton(
+            label: '+ Add Product',
+            onPressed: _openAddProduct,
+          ),
+        ],
+      ),
+    );
+
+    if (widget.embeddedInShell) {
+      return bodyContent;
+    }
+
     return Scaffold(
       backgroundColor: AppColors.figmaWhite,
       body: SafeArea(
@@ -219,69 +319,7 @@ class _MyProductsPageState extends State<MyProductsPage> {
                 );
               },
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'Hello, $username',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.figmaForestBrand,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: AppColors.figmaCreamSurface,
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppColors.figmaBorderDark,
-                            width: 1,
-                          ),
-                        ),
-                        clipBehavior: Clip.antiAlias,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Container(
-                              color: AppColors.figmaPinePrimary,
-                              padding: const EdgeInsets.all(12),
-                              child: const Text(
-                                'My Products',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.figmaWhite,
-                                ),
-                              ),
-                            ),
-                            Expanded(
-                              child: RefreshIndicator(
-                                color: AppColors.figmaPinePrimary,
-                                onRefresh: _loadProducts,
-                                child: _buildProductTableBody(),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    MerchantPrimaryButton(
-                      label: '+ Add Product',
-                      onPressed: _openAddProduct,
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            Expanded(child: bodyContent),
           ],
         ),
       ),

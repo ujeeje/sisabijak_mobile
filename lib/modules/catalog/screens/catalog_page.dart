@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -9,11 +10,9 @@ import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../authentication/screens/login_page.dart';
 import '../../authentication/screens/register_page.dart';
 import '../../authentication/services/auth_service.dart';
-import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
 import '../../merchant_product/widgets/merchant_product_ui.dart';
 import '../../order/screens/cart_page.dart';
-import '../../order/screens/my_orders_page.dart';
 import '../models/product.dart';
 import '../widgets/catalog_ui.dart';
 import '../widgets/product_card.dart';
@@ -23,11 +22,17 @@ class CatalogPage extends StatefulWidget {
   // true kalau dibuka sebagai guest (belum login), dari LandingGuestPage
   final bool showAuthActions;
   final String? initialQuery;
+  final bool embeddedInShell;
+  final ValueListenable<String>? externalSearchQuery;
+  final ValueListenable<int>? externalSearchSubmit;
 
   const CatalogPage({
     super.key,
     this.showAuthActions = false,
     this.initialQuery,
+    this.embeddedInShell = false,
+    this.externalSearchQuery,
+    this.externalSearchSubmit,
   });
 
   @override
@@ -51,14 +56,52 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialQuery != null && widget.initialQuery!.trim().isNotEmpty) {
-      _searchController.text = widget.initialQuery!.trim();
+    final initial =
+        widget.initialQuery?.trim() ??
+        widget.externalSearchQuery?.value.trim() ??
+        '';
+    if (initial.isNotEmpty) {
+      _searchController.text = initial;
     }
+    widget.externalSearchQuery?.addListener(_onExternalSearchQueryChanged);
+    widget.externalSearchSubmit?.addListener(_onExternalSearchSubmitted);
     _futureProducts = fetchProducts();
+  }
+
+  void _onExternalSearchQueryChanged() {
+    final next = widget.externalSearchQuery?.value ?? '';
+    if (_searchController.text != next) {
+      _searchController.text = next;
+    }
+  }
+
+  void _onExternalSearchSubmitted() {
+    if (!mounted) return;
+    _onExternalSearchQueryChanged();
+    _cariUlang();
+  }
+
+  @override
+  void didUpdateWidget(covariant CatalogPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.externalSearchQuery != widget.externalSearchQuery) {
+      oldWidget.externalSearchQuery?.removeListener(
+        _onExternalSearchQueryChanged,
+      );
+      widget.externalSearchQuery?.addListener(_onExternalSearchQueryChanged);
+    }
+    if (oldWidget.externalSearchSubmit != widget.externalSearchSubmit) {
+      oldWidget.externalSearchSubmit?.removeListener(
+        _onExternalSearchSubmitted,
+      );
+      widget.externalSearchSubmit?.addListener(_onExternalSearchSubmitted);
+    }
   }
 
   @override
   void dispose() {
+    widget.externalSearchQuery?.removeListener(_onExternalSearchQueryChanged);
+    widget.externalSearchSubmit?.removeListener(_onExternalSearchSubmitted);
     _searchController.dispose();
     super.dispose();
   }
@@ -86,18 +129,15 @@ class _CatalogPageState extends State<CatalogPage> {
 
   // pindah tab bottom navbar (index 1 = Catalog, halaman ini sendiri)
   void _pindahTab(int index) {
-    final Widget? halaman = switch (index) {
-      0 => const HomeConsumerPage(),
-      2 => const MyOrdersPage(),
-      3 => const ConsumerProfilePage(),
-      _ => null,
-    };
-    if (halaman != null) {
-      Navigator.pushReplacement(
-        context,
-        buildBottomTabSlideRoute(page: halaman, fromIndex: 1, toIndex: index),
-      );
-    }
+    if (index == 1 || index < 0 || index > 3) return;
+    Navigator.pushReplacement(
+      context,
+      buildBottomTabSlideRoute(
+        page: HomeConsumerPage(initialIndex: index),
+        fromIndex: 1,
+        toIndex: index,
+      ),
+    );
   }
 
   @override
@@ -105,6 +145,26 @@ class _CatalogPageState extends State<CatalogPage> {
     final guest = widget.showAuthActions;
     final user = AuthService.instance.currentUser;
     final isNonConsumer = user != null && (user.isMerchant || user.isAdmin);
+    final bodyList = FutureBuilder<List<Product>>(
+      future: _futureProducts,
+      builder: (context, snapshot) {
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
+          children: [
+            _judul(guest),
+            const SizedBox(height: 16),
+            _filterHarga(),
+            const SizedBox(height: 16),
+            ..._isiProduk(snapshot),
+          ],
+        );
+      },
+    );
+
+    if (widget.embeddedInShell) {
+      return bodyList;
+    }
+
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -193,23 +253,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 onButtonTap: () =>
                     _buka(guest ? const LoginPage() : const CartPage()),
               ),
-            Expanded(
-              child: FutureBuilder<List<Product>>(
-                future: _futureProducts,
-                builder: (context, snapshot) {
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 20),
-                    children: [
-                      _judul(guest),
-                      const SizedBox(height: 16),
-                      _filterHarga(),
-                      const SizedBox(height: 16),
-                      ..._isiProduk(snapshot),
-                    ],
-                  );
-                },
-              ),
-            ),
+            Expanded(child: bodyList),
           ],
         ),
       ),

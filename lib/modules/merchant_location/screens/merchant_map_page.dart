@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -39,8 +40,17 @@ import 'merchant_fullscreen_map_page.dart';
 /// 7. Bottom Navigation Bar (`Home`, `Catalog`, `Orders`, `Profile`) + Drawer
 class MerchantMapPage extends StatefulWidget {
   final MerchantLocationController? controller;
+  final bool embeddedInShell;
+  final ValueListenable<String>? externalSearchQuery;
+  final ValueChanged<int>? onSwitchTab;
 
-  const MerchantMapPage({super.key, this.controller});
+  const MerchantMapPage({
+    super.key,
+    this.controller,
+    this.embeddedInShell = false,
+    this.externalSearchQuery,
+    this.onSwitchTab,
+  });
 
   @override
   State<MerchantMapPage> createState() => _MerchantMapPageState();
@@ -61,11 +71,33 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ?? MerchantLocationController();
-    _controller.initialize();
+    widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
+    if (widget.externalSearchQuery != null) {
+      _controller.setSearchQuery(widget.externalSearchQuery!.value);
+    }
+    if (_ownsController ||
+        (_controller.filteredMerchants.isEmpty && !_controller.isLoading)) {
+      _controller.initialize();
+    }
+  }
+
+  void _onExternalSearchChanged() {
+    if (!mounted) return;
+    _controller.setSearchQuery(widget.externalSearchQuery?.value ?? '');
+  }
+
+  @override
+  void didUpdateWidget(covariant MerchantMapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.externalSearchQuery != widget.externalSearchQuery) {
+      oldWidget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
+      widget.externalSearchQuery?.addListener(_onExternalSearchChanged);
+    }
   }
 
   @override
   void dispose() {
+    widget.externalSearchQuery?.removeListener(_onExternalSearchChanged);
     _pageScrollController.dispose();
     _searchController.dispose();
     _mapController.dispose();
@@ -212,6 +244,11 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
       return;
     }
 
+    if (widget.onSwitchTab != null) {
+      widget.onSwitchTab!(index);
+      return;
+    }
+
     final isMerchant = AuthService.instance.currentUser?.isMerchant == true;
     final Widget? target = isMerchant
         ? switch (index) {
@@ -237,6 +274,235 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
 
   @override
   Widget build(BuildContext context) {
+    final content = ListenableBuilder(
+      listenable: _controller,
+      builder: (context, _) {
+        if (_controller.isLoading) {
+          return const Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CircularProgressIndicator(color: AppColors.primary),
+                SizedBox(height: 12),
+                Text(
+                  'Loading map & nearby deals...',
+                  style: TextStyle(fontSize: 13, color: Color(0xFF6B7770)),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final merchants = _controller.filteredMerchants;
+        final discountMenus = _controller.discountMenus;
+        final selectedMerchant =
+            _controller.selectedMerchant ??
+            (merchants.isNotEmpty ? merchants.first : null);
+        final selectedTopDeal = selectedMerchant == null
+            ? null
+            : _controller.topDealForMerchant(selectedMerchant.id);
+
+        return RefreshIndicator(
+          color: const Color(0xFF11653E),
+          onRefresh: _controller.refresh,
+          child: SingleChildScrollView(
+            controller: _pageScrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.only(bottom: 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // 1. Top Bar (Menu + Search + Cart) & Greeting + Location
+                MerchantLocationHeader(
+                  searchController: _searchController,
+                  onSearchChanged: _controller.setSearchQuery,
+                  onClearSearch: () {
+                    _searchController.clear();
+                    _controller.setSearchQuery('');
+                  },
+                  locationLabel: _controller.selectedArea.label,
+                  onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
+                  onLocationTap: _openLocationPicker,
+                  onCartTap: _openCart,
+                  onAvatarTap: () => _handleBottomNavTap(3),
+                  showLogo: true,
+                  showTopBar: !widget.embeddedInShell,
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 14),
+
+                      // 2. Kartu Statistik Dua Kolom: Partner Merchants & Available Daily Deals
+                      MerchantStatsBanner(
+                        stats: _controller.stats,
+                        nearbyCount: merchants.length,
+                        radiusKm: _controller.selectedRadiusKm,
+                        availableDealsCount: discountMenus.length,
+                        maxDiscountPercent: _controller.maxDiscountPercent,
+                      ),
+                      const SizedBox(height: 20),
+
+                      // 3. Header Section Nearby Partner Map
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Nearby Partner Map',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF18201B),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              '${merchants.length} outlets · Tap pin for details',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF6B7770),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+
+                      // 4. Widget Peta Interaktif Nearby Partner Map
+                      MerchantGoogleMapCard(
+                        mapController: _mapController,
+                        userArea: _controller.selectedArea,
+                        merchants: merchants,
+                        selectedMerchant: selectedMerchant,
+                        selectedMerchantTopDeal: selectedTopDeal,
+                        selectedMerchantRoute:
+                            _controller.selectedMerchantRoute,
+                        discountPercentForMerchant:
+                            _controller.topDiscountForMerchant,
+                        selectedRadiusKm: _controller.selectedRadiusKm,
+                        onRadiusChanged: (km) {
+                          _controller.setRadiusKm(km);
+                          _moveCamera(
+                            _controller.selectedArea.latLng,
+                            zoom: _zoomForRadius(km),
+                          );
+                        },
+                        mapStyle: _controller.mapStyle,
+                        onMapStyleChanged: _controller.setMapStyle,
+                        onMerchantTapped: _handleMerchantPinTapped,
+                        onDetailsTap: _handleSelectedMerchantDetails,
+                        onExpandFullscreen: _openFullscreenMap,
+                      ),
+
+                      if (_controller.filterMenusBySelectedMerchant &&
+                          selectedMerchant != null) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF4ED),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: const Color(0xFFCDE2D3)),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.filter_alt_outlined,
+                                size: 16,
+                                color: Color(0xFF11653E),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Showing deals from ${selectedMerchant.name}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF11653E),
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _controller
+                                    .toggleFilterMenusBySelectedMerchant,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: const Color(0xFF11653E),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: const Text(
+                                  'Reset',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+
+                      // 5. Carousel Daily Deals (Sorted by highest discount)
+                      MerchantMenuCarousel(
+                        title: 'Daily Deals',
+                        subtitle:
+                            "Today's surplus · Sorted by highest discount",
+                        items: discountMenus,
+                        isDailyDealStyle: true,
+                        highlightedMerchantId: selectedMerchant?.id,
+                        onItemTap: _openMenuDetail,
+                        onQuickAdd: _handleQuickAdd,
+                      ),
+                      const SizedBox(height: 24),
+
+                      // 6. Carousel Merchant Terdekat (Daftar Gerai Mitra Terdekat)
+                      NearbyMerchantsCarousel(
+                        merchants: merchants,
+                        selectedMerchantId: selectedMerchant?.id,
+                        onFocusOnMap: (merchant) =>
+                            _focusMerchantFromNearbyList(merchant),
+                        onFilterMerchantMenus: (merchant) =>
+                            _focusMerchantFromNearbyList(
+                              merchant,
+                              filterMenus: true,
+                            ),
+                        onOpenFullscreenMap: _openFullscreenMap,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (widget.embeddedInShell) {
+      return content;
+    }
+
     return Scaffold(
       key: _scaffoldKey,
       backgroundColor: Colors.white,
@@ -248,234 +514,7 @@ class _MerchantMapPageState extends State<MerchantMapPage> {
         onOpenProfile: () => _handleBottomNavTap(3),
         onOpenFullscreenMap: _openFullscreenMap,
       ),
-      body: SafeArea(
-        bottom: false,
-        child: ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) {
-            if (_controller.isLoading) {
-              return const Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(color: AppColors.primary),
-                    SizedBox(height: 12),
-                    Text(
-                      'Loading map & nearby deals...',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF6B7770)),
-                    ),
-                  ],
-                ),
-              );
-            }
-
-            final merchants = _controller.filteredMerchants;
-            final discountMenus = _controller.discountMenus;
-            final selectedMerchant =
-                _controller.selectedMerchant ??
-                (merchants.isNotEmpty ? merchants.first : null);
-            final selectedTopDeal = selectedMerchant == null
-                ? null
-                : _controller.topDealForMerchant(selectedMerchant.id);
-
-            return RefreshIndicator(
-              color: const Color(0xFF11653E),
-              onRefresh: _controller.refresh,
-              child: SingleChildScrollView(
-                controller: _pageScrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.only(bottom: 28),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // 1. Top Bar (Menu + Search + Cart) & Greeting + Location
-                    MerchantLocationHeader(
-                      searchController: _searchController,
-                      onSearchChanged: _controller.setSearchQuery,
-                      onClearSearch: () {
-                        _searchController.clear();
-                        _controller.setSearchQuery('');
-                      },
-                      locationLabel: _controller.selectedArea.label,
-                      onMenuTap: () => _scaffoldKey.currentState?.openDrawer(),
-                      onLocationTap: _openLocationPicker,
-                      onCartTap: _openCart,
-                      onAvatarTap: () => _handleBottomNavTap(3),
-                      showLogo: true,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 14),
-
-                          // 2. Kartu Statistik Dua Kolom: Partner Merchants & Available Daily Deals
-                          MerchantStatsBanner(
-                            stats: _controller.stats,
-                            nearbyCount: merchants.length,
-                            radiusKm: _controller.selectedRadiusKm,
-                            availableDealsCount: discountMenus.length,
-                            maxDiscountPercent: _controller.maxDiscountPercent,
-                          ),
-                          const SizedBox(height: 20),
-
-                          // 3. Header Section Nearby Partner Map
-                          Row(
-                            crossAxisAlignment: CrossAxisAlignment.baseline,
-                            textBaseline: TextBaseline.alphabetic,
-                            children: [
-                              const Expanded(
-                                child: Text(
-                                  'Nearby Partner Map',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF18201B),
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Flexible(
-                                child: Text(
-                                  '${merchants.length} outlets · Tap pin for details',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    color: Color(0xFF6B7770),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-
-                          // 4. Widget Peta Interaktif Nearby Partner Map
-                          MerchantGoogleMapCard(
-                            mapController: _mapController,
-                            userArea: _controller.selectedArea,
-                            merchants: merchants,
-                            selectedMerchant: selectedMerchant,
-                            selectedMerchantTopDeal: selectedTopDeal,
-                            selectedMerchantRoute:
-                                _controller.selectedMerchantRoute,
-                            discountPercentForMerchant:
-                                _controller.topDiscountForMerchant,
-                            selectedRadiusKm: _controller.selectedRadiusKm,
-                            onRadiusChanged: (km) {
-                              _controller.setRadiusKm(km);
-                              _moveCamera(
-                                _controller.selectedArea.latLng,
-                                zoom: _zoomForRadius(km),
-                              );
-                            },
-                            mapStyle: _controller.mapStyle,
-                            onMapStyleChanged: _controller.setMapStyle,
-                            onMerchantTapped: _handleMerchantPinTapped,
-                            onDetailsTap: _handleSelectedMerchantDetails,
-                            onExpandFullscreen: _openFullscreenMap,
-                          ),
-
-                          if (_controller.filterMenusBySelectedMerchant &&
-                              selectedMerchant != null) ...[
-                            const SizedBox(height: 12),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEAF4ED),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFCDE2D3),
-                                ),
-                              ),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.filter_alt_outlined,
-                                    size: 16,
-                                    color: Color(0xFF11653E),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Expanded(
-                                    child: Text(
-                                      'Showing deals from ${selectedMerchant.name}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w600,
-                                        color: Color(0xFF11653E),
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: _controller
-                                        .toggleFilterMenusBySelectedMerchant,
-                                    style: TextButton.styleFrom(
-                                      foregroundColor: const Color(0xFF11653E),
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap,
-                                    ),
-                                    child: const Text(
-                                      'Reset',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 22),
-
-                          // 5. Carousel Daily Deals (Sorted by highest discount)
-                          MerchantMenuCarousel(
-                            title: 'Daily Deals',
-                            subtitle:
-                                "Today's surplus · Sorted by highest discount",
-                            items: discountMenus,
-                            isDailyDealStyle: true,
-                            highlightedMerchantId: selectedMerchant?.id,
-                            onItemTap: _openMenuDetail,
-                            onQuickAdd: _handleQuickAdd,
-                          ),
-                          const SizedBox(height: 24),
-
-                          // 6. Carousel Merchant Terdekat (Daftar Gerai Mitra Terdekat)
-                          NearbyMerchantsCarousel(
-                            merchants: merchants,
-                            selectedMerchantId: selectedMerchant?.id,
-                            onFocusOnMap: (merchant) =>
-                                _focusMerchantFromNearbyList(merchant),
-                            onFilterMerchantMenus: (merchant) =>
-                                _focusMerchantFromNearbyList(
-                                  merchant,
-                                  filterMenus: true,
-                                ),
-                            onOpenFullscreenMap: _openFullscreenMap,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
+      body: SafeArea(bottom: false, child: content),
       bottomNavigationBar: AuthService.instance.currentUser?.isMerchant == true
           ? MerchantBottomNav(currentIndex: 0, onTap: _handleBottomNavTap)
           : ConsumerBottomNav(currentIndex: 0, onTap: _handleBottomNavTap),
