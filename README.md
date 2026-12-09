@@ -8,7 +8,7 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
 - **Web Deployment**: [SisaBijak Websites](https://jefry-acmal-sisabijak.pws.cs.ui.ac.id/)
 - **Design Figma**: [SisaBijak Mobile Design](https://www.figma.com/design/6BtGKxtuHOKJ8FGod0utbv/SisaBijak-Mobile?node-id=170-3311&t=UwE9EOCG3DCbMGfc-1) 
 - **Download APK**: *[TBA]*
-
+- **Video Promosi** : [Tonton Video Promosi SisaBijak](https://youtu.be/Bz7qmbAQ15Y) 
 ---
 
 ## Anggota Kelompok
@@ -133,6 +133,8 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
   - **GET /consumer/orders/ :** Mengambil riwayat transaksi milik konsumen yang sedang login, mencakup pesanan dengan status pending, paid/siap klaim, dan completed (Auth: Consumer)
 
 * **Alur Integrasi Data:** Modul Consumer Profile menghubungkan aplikasi Flutter dengan backend Django REST Framework untuk mengakses dan mengelola informasi konsumen. Saat konsumen membuka halaman dashboard atau riwayat pesanan, Flutter mengirimkan permintaan GET ke endpoint terkait untuk memperoleh data profil dan transaksi. Backend memproses permintaan tersebut dan mengirimkan respons dalam format JSON agar dapat ditampilkan pada antarmuka aplikasi. Sementara itu, ketika konsumen melakukan perubahan informasi akun melalui halaman Edit Profile, Flutter mengirimkan data menggunakan POST Request ke backend. Django kemudian memvalidasi data dan menyimpan perubahan ke database apabila permintaan berhasil.
+
+* **AI Declaration**: Dalam pengerjaan proyek PBP SisaBijak, saya menggunakan ChatGPT sebagai alat bantu untuk berdiskusi mengenai implementasi fitur, menyusun dan memperbaiki kode, menyesuaikan tampilan aplikasi Flutter, serta membantu proses debugging. Saran dan kode yang dihasilkan AI saya adaptasi sesuai kebutuhan proyek.
 
 ---
 
