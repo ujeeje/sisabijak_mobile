@@ -378,17 +378,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Rp0'), findsWidgets);
+    expect(find.text('Rp. 0'), findsWidgets);
     expect(
       tester
-          .widget<OutlinedButton>(
-            find.widgetWithText(OutlinedButton, 'Withdraw balance'),
+          .widget<FilledButton>(
+            find.widgetWithText(FilledButton, 'Disburse'),
           )
           .onPressed,
       isNull,
     );
-    await tester.ensureVisible(find.text('Validate Claim QR'));
-    await tester.tap(find.text('Validate Claim QR'));
+    await tester.tap(find.text('Claim'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Scan QR Claim'));
+    await tester.tap(find.text('Scan QR Claim'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Check code'));
     await tester.pumpAndSettle();
@@ -417,7 +419,7 @@ void main() {
     );
     await tester.tap(find.text('← Back'));
     await tester.pumpAndSettle();
-    expect(find.text('Incoming Orders'), findsWidgets);
+    expect(find.text('Input Claim Code'), findsOneWidget);
   });
 
   testWidgets('Admin can navigate between simulator and own profile', (

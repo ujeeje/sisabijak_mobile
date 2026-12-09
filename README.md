@@ -5,8 +5,8 @@ SisaBijak adalah platform e-commerce food rescue berbasis Django yang dirancang 
 ---
 
 ## Tautan Penting
-- **Web Deployment**: [SisaBijak Websites (PWS)](https://jefry-acmal-sisabijak.pws.cs.ui.ac.id/)
-- **Design Figma**: [SisaBijak Web Design](https://www.figma.com/design/o4NTbzF4o4lhz0H3YpwtPu/TK-PBP?node-id=9-3&t=KAoCwHMU8z00eGQP-1) 
+- **Web Deployment**: [SisaBijak Websites](https://jefry-acmal-sisabijak.pws.cs.ui.ac.id/)
+- **Design Figma**: [SisaBijak Mobile Design](https://www.figma.com/design/6BtGKxtuHOKJ8FGod0utbv/SisaBijak-Mobile?node-id=170-3311&t=UwE9EOCG3DCbMGfc-1) 
 - **Download APK**: *[TBA]*
 
 ---

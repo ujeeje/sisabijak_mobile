@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 
+import '../../../common/constants/colors.dart';
 import '../../../common/widgets/merchant_bottom_nav.dart';
 import '../../authentication/screens/logout_page.dart';
 import '../../authentication/services/auth_service.dart';
@@ -22,12 +23,19 @@ class MerchantOrdersPage extends StatefulWidget {
 }
 
 class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
+  final _claimCodeController = TextEditingController();
+  final _historySearchController = TextEditingController();
+  int _tabIndex = 0;
   bool _isLoading = false;
+  bool _isChecking = false;
+  bool _isClaiming = false;
   bool _isWithdrawing = false;
   String? _errorMessage;
+  String? _claimError;
   int _balance = 0;
-  List<Map<String, dynamic>> _incomingOrders = [];
   List<Map<String, dynamic>> _historyOrders = [];
+  Map<String, dynamic>? _checkedClaim;
+  Map<String, dynamic>? _selectedHistoryOrder;
 
   @override
   void initState() {
@@ -35,6 +43,13 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     if (!widget.preview) {
       _loadOrders();
     }
+  }
+
+  @override
+  void dispose() {
+    _claimCodeController.dispose();
+    _historySearchController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadOrders() async {
@@ -45,16 +60,16 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
     try {
       final data = await OrderService.instance.fetchMerchantOrders();
       if (!mounted) return;
+      final history = (data['history_orders'] as List? ?? [])
+          .whereType<Map>()
+          .map((e) => Map<String, dynamic>.from(e))
+          .toList();
       setState(() {
         _balance = (data['balance'] as num?)?.toInt() ?? 0;
-        _incomingOrders = (data['incoming_orders'] as List? ?? [])
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
-        _historyOrders = (data['history_orders'] as List? ?? [])
-            .whereType<Map>()
-            .map((e) => Map<String, dynamic>.from(e))
-            .toList();
+        _historyOrders = history;
+        if (_selectedHistoryOrder == null && history.isNotEmpty) {
+          _selectedHistoryOrder = history.first;
+        }
         _isLoading = false;
       });
     } on ApiException catch (e) {
@@ -70,6 +85,156 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _submitClaimCode() async {
+    final code = _claimCodeController.text.trim().toUpperCase();
+    if (code.isEmpty) {
+      setState(() => _claimError = 'Enter a customer claim code.');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _isChecking = true;
+      _claimError = null;
+      _checkedClaim = null;
+    });
+    try {
+      final res = await OrderService.instance.checkClaimCode(code);
+      if (!mounted) return;
+      setState(() {
+        _checkedClaim = res;
+        _isChecking = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _claimError = e.message;
+        _isChecking = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _claimError = 'Could not verify claim code.';
+        _isChecking = false;
+      });
+    }
+  }
+
+  Future<void> _confirmClaim(String code) async {
+    setState(() => _isClaiming = true);
+    try {
+      await OrderService.instance.confirmClaimCode(code);
+      if (!mounted) return;
+      setState(() {
+        _isClaiming = false;
+        _checkedClaim = null;
+        _claimCodeController.clear();
+      });
+      await _loadOrders();
+      if (!mounted) return;
+      await _showClaimSuccessDialog();
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _isClaiming = false);
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isClaiming = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to confirm claim.')),
+      );
+    }
+  }
+
+  Future<void> _showClaimSuccessDialog() async {
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        backgroundColor: Colors.white,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  color: AppColors.figmaMintTopBar,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.check,
+                  color: AppColors.figmaPinePrimary,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(height: 14),
+              const Text(
+                'Claim Success',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.figmaForestBrand,
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Order claimed successfully.\nView the details in your order history.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12, color: AppColors.figmaTextMuted),
+              ),
+              const SizedBox(height: 18),
+              SizedBox(
+                width: double.infinity,
+                height: 42,
+                child: FilledButton(
+                  onPressed: () {
+                    Navigator.pop(ctx);
+                    setState(() => _tabIndex = 1);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.figmaPinePrimary,
+                    shape: const StadiumBorder(),
+                  ),
+                  child: const Text(
+                    'Check History',
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _formatDate(String? iso) {
+    if (iso == null || iso.isEmpty) return '—';
+    final dt = DateTime.tryParse(iso)?.toLocal();
+    if (dt == null) return iso;
+    const months = [
+      'January',
+      'February',
+      'March',
+      'April',
+      'May',
+      'June',
+      'July',
+      'August',
+      'September',
+      'October',
+      'November',
+      'December',
+    ];
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day} ${months[dt.month - 1]} ${dt.year}, $hh.$mm';
   }
 
   Future<void> _withdraw() async {
@@ -144,164 +309,7 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   ),
                 ],
               )
-            : Column(
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: const Padding(
-                      padding: EdgeInsets.fromLTRB(16, 14, 16, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          heading,
-                          OrderTabs(
-                            tabs: [
-                              Tab(height: 36, text: 'Incoming'),
-                              Tab(height: 36, text: 'History'),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  Expanded(
-                    child: TabBarView(
-                      children: [
-                        OrderBody(
-                          children: [
-                            _BalanceCard(
-                              preview: false,
-                              balance: _balance,
-                              onWithdraw: _balance > 0 && !_isWithdrawing
-                                  ? _withdraw
-                                  : null,
-                            ),
-                            const SizedBox(height: 14),
-                            _OrderListHeading(
-                              onInput: () => _openValidator(context),
-                            ),
-                            const SizedBox(height: 8),
-                            if (_isLoading)
-                              const Center(child: CircularProgressIndicator())
-                            else if (_errorMessage != null)
-                              OrderNotice(_errorMessage!)
-                            else if (_incomingOrders.isEmpty)
-                              OrderPanel(
-                                color: OrderColors.soft,
-                                outlined: true,
-                                children: [
-                                  OrderEmptyState(
-                                    icon: Icons.inbox_outlined,
-                                    title: 'No incoming orders yet',
-                                    message: 'Paid orders awaiting pickup will appear here.',
-                                    action: OrderButton(
-                                      'Validate Claim QR',
-                                      icon: Icons.qr_code_scanner,
-                                      onPressed: () => _openValidator(context),
-                                    ),
-                                  ),
-                                ],
-                              )
-                            else
-                              for (final o in _incomingOrders) ...[
-                                OrderPanel(
-                                  title: (o['order_number'] ?? '').toString(),
-                                  trailing: const OrderBadge(
-                                    'Ready for pickup',
-                                  ),
-                                  children: [
-                                    OrderDetailRow(
-                                      'Buyer',
-                                      (o['buyer_name'] ?? '-').toString(),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    OrderDetailRow(
-                                      'Item',
-                                      '${o['product_name']} × ${o['quantity']}',
-                                    ),
-                                    const SizedBox(height: 4),
-                                    OrderDetailRow(
-                                      'Total',
-                                      formatRupiah(
-                                        (o['total_price'] as num?) ?? 0,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                              ],
-                          ],
-                        ),
-                        OrderBody(
-                          children: [
-                            OrderPanel(
-                              title: 'Sales balance',
-                              children: [
-                                OrderText(
-                                  formatRupiah(_balance),
-                                  size: 22,
-                                  bold: true,
-                                  color: OrderColors.dark,
-                                ),
-                                const SizedBox(height: 12),
-                                OrderButton(
-                                  _isWithdrawing
-                                      ? 'Processing...'
-                                      : 'Withdraw balance',
-                                  onPressed: _balance > 0 && !_isWithdrawing
-                                      ? _withdraw
-                                      : null,
-                                  outline: true,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 14),
-                            OrderButton(
-                              'Validate Claim QR',
-                              icon: Icons.qr_code_scanner,
-                              onPressed: () => _openValidator(context),
-                            ),
-                            const SizedBox(height: 14),
-                            if (_historyOrders.isEmpty)
-                              const OrderPanel(
-                                color: OrderColors.soft,
-                                outlined: true,
-                                children: [
-                                  OrderEmptyState(
-                                    icon: Icons.task_alt,
-                                    title: 'No claim history yet',
-                                    message: 'Orders successfully claimed by customers will appear here.',
-                                  ),
-                                ],
-                              )
-                            else
-                              for (final o in _historyOrders) ...[
-                                OrderPanel(
-                                  title: (o['order_number'] ?? '').toString(),
-                                  trailing: const OrderBadge('Completed'),
-                                  children: [
-                                    OrderDetailRow(
-                                      'Buyer',
-                                      (o['buyer_name'] ?? '-').toString(),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    OrderDetailRow(
-                                      'Total',
-                                      formatRupiah(
-                                        (o['total_price'] as num?) ?? 0,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 10),
-                              ],
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
+            : _buildFigmaMerchantBody(context),
         bottomNavigationBar: widget.preview
             ? null
             : MerchantBottomNav(
@@ -321,6 +329,608 @@ class _MerchantOrdersPageState extends State<MerchantOrdersPage> {
                   }
                 },
               ),
+      ),
+    );
+  }
+
+  Widget _buildFigmaMerchantBody(BuildContext context) {
+    final rawUsername = AuthService.instance.currentUser?.username.trim();
+    final username = (rawUsername != null && rawUsername.isNotEmpty)
+        ? rawUsername
+        : 'Merchant';
+
+    return RefreshIndicator(
+      color: AppColors.figmaPinePrimary,
+      onRefresh: _loadOrders,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Hello, $username',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Container(
+              height: 40,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: const Color(0xFFEEEEEE),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                children: [
+                  _segmentTab('Claim', 0),
+                  _segmentTab('History', 1),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: _tabIndex == 0
+                  ? Container(
+                      decoration: BoxDecoration(
+                        color: AppColors.figmaCreamSurface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: AppColors.figmaBorderDark,
+                          width: 1,
+                        ),
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: _buildClaimTab(context),
+                    )
+                  : _buildHistoryTab(context),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _segmentTab(String label, int index) {
+    final selected = _tabIndex == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tabIndex = index),
+        child: Container(
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : Colors.transparent,
+            borderRadius: BorderRadius.circular(18),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.06),
+                      blurRadius: 4,
+                      offset: const Offset(0, 1),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: Colors.black,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClaimTab(BuildContext context) {
+    final activeOrder = _checkedClaim;
+    final activeCode = (activeOrder?['claim_code'] ?? '').toString();
+    final canClaim =
+        activeOrder != null &&
+        activeOrder['can_claim'] == true &&
+        activeCode.isNotEmpty;
+
+    String itemName = '—';
+    String qtyText = '—';
+    if (activeOrder != null && activeOrder['items'] is List) {
+      final items = activeOrder['items'] as List;
+      if (items.isNotEmpty) {
+        itemName = items
+            .map((e) => (e['product_name'] ?? '').toString())
+            .join(', ');
+        final totalQty = items.fold<int>(
+          0,
+          (sum, e) => sum + ((e['quantity'] as num?)?.toInt() ?? 0),
+        );
+        qtyText = '$totalQty';
+      }
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Input Claim Code',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: SizedBox(
+                        height: 40,
+                        child: TextField(
+                          controller: _claimCodeController,
+                          textCapitalization: TextCapitalization.characters,
+                          style: const TextStyle(fontSize: 13),
+                          onSubmitted: (_) => _submitClaimCode(),
+                          decoration: InputDecoration(
+                            hintText: 'SBQR-XXXXXXXX',
+                            hintStyle: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.figmaTextMuted,
+                            ),
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: AppColors.figmaBorderDark,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(10),
+                              borderSide: const BorderSide(
+                                color: Color(0xFFC8D0C8),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 40,
+                      child: FilledButton(
+                        onPressed: _isChecking ? null : _submitClaimCode,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.figmaPinePrimary,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        ),
+                        child: Text(
+                          _isChecking ? '...' : 'Submit',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                if (_claimError != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _claimError!,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.figmaDangerRed,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.figmaPinePrimary,
+                      ),
+                    ),
+                  )
+                else if (_errorMessage != null)
+                  OrderNotice(_errorMessage!)
+                else
+                  _buildOrderDetailsCard(
+                    code: activeCode.isNotEmpty ? activeCode : '—',
+                    buyer: activeOrder != null
+                        ? (activeOrder['buyer_name'] ?? '—').toString()
+                        : '—',
+                    item: itemName,
+                    quantity: qtyText,
+                    totalPrice: activeOrder != null
+                        ? formatMerchantRupiah(
+                            (activeOrder['total_price'] as num?) ?? 0,
+                          )
+                        : '—',
+                    trailingAction: Align(
+                      alignment: Alignment.centerRight,
+                      child: SizedBox(
+                        height: 36,
+                        child: FilledButton(
+                          onPressed: (canClaim && !_isClaiming)
+                              ? () => _confirmClaim(activeCode)
+                              : null,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.figmaPinePrimary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                          ),
+                          child: Text(
+                            _isClaiming ? 'Claiming...' : 'Claim',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 44,
+          child: FilledButton.icon(
+            onPressed: () => _openValidator(context),
+            icon: const Icon(Icons.qr_code_scanner, size: 18),
+            label: const Text(
+              'Scan QR Claim',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.figmaPinePrimary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHistoryTab(BuildContext context) {
+    final query = _historySearchController.text.trim().toLowerCase();
+    final filtered = _historyOrders.where((o) {
+      if (query.isEmpty) return true;
+      return [
+        o['product_name'],
+        o['buyer_name'],
+        o['claim_qr_code'],
+        o['order_number'],
+      ].any((v) => (v?.toString() ?? '').toLowerCase().contains(query));
+    }).toList();
+
+    final selected =
+        _selectedHistoryOrder ?? (filtered.isNotEmpty ? filtered.first : null);
+
+    return SingleChildScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'My Balance:',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: Colors.black,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFFC8D0C8)),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    formatMerchantRupiah(_balance),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.black,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  height: 32,
+                  child: FilledButton(
+                    onPressed: (_balance > 0 && !_isWithdrawing)
+                        ? _withdraw
+                        : null,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.figmaPinePrimary,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                    child: Text(
+                      _isWithdrawing ? '...' : 'Disburse',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (selected != null) ...[
+            const SizedBox(height: 12),
+            _buildOrderDetailsCard(
+              code: (selected['claim_qr_code'] ??
+                      selected['order_number'] ??
+                      '—')
+                  .toString(),
+              buyer: (selected['buyer_name'] ?? '—').toString(),
+              item: (selected['product_name'] ?? '—').toString(),
+              quantity: '${selected['quantity'] ?? '—'}',
+              totalPrice: formatMerchantRupiah(
+                (selected['total_price'] as num?) ?? 0,
+              ),
+              claimDate: _formatDate(selected['created_at']?.toString()),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.figmaCreamSurface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: AppColors.figmaBorderDark, width: 1),
+            ),
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Orders History',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  height: 36,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: AppColors.figmaPinePrimary,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.search,
+                        size: 16,
+                        color: AppColors.figmaPlaceholderSearch,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextField(
+                          controller: _historySearchController,
+                          onChanged: (_) => setState(() {}),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white,
+                          ),
+                          cursorColor: Colors.white,
+                          decoration: const InputDecoration(
+                            hintText: 'Search orders history here',
+                            hintStyle: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.figmaPlaceholderSearch,
+                            ),
+                            border: InputBorder.none,
+                            isDense: true,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                if (filtered.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFDCE4DC)),
+                    ),
+                    child: const Text(
+                      'No claim history yet.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.figmaTextMuted,
+                      ),
+                    ),
+                  )
+                else
+                  for (final o in filtered) ...[
+                    InkWell(
+                      onTap: () => setState(() => _selectedHistoryOrder = o),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected?['id'] == o['id']
+                                ? AppColors.figmaPinePrimary
+                                : const Color(0xFFDCE4DC),
+                            width: selected?['id'] == o['id'] ? 1.5 : 1,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '${o['product_name']} (${o['quantity']})',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${o['claim_qr_code'] ?? o['order_number']} · ${o['buyer_name'] ?? '-'}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      color: AppColors.figmaTextMuted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  formatMerchantRupiah(
+                                    (o['total_price'] as num?) ?? 0,
+                                  ),
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                                const Text(
+                                  'Status: Success',
+                                  style: TextStyle(
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.figmaPinePrimary,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(
+                              Icons.chevron_right,
+                              size: 18,
+                              color: AppColors.figmaTextMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildOrderDetailsCard({
+    required String code,
+    required String buyer,
+    required String item,
+    required String quantity,
+    required String totalPrice,
+    String? claimDate,
+    Widget? trailingAction,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFC8D0C8)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            color: AppColors.figmaSageCard,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Text(
+              'Order Details: $code',
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: AppColors.figmaForestBrand,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                OrderDetailRow('Buyers', buyer, size: 12.5),
+                const SizedBox(height: 6),
+                OrderDetailRow('Item', item, size: 12.5),
+                const SizedBox(height: 6),
+                OrderDetailRow('Quantity', quantity, size: 12.5),
+                const SizedBox(height: 6),
+                OrderDetailRow('Total Price', totalPrice, size: 12.5),
+                if (claimDate != null) ...[
+                  const SizedBox(height: 6),
+                  OrderDetailRow('Claim Date', claimDate, size: 12.5),
+                ],
+                if (trailingAction != null) ...[
+                  const SizedBox(height: 12),
+                  trailingAction,
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
