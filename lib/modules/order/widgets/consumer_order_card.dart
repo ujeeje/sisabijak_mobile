@@ -17,6 +17,7 @@ class ConsumerOrderCard extends StatelessWidget {
   final String pickupDeadline;
   final VoidCallback? onContinuePayment;
   final VoidCallback? onShowClaimQr;
+  final VoidCallback? onReview;
 
   const ConsumerOrderCard({
     super.key,
@@ -31,6 +32,7 @@ class ConsumerOrderCard extends StatelessWidget {
     this.pickupDeadline = 'Pickup deadline unavailable',
     this.onContinuePayment,
     this.onShowClaimQr,
+    this.onReview,
   });
 
   static String statusLabel(String status) => switch (status) {
@@ -150,6 +152,9 @@ class ConsumerOrderCard extends StatelessWidget {
         ] else if (status == 'paid' && onShowClaimQr != null) ...[
           const SizedBox(height: 25),
           ConsumerOrderButton('Show Claim QR', onPressed: onShowClaimQr),
+        ] else if (status == 'completed' && onReview != null) ...[
+          const SizedBox(height: 25),
+          ConsumerOrderButton('Write Review', onPressed: onReview),
         ],
       ],
     ),

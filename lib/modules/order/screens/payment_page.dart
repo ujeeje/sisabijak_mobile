@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../authentication/widgets/auth_ui_components.dart';
 import '../../catalog/widgets/product_card.dart';
 import '../models/cart_draft.dart';
 import '../models/order_preview.dart';
@@ -115,12 +116,17 @@ class _PaymentPageState extends State<PaymentPage> {
     final qrDataUri = _paymentData?['payment_qr_image']?.toString();
     final paymentRef =
         _paymentData?['payment_reference']?.toString() ??
-        OrderPreview.paymentReference;
+        (widget.preview ? OrderPreview.paymentReference : '—');
 
     return OrderScaffold(
       backLabel: 'Back',
       onBack: () =>
           orderGoBack(context, CartPage(preview: widget.preview)),
+      topBar: AuthTopBar(
+        backLabel: '← Back',
+        onBackPressed: () =>
+            orderGoBack(context, CartPage(preview: widget.preview)),
+      ),
       body: OrderBody(
         children: [
           OrderPageHeading(
@@ -141,6 +147,7 @@ class _PaymentPageState extends State<PaymentPage> {
               deadlineIso: widget.preview
                   ? null
                   : _paymentData?['payment_deadline']?.toString(),
+              preview: widget.preview,
             ),
             const SizedBox(height: 12),
             _PaymentQrCard(
@@ -197,7 +204,8 @@ class _PaymentPageState extends State<PaymentPage> {
 
 class _PaymentStatus extends StatefulWidget {
   final String? deadlineIso;
-  const _PaymentStatus({this.deadlineIso});
+  final bool preview;
+  const _PaymentStatus({this.deadlineIso, this.preview = false});
 
   @override
   State<_PaymentStatus> createState() => _PaymentStatusState();
@@ -250,7 +258,7 @@ class _PaymentStatusState extends State<_PaymentStatus> {
   }
 
   String _formatRemaining() {
-    if (_remaining == null) return '14:56';
+    if (_remaining == null) return widget.preview ? '14:56' : '--:--';
     final mins = _remaining!.inMinutes.toString().padLeft(2, '0');
     final secs = (_remaining!.inSeconds % 60).toString().padLeft(2, '0');
     return '$mins:$secs';
@@ -297,7 +305,9 @@ class _PaymentStatusState extends State<_PaymentStatus> {
                 height: 1.15,
               ),
               OrderText(
-                _remaining == null ? 'Sample time' : 'Remaining',
+                _remaining == null && widget.preview
+                    ? 'Sample time'
+                    : 'Remaining',
                 size: 10.5,
                 color: OrderColors.primary,
                 height: 1.2,
@@ -335,12 +345,32 @@ class _PaymentQrCard extends StatelessWidget {
         );
       } catch (_) {}
     }
-    return Image.asset(
-      OrderPreview.paymentQrAsset,
+    if (preview) {
+      return Image.asset(
+        OrderPreview.paymentQrAsset,
+        width: 170,
+        height: 170,
+        filterQuality: FilterQuality.none,
+        semanticLabel: 'Sample QR for design preview',
+      );
+    }
+    return Container(
       width: 170,
       height: 170,
-      filterQuality: FilterQuality.none,
-      semanticLabel: 'Sample QR for design preview',
+      decoration: BoxDecoration(
+        color: OrderColors.soft,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: OrderColors.border),
+      ),
+      alignment: Alignment.center,
+      child: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.qr_code_2, size: 42, color: OrderColors.muted),
+          SizedBox(height: 6),
+          OrderText('QR unavailable', size: 11.5, color: OrderColors.muted),
+        ],
+      ),
     );
   }
 
@@ -364,22 +394,23 @@ class _PaymentQrCard extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 6),
-      const Wrap(
+      Wrap(
         alignment: WrapAlignment.center,
         spacing: 6,
         children: [
-          OrderText(
+          const OrderText(
             'Payment QR ID',
             size: 10.5,
             color: OrderColors.muted,
             height: 1.2,
           ),
-          OrderText(
-            'Sample QR · not for payment',
-            size: 10,
-            color: OrderColors.muted,
-            height: 1.2,
-          ),
+          if (preview)
+            const OrderText(
+              'Sample QR · not for payment',
+              size: 10,
+              color: OrderColors.muted,
+              height: 1.2,
+            ),
         ],
       ),
       const SizedBox(height: 2),

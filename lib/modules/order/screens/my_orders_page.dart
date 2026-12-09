@@ -7,6 +7,7 @@ import '../../../common/widgets/consumer_bottom_nav.dart';
 import '../../../common/constants/api_endpoints.dart';
 import '../../authentication/services/auth_service.dart';
 import '../../catalog/screens/catalog_page.dart';
+import '../../catalog/screens/product_detail_page.dart';
 import '../../catalog/widgets/catalog_ui.dart';
 import '../../consumer_profile/screens/consumer_profile_page.dart';
 import '../../landing/screens/home_consumer_page.dart';
@@ -30,8 +31,6 @@ class _MyOrdersPageState extends State<MyOrdersPage>
     with SingleTickerProviderStateMixin {
   static const _statusOptions = {
     'all': 'All statuses',
-    'pending': 'Awaiting payment',
-    'paid': 'Ready for pickup',
     'completed': 'Completed',
     'expired': 'Expired',
   };
@@ -151,10 +150,12 @@ class _MyOrdersPageState extends State<MyOrdersPage>
         : _activeOrders;
     final query = _searchController.text.trim().toLowerCase();
     return source.where((order) {
-      if (history &&
-          _appliedStatus != 'all' &&
-          order['payment_status'] != _appliedStatus) {
-        return false;
+      if (history && _appliedStatus != 'all') {
+        if (_appliedStatus == 'expired') {
+          if (!_isOrderExpired(order)) return false;
+        } else if (order['payment_status'] != _appliedStatus) {
+          return false;
+        }
       }
       return query.isEmpty ||
           [
@@ -412,6 +413,21 @@ class _MyOrdersPageState extends State<MyOrdersPage>
               (order['claim_qr_code']?.toString().isNotEmpty ?? false)
           ? () => _showClaimQrSheet(order)
           : null,
+      onReview: !widget.preview && order['payment_status'] == 'completed'
+          ? () {
+              final productId = _text(order, 'product_id', '');
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => productId.isNotEmpty
+                      ? ProductDetailPage(productId: productId)
+                      : CatalogPage(
+                          initialQuery: _text(order, 'product_name', ''),
+                        ),
+                ),
+              );
+            }
+          : null,
     );
   }
 
@@ -461,6 +477,12 @@ class _MyOrdersPageState extends State<MyOrdersPage>
                           filtered:
                               searching || (history && _appliedStatus != 'all'),
                           history: history,
+                          onStartShopping: () => Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const CatalogPage(),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -495,17 +517,7 @@ class _MyOrdersPageState extends State<MyOrdersPage>
             constraints: const BoxConstraints(maxWidth: 520),
             child: CatalogTopBar(
               searchController: _searchController,
-              onSearch: (query) {
-                FocusScope.of(context).unfocus();
-                final trimmed = query.trim();
-                if (trimmed.isEmpty) return;
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => CatalogPage(initialQuery: trimmed),
-                  ),
-                );
-              },
+              onSearch: (_) => FocusScope.of(context).unfocus(),
               onButtonTap: _openCart,
             ),
           ),
@@ -602,7 +614,12 @@ class _MyOrdersPageState extends State<MyOrdersPage>
 class _OrdersEmptyState extends StatelessWidget {
   final bool filtered;
   final bool history;
-  const _OrdersEmptyState({required this.filtered, required this.history});
+  final VoidCallback? onStartShopping;
+  const _OrdersEmptyState({
+    required this.filtered,
+    required this.history,
+    this.onStartShopping,
+  });
 
   @override
   Widget build(BuildContext context) => Column(
@@ -631,6 +648,13 @@ class _OrdersEmptyState extends StatelessWidget {
         color: OrderColors.muted,
         align: TextAlign.center,
       ),
+      if (!filtered && onStartShopping != null) ...[
+        const SizedBox(height: 24),
+        ConsumerOrderButton(
+          'Start shopping',
+          onPressed: onStartShopping,
+        ),
+      ],
     ],
   );
 }
