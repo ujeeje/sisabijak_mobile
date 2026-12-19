@@ -54,6 +54,63 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
+
+      - name: Configure Gradle Maven Central mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat << 'EOF' > ~/.gradle/init.d/maven-mirror.gradle
+          import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+          def mirrorUri = URI.create("https://maven-central.storage-download.googleapis.com/maven2/")
+
+          def rewriteMavenCentral = { repo ->
+              if (repo instanceof MavenArtifactRepository) {
+                  def u = repo.url?.toString() ?: ""
+                  if (u.contains("repo.maven.apache.org/maven2") || u.contains("repo1.maven.org/maven2")) {
+                      repo.setUrl(mirrorUri)
+                  }
+              }
+          }
+
+          gradle.beforeSettings { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      maven {
+                          name = "GoogleMavenCentralMirror"
+                          url = mirrorUri
+                      }
+                      google()
+                      gradlePluginPortal()
+                      all rewriteMavenCentral
+                  }
+              }
+              settings.dependencyResolutionManagement {
+                  repositories {
+                      all rewriteMavenCentral
+                  }
+              }
+          }
+
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven {
+                          name = "GoogleMavenCentralMirror"
+                          url = mirrorUri
+                      }
+                      all rewriteMavenCentral
+                  }
+              }
+              repositories {
+                  all rewriteMavenCentral
+              }
+          }
+          EOF
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
